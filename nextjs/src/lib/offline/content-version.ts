@@ -4,7 +4,7 @@ import type { Book } from "@/domain/entities/Book";
 // chapter count (computeContentVersion below can't see that edit on its
 // own). On the next online start, a changed salt produces a new content
 // version → the offline dataset re-syncs. Format: "vN".
-export const CONTENT_VERSION_SALT = "v1";
+export const CONTENT_VERSION_SALT = "v2";
 
 // Deterministic, dependency-free 32-bit FNV-1a hash → hex string. We only
 // need a stable fingerprint, not crypto strength, and the SW/runtime here

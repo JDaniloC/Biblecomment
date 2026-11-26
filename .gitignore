@@ -19,6 +19,8 @@ venv
 
 nextjs/.next
 nextjs/.next/
+# Plan files of scripts/import-bible-chapters.js (contain Bible text).
+nextjs/.bible-import/
 nextjs/tsconfig.tsbuildinfo
 nextjs/cypress/tsconfig.tsbuildinfo
 nextjs/cypress/screenshots/
