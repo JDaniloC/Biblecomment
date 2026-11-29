@@ -204,7 +204,7 @@ export interface UserDataExport {
  * What the file deliberately leaves out, and why (shown to the user in the
  * file itself). Keep the browser-only list in sync with privacy §7. It
  * mirrors the client's storage: theme (next-themes), `bc-text-scale`,
- * `bc:voice`, `bc:experimental`, `bc:haptic`, `bc:community-filter:*`, `bc:reading-seconds:*`,
+ * `bc:voice`, `bc:experimental`, `bc:experimental-voice`, `bc:haptic`, `bc:community-filter:*`, `bc:reading-seconds:*`,
  * the per-device `tutorial:*` and onboarding flags, and the offline Bible
  * (`bc-offline-bible` plus IndexedDB). Completed tutorials and reading days
  * are also stored server-side, and those are exported.

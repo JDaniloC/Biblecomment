@@ -346,6 +346,52 @@ describe("audio player", () => {
       const mp3 = { statusCode: 200, headers: { "content-type": "audio/mpeg" }, body: "x" };
       cy.intercept("GET", `${BASE}/audio/${CLONE}/gn/1.mp3`, mp3); // the chapter
       cy.intercept("GET", `${BASE}/audio/${CLONE}/gn/1/*.mp3`, mp3); // one verse alone
+      // The other clones have nothing in the bucket here: never offered.
+      for (const other of ["matheus-clone", "lucas-clone"]) {
+        cy.intercept("GET", `${BASE}/audio/${other}/manifest.json`, { statusCode: 404, body: "" });
+      }
+    });
+
+    // cy.wait only sees the response, not the manifest reaching the player: playing too
+    // soon would pick the default voice. Only the clone ships per-verse files, so the
+    // verse button showing up means it is in.
+    function waitForCloneInPlayer() {
+      cy.get('[data-testid="verse-text"]').first().click();
+      cy.get('[data-testid="verse-listen-button"]').should("be.visible");
+      cy.findByLabelText("Fechar comentários").click();
+    }
+
+    it("switches voice at the same verse, and remembers the choice", () => {
+      cy.viewport(390, 844); // the player is tightest on a phone
+      cy.visit("/verses/gn/1", {
+        onBeforeLoad: (win) => {
+          stubAudioAndTours(win);
+          win.localStorage.setItem("bc:experimental", "1");
+        },
+      });
+      cy.wait(["@manifest", "@cloneManifest"]);
+      waitForCloneInPlayer();
+
+      cy.get('[data-testid="chapter-listen-bar-button"]').click();
+      cy.get('[data-testid="mini-player-voice"]').should("have.value", CLONE);
+      cy.get('[data-testid="mini-player-voice"] option').should(($o) => {
+        expect([...$o].map((o) => o.textContent)).to.deep.equal(["Voz: Antonio", "Voz experimental: Jéssica"]);
+      });
+      playAt(1.3, 2);
+
+      cy.get('[data-testid="mini-player-voice"]').select(VOICE);
+      cy.get("audio").should("have.attr", "src", `${BASE}/audio/${VOICE}/gn/1.mp3`);
+      cy.get("audio").should(($a) => {
+        expect(($a[0] as HTMLAudioElement).currentTime).to.equal(1.2); // verse 2 again
+      });
+      cy.get('[data-testid="mini-player-voice"]').should("have.value", VOICE);
+
+      // A new visit starts in the chosen voice.
+      cy.visit("/verses/gn/1", { onBeforeLoad: stubAudioAndTours });
+      cy.wait(["@manifest", "@cloneManifest"]);
+      cy.get('[data-testid="chapter-listen-bar-button"]').click();
+      cy.get("audio").should("have.attr", "src", `${BASE}/audio/${VOICE}/gn/1.mp3`);
+      cy.get('[data-testid="mini-player-voice"]').should("have.value", VOICE);
     });
 
     it("plays the chapter in the cloned voice that has it, and says so", () => {
@@ -357,10 +403,11 @@ describe("audio player", () => {
         },
       });
       cy.wait(["@manifest", "@cloneManifest"]);
+      waitForCloneInPlayer();
 
       cy.get('[data-testid="listen-button"]').should("be.visible").click();
       cy.get("audio").should("have.attr", "src", `${BASE}/audio/${CLONE}/gn/1.mp3`);
-      cy.get('[data-testid="mini-player-subtitle"]').should("have.text", "Voz experimental: Jéssica");
+      cy.get('[data-testid="mini-player-voice"] option:selected').should("have.text", "Voz experimental: Jéssica");
       playAt(1.3, 2); // the clone's own timings drive the highlight
 
       // Only the clone ships per-verse files; with it narrating, a verse plays alone too.
@@ -378,6 +425,7 @@ describe("audio player", () => {
       cy.get('[data-testid="listen-button"]').should("be.visible").click();
       cy.get("audio").should("have.attr", "src", `${BASE}/audio/${VOICE}/gn/1.mp3`);
       cy.get('[data-testid="mini-player-subtitle"]').should("have.text", "Bíblia narrada");
+      cy.get('[data-testid="mini-player-voice"]').should("not.exist");
       cy.get("@cloneManifest.all").should("have.length", 0);
     });
   });

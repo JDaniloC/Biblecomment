@@ -9,7 +9,8 @@ import { experimentalVoiceName } from "@/lib/audio/voice-pref";
 const RATES = [0.75, 1, 1.25, 1.5, 2];
 
 export function MiniPlayer() {
-  const { state, toggle, prevVerse, nextVerse, setRate, stop } = useAudioPlayer();
+  const { state, toggle, prevVerse, nextVerse, setRate, stop, experimentalMode, voicesFor, selectVoice } =
+    useAudioPlayer();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -24,6 +25,9 @@ export function MiniPlayer() {
   const isPlaying = state.isPlaying && state.status !== "error";
   // A cloned voice says so, so nobody takes it for the regular narrator.
   const clone = experimentalVoiceName(state.voiceId);
+  const voices = experimentalMode ? voicesFor(state.abbrev, state.chapter) : [];
+  const showVoicePicker =
+    state.status !== "loading" && state.status !== "error" && voices.some((v) => v.id === state.voiceId);
 
   const bar = (
     <div
@@ -64,29 +68,47 @@ export function MiniPlayer() {
           ⏭
         </button>
 
-        {/* Tapping the title takes the page to the chapter currently playing. */}
-        <button
-          type="button"
-          data-testid="mini-player-title"
-          aria-label={`Ir para ${label}`}
-          onClick={() => router.push(`/verses/${state.abbrev}/${state.chapter}`)}
-          className="flex-1 min-w-0 text-left"
-        >
-          <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">
-            {label}
-          </span>
-          <span data-testid="mini-player-subtitle" className="block truncate text-xs text-slate-500">
-            {state.status === "loading"
-              ? "Carregando…"
-              : state.status === "error"
-                ? "Erro ao tocar"
-                : clone
-                  ? `Voz experimental: ${clone}`
-                  : verseOnly
-                    ? "Versículo narrado"
-                    : "Bíblia narrada"}
-          </span>
-        </button>
+        <div className="flex-1 min-w-0">
+          {/* Tapping the title takes the page to the chapter currently playing. */}
+          <button
+            type="button"
+            data-testid="mini-player-title"
+            aria-label={`Ir para ${label}`}
+            onClick={() => router.push(`/verses/${state.abbrev}/${state.chapter}`)}
+            className="block w-full text-left"
+          >
+            <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">
+              {label}
+            </span>
+          </button>
+          {showVoicePicker ? (
+            <select
+              aria-label="Voz da narração"
+              data-testid="mini-player-voice"
+              value={state.voiceId}
+              onChange={(e) => selectVoice(e.target.value)}
+              className="block max-w-full truncate text-xs bg-transparent text-slate-500"
+            >
+              {voices.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {experimentalVoiceName(v.id) ? `Voz experimental: ${v.name}` : `Voz: ${v.name}`}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span data-testid="mini-player-subtitle" className="block truncate text-xs text-slate-500">
+              {state.status === "loading"
+                ? "Carregando…"
+                : state.status === "error"
+                  ? "Erro ao tocar"
+                  : clone
+                    ? `Voz experimental: ${clone}`
+                    : verseOnly
+                      ? "Versículo narrado"
+                      : "Bíblia narrada"}
+            </span>
+          )}
+        </div>
 
         <select
           aria-label="Velocidade"

@@ -6,10 +6,14 @@ const EXPERIMENTAL_KEY = "bc:experimental";
 
 /**
  * Cloned voices, heard only with "Modo experimental" on (/profile → Configurações).
- * Each narrates a book or two; a chapter plays in the first of these that has it,
- * and every other chapter keeps the default voice.
+ * Each narrates a book or two. The player lets the listener pick among the ones
+ * that have the chapter; until they do, the first of these that has it plays, and
+ * every other chapter keeps the default voice. A voice with no manifest in the
+ * bucket is simply never offered.
  */
 export const EXPERIMENTAL_VOICES: readonly { id: string; name: string }[] = [
+  { id: "matheus-clone", name: "Matheus" },
+  { id: "lucas-clone", name: "Lucas" },
   { id: "jessica-clone", name: "Jéssica" },
 ];
 
@@ -69,7 +73,44 @@ export function setExperimentalMode(on: boolean): void {
   window.dispatchEvent?.(new Event(EXPERIMENTAL_EVENT));
 }
 
-/** For useSyncExternalStore: fires on a change in this tab (setExperimentalMode) or another one. */
+const PREFERRED_KEY = "bc:experimental-voice";
+
+/** The voice picked in the player on this device; null until one is, or if it no longer exists. */
+export function getPreferredVoice(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const id = window.localStorage?.getItem(PREFERRED_KEY);
+    if (!id) return null;
+    return id === DEFAULT_VOICE_ID || experimentalVoiceName(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setPreferredVoice(voiceId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage?.setItem(PREFERRED_KEY, voiceId);
+  } catch {
+    /* ignore quota/availability errors, same as haptic.ts */
+  }
+  window.dispatchEvent?.(new Event(EXPERIMENTAL_EVENT));
+}
+
+/**
+ * The voices to try for a chapter, best first. A chosen voice falls back to the
+ * default one only: nobody gets another clone they did not ask for.
+ */
+export function narrationOrder(experimental: boolean, preferred: string | null, defaultVoiceId: string): string[] {
+  if (!experimental) return [defaultVoiceId];
+  if (!preferred) return [...EXPERIMENTAL_VOICES.map((v) => v.id), defaultVoiceId];
+  return preferred === defaultVoiceId ? [defaultVoiceId] : [preferred, defaultVoiceId];
+}
+
+/**
+ * For useSyncExternalStore: fires on a change of the mode or of the chosen voice,
+ * in this tab or another one.
+ */
 export function subscribeExperimentalMode(onChange: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   window.addEventListener(EXPERIMENTAL_EVENT, onChange);

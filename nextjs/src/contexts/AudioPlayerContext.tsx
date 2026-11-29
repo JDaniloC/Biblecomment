@@ -28,9 +28,12 @@ import {
 import {
   EXPERIMENTAL_VOICES,
   experimentalVoiceName,
+  getPreferredVoice,
   getVoiceId,
   isExperimentalMode,
+  narrationOrder,
   setExperimentalMode,
+  setPreferredVoice,
   subscribeExperimentalMode,
 } from "@/lib/audio/voice-pref";
 import {
@@ -47,6 +50,10 @@ interface AudioPlayerContextValue {
   /** Cloned voices narrate the chapters they have (/profile → Configurações), on this device. */
   experimentalMode: boolean;
   setExperimentalMode: (on: boolean) => void;
+  /** The voices that narrate a chapter, the default one first. */
+  voicesFor: (abbrev: string, chapter: number) => { id: string; name: string }[];
+  /** Remembers the voice on this device; what is playing restarts in it, at the same verse. */
+  selectVoice: (voiceId: string) => void;
   isChapterAvailable: (abbrev: string, chapter: number) => boolean;
   isVerseAudioAvailable: (abbrev: string, chapter: number) => boolean;
   playChapter: (abbrev: string, chapter: number, fromVerse?: number | null) => Promise<void>;
@@ -78,14 +85,24 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   // Off on the server and while hydrating (no localStorage there), then this device's choice.
   const experimental = useSyncExternalStore(subscribeExperimentalMode, isExperimentalMode, () => false);
 
-  // Who narrates a chapter: with experimental mode on, the first cloned voice that has
-  // it; otherwise (or when none has it) the default voice.
+  const preferred = useSyncExternalStore(subscribeExperimentalMode, getPreferredVoice, () => null);
+
+  // Who narrates a chapter: see narrationOrder (the chosen voice, or the first clone).
   const voiceOrder = useMemo(
-    () => (experimental ? [...EXPERIMENTAL_VOICES.map((v) => v.id), defaultVoiceId] : [defaultVoiceId]),
-    [experimental, defaultVoiceId],
+    () => narrationOrder(experimental, preferred, defaultVoiceId),
+    [experimental, preferred, defaultVoiceId],
   );
   const voiceFor = (abbrev: string, chapter: number) =>
     voiceForChapter(voiceOrder, manifests, abbrev, chapter);
+  // Every voice that may be offered, whichever one is chosen.
+  const offeredVoices = useMemo(
+    () => [defaultVoiceId, ...(experimental ? EXPERIMENTAL_VOICES.map((v) => v.id) : [])],
+    [experimental, defaultVoiceId],
+  );
+  const voicesFor = (abbrev: string, chapter: number) =>
+    offeredVoices
+      .filter((id) => voiceForChapter([id], manifests, abbrev, chapter) != null)
+      .map((id) => ({ id, name: experimentalVoiceName(id) ?? manifests[id]?.label ?? id }));
 
   // One <audio> element for the whole app — created once via useMemo so the
   // side effect does not run in the render body. Returns null on SSR.
@@ -121,7 +138,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const requestedRef = useRef(new Set<string>());
   useEffect(() => {
     if (!base) return;
-    for (const id of voiceOrder) {
+    for (const id of offeredVoices) {
       if (requestedRef.current.has(id)) continue;
       requestedRef.current.add(id);
       fetch(manifestUrl(base, id))
@@ -129,7 +146,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         .catch(() => null)
         .then((m: VoiceManifest | null) => setManifests((prev) => ({ ...prev, [id]: m })));
     }
-  }, [base, voiceOrder]);
+  }, [base, offeredVoices]);
 
   // Wire <audio> events to the reducer.
   useEffect(() => {
@@ -203,10 +220,14 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     });
   }
 
-  async function playChapter(abbrev: string, chapter: number, fromVerse: number | null = null) {
+  async function playChapter(
+    abbrev: string,
+    chapter: number,
+    fromVerse: number | null = null,
+    voiceId: string = voiceFor(abbrev, chapter) ?? defaultVoiceId,
+  ) {
     const audio = audioRef.current;
     if (!audio || !base) return;
-    const voiceId = voiceFor(abbrev, chapter) ?? defaultVoiceId;
     dispatch({ type: "LOAD", abbrev, chapter, fromVerse, voiceId });
     void loadTimings(voiceId, abbrev, chapter);
     if (fromVerse != null) {
@@ -222,16 +243,33 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const playChapterRef = useRef(playChapter);
   playChapterRef.current = playChapter;
 
-  function playVerse(abbrev: string, chapter: number, verse: number) {
+  function playVerse(
+    abbrev: string,
+    chapter: number,
+    verse: number,
+    voiceId: string = voiceFor(abbrev, chapter) ?? defaultVoiceId,
+  ) {
     const audio = audioRef.current;
     if (!audio || !base) return;
-    const voiceId = voiceFor(abbrev, chapter) ?? defaultVoiceId;
     dispatch({ type: "LOAD", abbrev, chapter, fromVerse: verse, mode: "verse", voiceId });
     // The chapter timings are only needed for ⏮/⏭ (which verses exist); keep them
     // (or their load in flight) when stepping inside the same chapter.
     if (timingsKeyRef.current !== `${voiceId}/${abbrev}/${chapter}`) void loadTimings(voiceId, abbrev, chapter);
     audio.src = verseAudioUrl(base, voiceId, abbrev, chapter, verse);
     audio.load(); // triggers loadedmetadata → onLoaded → play()
+  }
+
+  // The new voice is passed along: the stored choice only reaches voiceFor on the next render.
+  function selectVoice(voiceId: string) {
+    setPreferredVoice(voiceId);
+    const st = stateRef.current;
+    if (!st.abbrev || st.chapter == null || st.voiceId === voiceId) return;
+    if (!voicesFor(st.abbrev, st.chapter).some((v) => v.id === voiceId)) return;
+    // One verse alone stays alone, if the new voice ships per-verse files.
+    const alone =
+      st.mode === "verse" && isVerseAudioAvailable(manifests[voiceId] ?? null, st.abbrev, st.chapter);
+    if (alone && st.currentVerse != null) playVerse(st.abbrev, st.chapter, st.currentVerse, voiceId);
+    else void playChapter(st.abbrev, st.chapter, st.currentVerse, voiceId);
   }
 
   function toggle() {
@@ -371,6 +409,8 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     available: Boolean(base && manifests[defaultVoiceId]),
     experimentalMode: experimental,
     setExperimentalMode,
+    voicesFor,
+    selectVoice,
     isChapterAvailable: (abbrev, chapter) => voiceFor(abbrev, chapter) != null,
     isVerseAudioAvailable: (abbrev, chapter) => {
       const voiceId = voiceFor(abbrev, chapter);

@@ -36,7 +36,7 @@ export function ExperimentalModeCard() {
 					</div>
 					<div className="text-xs text-slate-400 dark:text-slate-500 leading-[18px] mt-0.5">
 						Nos livros que já têm uma voz em teste, o áudio toca com ela no lugar
-						do narrador de sempre.
+						do narrador de sempre. No player, você pode escolher a voz.
 					</div>
 				</div>
 			</div>
