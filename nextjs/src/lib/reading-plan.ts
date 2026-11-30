@@ -42,7 +42,7 @@ export const CANONICAL_BOOKS: readonly ReadingPlanBook[] = [
   { abbrev: "ne",  name: "Neemias",      chapters: 13 },
   { abbrev: "et",  name: "Ester",        chapters: 10 },
   // Poéticos
-  { abbrev: "jó", name: "Jó",            chapters: 42 },
+  { abbrev: "job", name: "Jó",           chapters: 42 },
   { abbrev: "sl", name: "Salmos",        chapters: 150 },
   { abbrev: "pv", name: "Provérbios",    chapters: 31 },
   { abbrev: "ec", name: "Eclesiastes",   chapters: 12 },

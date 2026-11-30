@@ -5,6 +5,8 @@ import {
   indexForDate,
   getReadingForDate,
   bookChapterToIndex,
+  DEFAULT_ANCHOR_DATE_UTC,
+  DEFAULT_ANCHOR_INDEX,
 } from "./reading-plan";
 
 describe("CANONICAL_BOOKS", () => {
@@ -168,5 +170,17 @@ describe("indexForDate cycle math", () => {
     const idx = indexForDate(past);
     expect(idx).toBeGreaterThanOrEqual(1);
     expect(idx).toBeLessThanOrEqual(TOTAL_CHAPTERS);
+  });
+});
+
+describe("book abbreviations", () => {
+  it("uses the site's abbreviation for Job, so today's link opens the chapter", () => {
+    const job = CANONICAL_BOOKS.find((b) => b.name === "Jó");
+    expect(job?.abbrev).toBe("job"); // the database's; "jó" led nowhere
+    const index = bookChapterToIndex("job", 1)!;
+    // Noon UTC: the plan turns the day over at Brazil's midnight (UTC-3).
+    const noon = DEFAULT_ANCHOR_DATE_UTC + 12 * 3_600_000;
+    const day = new Date(noon + (index - DEFAULT_ANCHOR_INDEX) * 86_400_000);
+    expect(getReadingForDate(day)).toMatchObject({ abbrev: "job", chapter: 1, bookName: "Jó" });
   });
 });
