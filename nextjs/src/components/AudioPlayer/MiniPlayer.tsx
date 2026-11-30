@@ -2,16 +2,29 @@
 
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAudioPlayer } from "@/contexts/AudioPlayerContext";
+import { chapterFromPath } from "@/lib/bible-nav";
 import { experimentalVoiceName } from "@/lib/audio/voice-pref";
 
 const RATES = [0.75, 1, 1.25, 1.5, 2];
 
 export function MiniPlayer() {
-  const { state, toggle, prevVerse, nextVerse, setRate, stop, experimentalMode, voicesFor, selectVoice } =
-    useAudioPlayer();
+  const {
+    state,
+    toggle,
+    prevVerse,
+    nextVerse,
+    setRate,
+    stop,
+    experimentalMode,
+    voicesFor,
+    selectVoice,
+    playChapter,
+    isChapterAvailable,
+  } = useAudioPlayer();
   const router = useRouter();
+  const reading = chapterFromPath(usePathname());
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -20,6 +33,12 @@ export function MiniPlayer() {
     return null;
   }
 
+  const playHere =
+    reading &&
+    (reading.abbrev !== state.abbrev || reading.chapter !== state.chapter) &&
+    isChapterAvailable(reading.abbrev, reading.chapter)
+      ? reading
+      : null;
   const verseOnly = state.mode === "verse" && state.currentVerse != null;
   const label = `${state.abbrev.toUpperCase()} ${state.chapter}${verseOnly ? `:${state.currentVerse}` : ""}`;
   const isPlaying = state.isPlaying && state.status !== "error";
@@ -34,12 +53,26 @@ export function MiniPlayer() {
       data-testid="mini-player"
       // z-[45]: below Modal's z-50 (so an open modal's backdrop correctly
       // dims this instead of it painting through), above MobileTabBar's z-40.
-      className="fixed inset-x-0 z-[45] px-3 pb-[env(safe-area-inset-bottom)]
-                 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] md:bottom-0"
+      // Below md it joins the tab bar as one block; from md up it floats.
+      className="bc-audio-bar fixed inset-x-0 z-[45] bottom-[calc(3.5rem+env(safe-area-inset-bottom)-1px)]
+                 md:bottom-0 md:px-3 md:pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="mx-auto max-w-2xl flex items-center gap-2 rounded-t-xl md:rounded-xl
-                      bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700
-                      shadow-lg px-3 py-2">
+      <div className="bg-white dark:bg-slate-900 border-t border-b border-slate-200 dark:border-slate-700
+                      border-b-slate-100 dark:border-b-slate-800
+                      md:mx-auto md:max-w-2xl md:rounded-xl md:border md:shadow-lg">
+      {/* Reading another chapter than the one engaged: offer to switch to it. */}
+      {playHere && (
+        <button
+          type="button"
+          data-testid="mini-player-play-here"
+          onClick={() => void playChapter(playHere.abbrev, playHere.chapter)}
+          className="block w-full border-b border-slate-100 dark:border-slate-800 px-3 py-1.5 text-xs font-semibold text-brand"
+        >
+          <span aria-hidden>▶ </span>
+          Ouvir este capítulo ({playHere.abbrev.toUpperCase()} {playHere.chapter})
+        </button>
+      )}
+      <div className="flex items-center gap-2 px-3 py-2">
         <button
           type="button"
           aria-label="Versículo anterior"
@@ -125,6 +158,7 @@ export function MiniPlayer() {
 
         <button type="button" aria-label="Fechar player" data-testid="mini-player-close" onClick={stop}
                 className="shrink-0 text-slate-400 px-1">✕</button>
+      </div>
       </div>
     </div>
   );

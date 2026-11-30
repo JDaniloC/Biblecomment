@@ -2,8 +2,10 @@ import { describe, it, expect } from "vitest";
 import { activeTab } from "./active-tab";
 
 describe("activeTab", () => {
-  it("maps home/books routes to 'livros'", () => {
-    expect(activeTab("/home")).toBe("livros");
+  it("maps the home page to 'inicio'", () => {
+    expect(activeTab("/home")).toBe("inicio");
+  });
+  it("maps reading routes to 'livros'", () => {
     expect(activeTab("/verses/gn/1")).toBe("livros");
     expect(activeTab("/chapter/gn/1")).toBe("livros");
   });

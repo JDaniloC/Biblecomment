@@ -33,8 +33,11 @@ import {
 import { toggleCommentVerifiedAction } from "@/app/actions/moderation";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useAudioPlayer } from "@/contexts/AudioPlayerContext";
-import { ListenButton } from "@/components/AudioPlayer/ListenButton";
 import { ChapterListenBar } from "@/components/AudioPlayer/ChapterListenBar";
+import { ChapterArrows } from "@/components/BookNavigator/ChapterArrows";
+import { useBooks } from "@/components/BookNavigator/useBooks";
+import { useBookNav } from "@/contexts/BookNavContext";
+import { adjacentChapter, chapterHref, type ChapterRef } from "@/lib/bible-nav";
 
 interface SessionUser {
 	name: string;
@@ -106,10 +109,12 @@ export default function ChapterClient({
 		useAudioPlayer();
 	const audioOnThisChapter = audioState.abbrev === book.abbrev && audioState.chapter === chapter;
 	// True whenever *some* bottom audio bar (idle prompt or engaged mini
-	// player) can be showing on mobile — used to keep that bar from covering
-	// the chapter's own bottom content (prev/next links).
-	const mobileAudioBarVisible =
+	// player) can be showing — used to keep that bar from covering the
+	// chapter's own bottom content (prev/next links).
+	const audioBarVisible =
 		isChapterAvailable(book.abbrev, chapter) || audioState.status !== "idle";
+	// The mini player is one row taller while another chapter is engaged.
+	const audioElsewhere = audioState.status !== "idle" && !audioOnThisChapter;
 
 	// Accrue reading time toward the daily streak session (logged-in only).
 	useReadingTime(Boolean(user));
@@ -195,8 +200,17 @@ export default function ChapterClient({
 
 	const showTutorial = manualTour || (Boolean(user) && (forceTour || tutorial.isCompleted === false));
 
-	const prevChapter = chapter > 1 ? chapter - 1 : null;
-	const nextChapter = chapter < book.chapters ? chapter + 1 : null;
+	// Until the book list arrives, stay inside this book; with it, the first and
+	// last chapters lead into the neighbouring books.
+	const { books } = useBooks();
+	const navBooks = books.length ? books : [book];
+	const prevRef = adjacentChapter(navBooks, book.abbrev, chapter, -1);
+	const nextRef = adjacentChapter(navBooks, book.abbrev, chapter, 1);
+	const prevHref = prevRef ? chapterHref(prevRef) : null;
+	const nextHref = nextRef ? chapterHref(nextRef) : null;
+	const refLabel = (ref: ChapterRef, short: string) =>
+		ref.abbrev === book.abbrev ? `${short} ${ref.chapter}` : `${ref.name} ${ref.chapter}`;
+	const bookNav = useBookNav();
 
 	// plan_community: when an active community is selected and there are
 	// non-prioritized comments, hide them behind a "Ver outros comentários"
@@ -649,20 +663,21 @@ export default function ChapterClient({
 			const tag = target?.tagName;
 			if (tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable)
 				return;
-			if (e.key === "Escape" && showSidebar) {
+			// With the books panel on top, Escape is its to handle.
+			if (e.key === "Escape" && showSidebar && !bookNav.isOpen) {
 				e.preventDefault();
 				handleClose();
-			} else if (e.key === "ArrowRight" && nextChapter && !showSidebar) {
+			} else if (e.key === "ArrowRight" && nextHref && !showSidebar && !bookNav.isOpen) {
 				e.preventDefault();
-				router.push(`/verses/${book.abbrev}/${nextChapter}`);
-			} else if (e.key === "ArrowLeft" && prevChapter && !showSidebar) {
+				router.push(nextHref);
+			} else if (e.key === "ArrowLeft" && prevHref && !showSidebar && !bookNav.isOpen) {
 				e.preventDefault();
-				router.push(`/verses/${book.abbrev}/${prevChapter}`);
+				router.push(prevHref);
 			}
 		}
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [showSidebar, nextChapter, prevChapter, book.abbrev, router, handleClose]);
+	}, [showSidebar, bookNav.isOpen, nextHref, prevHref, router, handleClose]);
 
 	// The comment panel is a focused full-screen task on mobile — hide the
 	// global bottom tab bar while it is open (see globals.css .bc-hide-tabbar).
@@ -726,12 +741,10 @@ export default function ChapterClient({
 			const dx = touch.clientX - start.x;
 			const dy = touch.clientY - start.y;
 			if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx)) return;
-			if (dx < 0 && nextChapter)
-				router.push(`/verses/${book.abbrev}/${nextChapter}`);
-			else if (dx > 0 && prevChapter)
-				router.push(`/verses/${book.abbrev}/${prevChapter}`);
+			if (dx < 0 && nextHref) router.push(nextHref);
+			else if (dx > 0 && prevHref) router.push(prevHref);
 		},
-		[book.abbrev, nextChapter, prevChapter, router],
+		[nextHref, prevHref, router],
 	);
 
 	const sidebarTitle = isTitleMode
@@ -747,45 +760,44 @@ export default function ChapterClient({
 			<AppHeader
 				user={user}
 				loginCallbackUrl={`/verses/${book.abbrev}/${chapter}`}
-				trailing={
-					<>
-						<ListenButton abbrev={book.abbrev} chapter={chapter} />
-						<FontSizeControl />
-					</>
-				}
+				trailing={<FontSizeControl />}
 			/>
 			{!showSidebar && <ChapterListenBar abbrev={book.abbrev} chapter={chapter} />}
+			{!showSidebar && !bookNav.isOpen && <ChapterArrows prev={prevRef} next={nextRef} />}
 
 			<div className="flex flex-1 relative min-h-0">
 				<main
 					id="main-content"
 					onTouchStart={onTouchStart}
 					onTouchEnd={onTouchEnd}
-					className={`flex-1 overflow-y-auto transition-[padding] duration-200 ${showSidebar ? "md:pr-[420px]" : ""} ${mobileAudioBarVisible ? "pb-16 md:pb-0" : ""}`}
+					className={`flex-1 overflow-y-auto transition-[padding] duration-200 ${showSidebar ? "md:pr-[420px]" : ""} ${audioElsewhere ? "pb-28" : audioBarVisible ? "pb-16" : ""}`}
 				>
 					<div className="max-w-[680px] mx-auto px-6 py-10">
-						<div className="flex items-center gap-4 mb-2 text-sm text-gray-400 dark:text-gray-500">
-							<Link
-								href="/home"
+						<div className="lg:hidden flex items-center gap-4 mb-2 text-sm text-gray-400 dark:text-gray-500">
+							<button
+								type="button"
+								onClick={bookNav.toggle}
+								aria-haspopup="dialog"
+								data-testid="chapter-books-button"
 								className="hover:text-blue-600 dark:hover:text-blue-400 transition"
 							>
-								← Livros
-							</Link>
-							{prevChapter && (
+								Livros ▾
+							</button>
+							{prevRef && prevHref && (
 								<Link
-									href={`/verses/${book.abbrev}/${prevChapter}`}
+									href={prevHref}
 									className="hover:text-blue-600 dark:hover:text-blue-400 transition"
 								>
-									Cap. {prevChapter}
+									{refLabel(prevRef, "Cap.")}
 								</Link>
 							)}
 							<span className="flex-1" />
-							{nextChapter && (
+							{nextRef && nextHref && (
 								<Link
-									href={`/verses/${book.abbrev}/${nextChapter}`}
+									href={nextHref}
 									className="hover:text-blue-600 dark:hover:text-blue-400 transition"
 								>
-									Cap. {nextChapter}
+									{refLabel(nextRef, "Cap.")}
 								</Link>
 							)}
 						</div>
@@ -897,20 +909,20 @@ export default function ChapterClient({
 						/>
 
 						<div className="mt-10 flex justify-between">
-							{prevChapter && (
+							{prevRef && prevHref && (
 								<Link
-									href={`/verses/${book.abbrev}/${prevChapter}`}
+									href={prevHref}
 									className="text-sm px-4 py-2 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 transition text-gray-600 dark:text-slate-300"
 								>
-									← Capítulo {prevChapter}
+									← {refLabel(prevRef, "Capítulo")}
 								</Link>
 							)}
-							{nextChapter && (
+							{nextRef && nextHref && (
 								<Link
-									href={`/verses/${book.abbrev}/${nextChapter}`}
+									href={nextHref}
 									className="text-sm px-4 py-2 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 transition text-gray-600 dark:text-slate-300 ml-auto"
 								>
-									Capítulo {nextChapter} →
+									{refLabel(nextRef, "Capítulo")} →
 								</Link>
 							)}
 						</div>

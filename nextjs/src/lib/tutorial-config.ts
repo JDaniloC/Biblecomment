@@ -101,7 +101,7 @@ export const CHAPTER_TUTORIAL: DriveStep[] = [
 		popover: {
 			title: "Navegar pelos livros",
 			description:
-				"Clique aqui para voltar à lista de livros e escolher outro capítulo.",
+				"Escolha o livro e o capítulo sem sair da página em que você está.",
 			side: "bottom",
 			align: "start",
 		},
@@ -120,7 +120,7 @@ export const CHAPTER_TUTORIAL: DriveStep[] = [
 		popover: {
 			title: "Ferramentas do leitor",
 			description:
-				"Ajuste o tamanho do texto (A- / A+) para uma leitura confortável e reproduza o áudio narrado do capítulo.",
+				"Ajuste o tamanho do texto (A- / A+) para uma leitura confortável. Para ouvir o capítulo, use a barra de áudio na parte de baixo da tela.",
 			side: "bottom",
 		},
 	},

@@ -28,10 +28,11 @@ describe("Mobile bottom tab bar", () => {
 		cy.viewport(390, 844); // iPhone-ish
 	});
 
-	it("shows 4 tabs on mobile and hides them on desktop", () => {
+	it("shows 5 tabs on mobile and hides them on desktop", () => {
 		cy.loginAs(users.alice.email, users.alice.password);
 		cy.visit("/home");
 		cy.get('[data-testid="mobile-tabbar"]').should("be.visible");
+		cy.get('[data-testid="tab-inicio"]').should("be.visible");
 		cy.get('[data-testid="tab-livros"]').should("be.visible");
 		cy.get('[data-testid="tab-discussoes"]').should("be.visible");
 		cy.get('[data-testid="tab-comunidades"]').should("be.visible");

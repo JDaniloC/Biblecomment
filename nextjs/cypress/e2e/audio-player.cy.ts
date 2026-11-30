@@ -168,17 +168,16 @@ describe("audio player", () => {
   });
 
   it("shows the listen button, plays, and highlights the now-reading verse", () => {
-    // The header shows its page tools (ListenButton included) only from lg (1024px)
-    // up; below that they move into the "⋮" menu. Cypress' default is 1000px wide.
-    cy.viewport(1280, 800);
+    cy.viewport(1280, 800); // desktop: the listen bar shows here too
     cy.visit("/verses/gn/1", { onBeforeLoad: stubAudioAndTours });
 
     // Manifest is fetched once on mount by AudioPlayerProvider.
     cy.wait("@manifest");
 
-    // ListenButton renders only when isChapterAvailable(gn, 1) is true,
+    // The bar renders only when isChapterAvailable(gn, 1) is true,
     // i.e. the manifest was fetched and contains gn/1.
-    cy.get('[data-testid="listen-button"]').should("be.visible").click();
+    cy.get('[data-testid="listen-button"]').should("not.exist"); // no longer in the header
+    cy.get('[data-testid="chapter-listen-bar-button"]').should("be.visible").click();
 
     // playChapter() → audio.src set → audio.load() (stub fires loadedmetadata)
     // → onLoaded → dispatch READY → status="playing" → MiniPlayer renders.
@@ -256,42 +255,44 @@ describe("audio player", () => {
     cy.get('[data-testid="chapter-listen-bar"]').should("be.visible");
   });
 
-  it("the header Ouvir button pauses and resumes instead of restarting the chapter", () => {
-    cy.viewport(1280, 800); // header tools are visible from lg (1024px) up
+  it("offers to play the chapter being read while another one is playing", () => {
+    cy.intercept("GET", `${BASE}/audio/${VOICE}/gn/2.json`, { ...timings, chapter: 2 });
+    cy.intercept("GET", `${BASE}/audio/${VOICE}/gn/2.mp3`, {
+      statusCode: 200,
+      headers: { "content-type": "audio/mpeg" },
+      body: "x",
+    });
+    cy.viewport(1280, 800);
     cy.visit("/verses/gn/1", { onBeforeLoad: stubAudioAndTours });
     cy.wait("@manifest");
 
-    const paused = (expected: boolean) =>
-      cy.get("audio").should(($a) => {
-        expect(($a[0] as HTMLAudioElement).paused).to.equal(expected);
-      });
+    cy.get('[data-testid="chapter-listen-bar-button"]').click();
+    cy.get('[data-testid="mini-player-play-here"]').should("not.exist");
 
-    cy.get('[data-testid="listen-button"]').click();
-    cy.get('[data-testid="mini-player"]').should("be.visible");
-    paused(false);
+    // Client-side navigation keeps the player (and chapter 1) going.
+    cy.get('[data-testid="chapter-arrow-next"]').click();
+    cy.location("pathname").should("eq", "/verses/gn/2");
+    cy.get("audio").should("have.attr", "src", `${BASE}/audio/${VOICE}/gn/1.mp3`);
 
-    // Second tap while playing: pause (it used to reload the chapter and play on).
-    cy.get('[data-testid="listen-button"]').click();
-    paused(true);
-    cy.get('[data-testid="mini-player-toggle"]').should("have.attr", "aria-label", "Tocar");
-
-    // Third tap: resume.
-    cy.get('[data-testid="listen-button"]').click();
-    paused(false);
-    cy.get('[data-testid="mini-player-toggle"]').should("have.attr", "aria-label", "Pausar");
+    cy.get('[data-testid="mini-player-play-here"]').should("contain.text", "GN 2").click();
+    cy.get("audio").should("have.attr", "src", `${BASE}/audio/${VOICE}/gn/2.mp3`);
+    cy.get('[data-testid="mini-player-play-here"]').should("not.exist");
   });
 
   it("while playing with the comments open, tapping a verse jumps to it and opens its comments", () => {
     // Slow timings: a tap right after playback starts must wait for them, not be dropped.
-    cy.intercept("GET", `${BASE}/audio/${VOICE}/gn/1.json`, { body: timings, delay: 800 });
+    cy.intercept("GET", `${BASE}/audio/${VOICE}/gn/1.json`, { body: timings, delay: 3000 });
     cy.viewport(1280, 800); // desktop: the verses stay clickable next to the sidebar
     cy.visit("/verses/gn/1", { onBeforeLoad: stubAudioAndTours });
     cy.wait("@manifest");
 
+    // The listen bar gives way to the comments, so: start, pause, open a verse, resume.
+    cy.get('[data-testid="chapter-listen-bar-button"]').click();
+    cy.get('[data-testid="mini-player-toggle"]').click();
     cy.get('[data-testid="verse-text"]').eq(0).click();
     cy.get('[data-testid="comments-sidebar"]').should("contain.text", "Gn 1:1");
-    cy.get('[data-testid="listen-button"]').click();
-    cy.get('[data-testid="mini-player"]').should("be.visible");
+    cy.get('[data-testid="mini-player-toggle"]').click();
+    cy.get('[data-testid="mini-player-toggle"]').should("have.attr", "aria-label", "Pausar");
 
     cy.get('[data-testid="verse-text"]').eq(1).click(); // before the timings arrive
     // The audio jumps to verse 2 (timings: 1200 ms) and the sidebar follows it.
@@ -407,7 +408,7 @@ describe("audio player", () => {
     });
 
     it("plays the chapter in the cloned voice that has it, and says so", () => {
-      cy.viewport(1280, 800); // header tools (ListenButton) only from lg up
+      cy.viewport(1280, 800);
       cy.visit("/verses/gn/1", {
         onBeforeLoad: (win) => {
           stubAudioAndTours(win);
@@ -417,7 +418,7 @@ describe("audio player", () => {
       cy.wait(["@manifest", "@cloneManifest"]);
       waitForCloneInPlayer();
 
-      cy.get('[data-testid="listen-button"]').should("be.visible").click();
+      cy.get('[data-testid="chapter-listen-bar-button"]').should("be.visible").click();
       cy.get("audio").should("have.attr", "src", `${BASE}/audio/${CLONE}/gn/1.mp3`);
       cy.get('[data-testid="mini-player-voice"] option:selected').should("have.text", "Jéssica · experimental");
       playAt(1.3, 2); // the clone's own timings drive the highlight
@@ -434,7 +435,7 @@ describe("audio player", () => {
       cy.visit("/verses/gn/1", { onBeforeLoad: stubAudioAndTours });
       cy.wait("@manifest");
 
-      cy.get('[data-testid="listen-button"]').should("be.visible").click();
+      cy.get('[data-testid="chapter-listen-bar-button"]').should("be.visible").click();
       cy.get("audio").should("have.attr", "src", `${BASE}/audio/${VOICE}/gn/1.mp3`);
       cy.get('[data-testid="mini-player-subtitle"]').should("have.text", "Bíblia narrada");
       cy.get('[data-testid="mini-player-voice"]').should("not.exist");

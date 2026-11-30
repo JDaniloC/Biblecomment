@@ -187,6 +187,11 @@ body.bc-hide-tabbar .bc-mobile-tabbar {
   body:not(.bc-hide-tabbar) {
     padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
+  /* The audio bar sits on the tab bar; with the tab bar hidden it takes its place. */
+  body.bc-hide-tabbar .bc-audio-bar {
+    bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }
 
 
@@ -195,5 +200,13 @@ body.bc-hide-tabbar .bc-mobile-tabbar {
 @media (min-width: 768px) {
   body.bc-hide-tabbar .bc-desktop-help-fab {
     right: calc(420px + 1.25rem);
+  }
+}
+
+/* On narrow screens the centred audio bar reaches the corner: lift the help FAB over it
+   (high enough for the taller player that offers to switch chapters). */
+@media (min-width: 768px) and (max-width: 859px) {
+  body:has(.bc-audio-bar) .bc-desktop-help-fab {
+    bottom: 7rem;
   }
 }

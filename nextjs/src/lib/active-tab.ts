@@ -1,9 +1,9 @@
-export type TabId = "livros" | "discussoes" | "comunidades" | "notificacoes";
+export type TabId = "inicio" | "livros" | "discussoes" | "comunidades" | "notificacoes";
 
 /** Resolves the active bottom-tab from the current pathname, or null. */
 export function activeTab(pathname: string): TabId | null {
+  if (pathname === "/home") return "inicio";
   if (
-    pathname === "/home" ||
     pathname.startsWith("/verses/") ||
     pathname.startsWith("/chapter/")
   )

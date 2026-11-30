@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useNotification } from "@/contexts/NotificationContext";
 import { Book } from "@/domain/entities/Book";
-import { getReadingForDate } from "@/lib/reading-plan";
+import { useTodayReading } from "@/components/BookNavigator/useTodayReading";
 import axios from "axios";
 
 interface Props {
@@ -39,46 +39,13 @@ export default function BooksIndex({ initialBooks, onChangeChapter, closeBookCom
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // Today's chapter according to the Reavivados Por Sua Palavra plan. Set
-  // inside an effect (not at render time) so SSR and the first client paint
-  // agree; the badge is purely a client-side enhancement.
-  const [todayAbbrev, setTodayAbbrev] = useState<string | null>(null);
-  const [todayChapter, setTodayChapter] = useState<number | null>(null);
-  const [todayBookName, setTodayBookName] = useState<string | null>(null);
-  const [todayCycleLabel, setTodayCycleLabel] = useState<string | null>(null);
-  useEffect(() => {
-    // Try the runtime override stored in AppConfig (a moderator can edit
-    // /api/config/reading-plan if RPSP slips). Fall back to the compiled
-    // default — getReadingForDate without an anchor uses DEFAULT_ANCHOR.
-    let cancelled = false;
-    const apply = (anchor?: { anchorDateUtc: number; anchorIndex: number }) => {
-      if (cancelled) return;
-      const r = anchor
-        ? getReadingForDate(new Date(), anchor)
-        : getReadingForDate(new Date());
-      setTodayAbbrev(r.abbrev);
-      setTodayChapter(r.chapter);
-      setTodayBookName(r.bookName);
-      setTodayCycleLabel(r.cycleLabel);
-    };
-    fetch("/api/config/reading-plan")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (
-          data &&
-          typeof data.anchorDateUtc === "number" &&
-          typeof data.anchorIndex === "number"
-        ) {
-          apply({ anchorDateUtc: data.anchorDateUtc, anchorIndex: data.anchorIndex });
-        } else {
-          apply();
-        }
-      })
-      .catch(() => apply());
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // Today's chapter according to the Reavivados Por Sua Palavra plan; null
+  // until the client resolves it.
+  const today = useTodayReading();
+  const todayAbbrev = today?.abbrev ?? null;
+  const todayChapter = today?.chapter ?? null;
+  const todayBookName = today?.bookName ?? null;
+  const todayCycleLabel = today?.cycleLabel ?? null;
 
   useEffect(() => {
     if (books.length === 0) {

@@ -358,7 +358,7 @@ export function HelpClient() {
 							<span className="text-2xl">🎧</span>
 							<h4 className="font-semibold text-sm">Áudio Narrado</h4>
 							<p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-								Ouça o capítulo narrado versículo a versículo clicando no botão &quot;Ouvir&quot; na barra superior ou na barra inferior flutuante.
+								Ouça o capítulo narrado versículo a versículo pela barra de áudio na parte de baixo da tela.
 							</p>
 						</div>
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">

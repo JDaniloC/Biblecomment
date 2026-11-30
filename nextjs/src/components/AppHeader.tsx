@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { NotificationsBell } from "@/components/NotificationsBell";
 import { AuthMenu } from "@/components/AuthMenu";
 import { Logo } from "@/components/Logo";
+import { BookNavButton } from "@/components/BookNavigator/BookNavButton";
 
 interface SessionUser {
 	name?: string | null;
@@ -68,15 +69,11 @@ export function AppHeader({ user, loginCallbackUrl, trailing }: Props) {
 					aria-label="Navegação principal"
 				>
 					{user && (
-						// Home goes to /home (Livros), so the dedicated Livros icon
-						// would be a duplicate destination — keep only the home icon
-						// for signed-in users.
 						<Link
 							href="/home"
 							aria-label="Início"
 							title="Início"
 							data-testid="header-home-link"
-							data-tour="livros-link"
 							className={NAV_LINK_CLASS}
 						>
 							<svg
@@ -92,32 +89,6 @@ export function AppHeader({ user, loginCallbackUrl, trailing }: Props) {
 							>
 								<path d="M3 11l9-8 9 8" />
 								<path d="M5 10v10a1 1 0 0 0 1 1h3v-6h6v6h3a1 1 0 0 0 1-1V10" />
-							</svg>
-						</Link>
-					)}
-					{!user && (
-						// Anonymous viewers don't have a "minha home" — surface the
-						// books icon so the chapter index is still one click away.
-						<Link
-							href="/home"
-							aria-label="Livros"
-							title="Livros"
-							data-testid="header-books-link"
-							className={NAV_LINK_CLASS}
-						>
-							<svg
-								width="20"
-								height="20"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="2"
-								strokeLinecap="round"
-								strokeLinejoin="round"
-								aria-hidden="true"
-							>
-								<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-								<path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
 							</svg>
 						</Link>
 					)}
@@ -168,6 +139,8 @@ export function AppHeader({ user, loginCallbackUrl, trailing }: Props) {
 					</Link>
 				</nav>
 
+				<BookNavButton />
+
 				<div data-tour="omnisearch" className="flex-1 min-w-0">
 					<div className="hidden md:block">
 						<OmniSearch />
@@ -176,7 +149,7 @@ export function AppHeader({ user, loginCallbackUrl, trailing }: Props) {
 				</div>
 
 				{/* Desktop (lg+): trailing inline. Below lg (< 1024px): behind a "⋮"
-				    popover so page tools (e.g. FontSizeControl/zoom, ListenButton)
+				    popover so page tools (e.g. FontSizeControl/zoom)
 				    don't crowd OmniSearch. */}
 				{trailing && (
 					<>
@@ -199,7 +172,7 @@ export function AppHeader({ user, loginCallbackUrl, trailing }: Props) {
 
 /**
  * Overflow "⋮" that surfaces the page's `trailing` controls
- * (e.g. FontSizeControl/zoom, ListenButton) when the screen is below 1024px (lg),
+ * (e.g. FontSizeControl/zoom) when the screen is below 1024px (lg),
  * keeping the search bar prominent and easy to click.
  */
 function MobileToolsMenu({ children }: { children: React.ReactNode }) {
