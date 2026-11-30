@@ -223,6 +223,18 @@ describe("audio player", () => {
     cy.get('[data-testid="chapter-listen-bar"]').should("not.exist");
   });
 
+  // Between md and lg the header's button sits in the "⋮" menu: the bar has to cover it.
+  it("shows a way to listen without opening any menu at tablet width", () => {
+    cy.viewport(900, 800);
+    cy.visit("/verses/gn/1", { onBeforeLoad: stubAudioAndTours });
+
+    cy.wait("@manifest");
+
+    cy.get('[data-testid="chapter-listen-bar"]').should("be.visible");
+    cy.get('[data-testid="chapter-listen-bar-button"]').click();
+    cy.get('[data-testid="mini-player"]').should("be.visible");
+  });
+
   it("hides the idle listen bar while the comments sidebar is open on mobile", () => {
     cy.viewport(390, 844);
     cy.visit("/verses/gn/1", { onBeforeLoad: stubAudioAndTours });
@@ -375,7 +387,7 @@ describe("audio player", () => {
       cy.get('[data-testid="chapter-listen-bar-button"]').click();
       cy.get('[data-testid="mini-player-voice"]').should("have.value", CLONE);
       cy.get('[data-testid="mini-player-voice"] option').should(($o) => {
-        expect([...$o].map((o) => o.textContent)).to.deep.equal(["Voz: Antonio", "Voz experimental: Jéssica"]);
+        expect([...$o].map((o) => o.textContent)).to.deep.equal(["Antonio · padrão", "Jéssica · experimental"]);
       });
       playAt(1.3, 2);
 
@@ -407,7 +419,7 @@ describe("audio player", () => {
 
       cy.get('[data-testid="listen-button"]').should("be.visible").click();
       cy.get("audio").should("have.attr", "src", `${BASE}/audio/${CLONE}/gn/1.mp3`);
-      cy.get('[data-testid="mini-player-voice"] option:selected').should("have.text", "Voz experimental: Jéssica");
+      cy.get('[data-testid="mini-player-voice"] option:selected').should("have.text", "Jéssica · experimental");
       playAt(1.3, 2); // the clone's own timings drive the highlight
 
       // Only the clone ships per-verse files; with it narrating, a verse plays alone too.

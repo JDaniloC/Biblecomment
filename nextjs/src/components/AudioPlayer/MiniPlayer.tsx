@@ -91,7 +91,8 @@ export function MiniPlayer() {
             >
               {voices.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {experimentalVoiceName(v.id) ? `Voz experimental: ${v.name}` : `Voz: ${v.name}`}
+                  {/* Name first: on a phone only the start of the label fits. */}
+                  {experimentalVoiceName(v.id) ? `${v.name} · experimental` : `${v.name} · padrão`}
                 </option>
               ))}
             </select>
