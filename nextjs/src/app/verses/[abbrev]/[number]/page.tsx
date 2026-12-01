@@ -8,6 +8,7 @@ import { MongoUserChapterReadRepository } from "@/infrastructure/repositories/Mo
 import ChapterClient from "@/app/chapter/[abbrev]/[chapter]/ChapterClient";
 import { CHAPTER_TUTORIAL_NAME } from "@/lib/tutorial-config";
 import { bookSlug } from "@/lib/book-slug";
+import { jsonLd } from "@/lib/json-ld";
 
 type Params = { abbrev: string; number: string };
 
@@ -124,7 +125,7 @@ export default async function VersesPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumb) }}
       />
       <ChapterClient
         book={book}

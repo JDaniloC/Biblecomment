@@ -396,7 +396,9 @@ describe("audio player", () => {
       cy.get("audio").should("have.attr", "src", `${BASE}/audio/${LUCAS}/gn/1.mp3`);
 
       cy.window().then((win) => {
-        win.document.querySelector("audio")!.dispatchEvent(new win.Event("ended"));
+        cy.get("audio").then(($audio) => {
+          $audio[0].dispatchEvent(new win.Event("ended"));
+        });
       });
       cy.get("audio").should("have.attr", "src", `${BASE}/audio/${VOICE}/gn/2.mp3`);
     });

@@ -11,6 +11,8 @@
  * Base URL is read from the same source as `metadataBase` in layout.tsx and
  * the sitemap so all three stay in lockstep.
  */
+import { jsonLd } from "@/lib/json-ld";
+
 export function StructuredData() {
 	const base = (
 		process.env.NEXTAUTH_URL ?? "http://localhost:3000"
@@ -54,7 +56,7 @@ export function StructuredData() {
 	return (
 		<script
 			type="application/ld+json"
-			dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }}
+			dangerouslySetInnerHTML={{ __html: jsonLd(graph) }}
 		/>
 	);
 }

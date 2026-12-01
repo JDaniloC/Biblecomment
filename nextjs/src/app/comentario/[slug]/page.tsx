@@ -4,6 +4,7 @@ import Link from "next/link";
 import { MongoBookRepository } from "@/infrastructure/repositories/MongoBookRepository";
 import { MongoDiscussionRepository } from "@/infrastructure/repositories/MongoDiscussionRepository";
 import { resolveBookBySlug, testamentLabel } from "@/lib/book-slug";
+import { jsonLd } from "@/lib/json-ld";
 
 // Rendered per request so newly-posted discussions appear immediately and the
 // page reflects the current book corpus. Book facts stay cheap via the repo's
@@ -95,7 +96,7 @@ export default async function CommentaryBookPage({
     >
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumb) }}
       />
 
       <nav

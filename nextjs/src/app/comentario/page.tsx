@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MongoBookRepository } from "@/infrastructure/repositories/MongoBookRepository";
 import type { Book } from "@/domain/entities/Book";
 import { bookSlug, testamentLabel } from "@/lib/book-slug";
+import { jsonLd } from "@/lib/json-ld";
 
 // Rendered per request so the list reflects the current book corpus (and, in
 // tests, the freshly-seeded DB rather than the build-time snapshot). The book
@@ -68,7 +69,7 @@ export default async function CommentaryIndexPage() {
     >
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumb) }}
       />
 
       <nav
