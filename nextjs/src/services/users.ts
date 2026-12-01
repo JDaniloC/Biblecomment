@@ -5,7 +5,6 @@ import {
   updateProfileAction,
   updateUsernameAction,
   deleteSelfAction,
-  changePasswordAction,
   setModeratorAction,
   markTutorialCompletedAction,
 } from "@/app/actions/users";
@@ -120,12 +119,15 @@ export const usersService = {
   /**
    * Other devices are always signed out. `sessionKept: false` means this one
    * couldn't be signed in again either, so the caller should send the user
-   * to /login.
+   * to /login. A POST, not a Server Action: see the route (the page would be
+   * sent to /login).
    */
   async changePassword(currentPassword: string, newPassword: string): Promise<{ sessionKept: boolean }> {
-    const result = await changePasswordAction(currentPassword, newPassword);
-    if (!result.ok) actionError(result.error);
-    return { sessionKept: result.data.sessionKept };
+    const res = await axios.post<{ sessionKept: boolean }>("/api/users/me/password", {
+      currentPassword,
+      newPassword,
+    });
+    return { sessionKept: res.data.sessionKept };
   },
 
   async markTutorialCompleted(name: string): Promise<void> {

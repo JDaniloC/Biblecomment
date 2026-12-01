@@ -18,14 +18,18 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 /**
- * Same flow as changePasswordAction: the change revokes every session of the
- * account, then this client is signed in again with the new password (the
- * new session cookie rides on this response). `sessionKept: false` means
- * that re-sign-in failed and the client has to log in again.
+ * The change revokes every session of the account, then this client is signed
+ * in again with the new password (the new session cookie rides on this
+ * response). `sessionKept: false` means that re-sign-in failed and the client
+ * has to log in again.
+ *
+ * A route, not a Server Action, on purpose: after an action that sets cookies Next
+ * re-renders the current page in the same response, where auth() still reads the
+ * request's pre-change cookie, finds it revoked and redirects the page to /login.
  */
 export async function POST(req: Request) {
   try {
-    // Re-checked against the DB, like changePasswordAction.
+    // Re-checked against the DB: a session revoked elsewhere is refused at once.
     const user = await getActiveSessionUser();
     if (!user) return unauthorized();
 

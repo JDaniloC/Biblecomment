@@ -221,6 +221,12 @@ describe("Password change", () => {
           .its("sessionVersion")
           .should("eq", 1);
 
+        // The app must not navigate away by itself after the change. This
+        // waits out that window, so the reload below can't hide it by winning
+        // the race against a client-side redirect to /login.
+        cy.wait(2000);
+        cy.location("pathname").should("eq", "/profile");
+
         // Still signed in on this device: /profile renders instead of
         // redirecting to /login, and a session-gated write goes through.
         cy.reload();

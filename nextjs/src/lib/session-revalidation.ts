@@ -37,7 +37,7 @@
  * (getActiveSessionUser in lib/get-session.ts) and are refused at once:
  * - the data export and the comment import (/api/users/me/export, /import);
  * - account changes: e-mail change request and cancel, password change
- *   (action and /api/users/me/password), rename, self-deletion (action and
+ *   (/api/users/me/password), rename, self-deletion (action and
  *   DELETE /api/users, which also serves moderator deletions);
  * - push subscription (POST /api/push/subscribe) and the reading reminder
  *   (PUT /api/me/reading-reminder);

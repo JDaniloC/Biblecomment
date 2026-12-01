@@ -1,11 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth, reestablishSession } from "@/lib/auth";
+import { auth } from "@/lib/auth";
 import { getActiveSessionUser } from "@/lib/get-session";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import { MongoCommentRepository } from "@/infrastructure/repositories/MongoCommentRepository";
-import { MongoPasswordResetTokenRepository } from "@/infrastructure/repositories/MongoPasswordResetTokenRepository";
 import {
 	UpdateUserProfileUseCase,
 	SetModeratorUseCase,
@@ -13,7 +12,6 @@ import {
 	MarkTutorialCompletedUseCase,
 	DeletionIncompleteError,
 } from "@/application/use-cases/UserUseCases";
-import { ChangePasswordUseCase } from "@/application/use-cases/AuthUseCases";
 import { forgetSessionUser } from "@/lib/session-revalidation";
 import { UpdateProfileSchema } from "@/lib/schemas";
 import { logger } from "@/lib/logger";
@@ -247,84 +245,6 @@ export async function setUserDisabledAction(
 			"set user disabled failed",
 		);
 		return appError(err, "Erro ao atualizar status da conta.");
-	}
-}
-
-/**
- * Rotate the current user's password. Mirrors POST /api/users/me/password —
- * server-side enforces min-6-char and current !== new.
- *
- * The change revokes every session of the account (sessionVersion bump);
- * this browser is then signed in again with the new password, so only the
- * other devices are signed out. `sessionKept: false` means that re-sign-in
- * failed and the client must send the user to /login.
- */
-export async function changePasswordAction(
-	currentPassword: string,
-	newPassword: string,
-): Promise<ActionResult<{ success: true; sessionKept: boolean }>> {
-	// Account-level write: a session revoked on another instance (whose
-	// cache may still serve it) is refused here at once.
-	const user = await getActiveSessionUser();
-	if (!user) return authError();
-
-	if (!newPassword || newPassword.length < 6) {
-		return { ok: false, error: "Senha inválida (mínimo 6 caracteres)." };
-	}
-	if (currentPassword === newPassword) {
-		return { ok: false, error: "A nova senha deve ser diferente da atual." };
-	}
-
-	try {
-		const useCase = new ChangePasswordUseCase(new MongoUserRepository(), {
-			passwordReset: new MongoPasswordResetTokenRepository(),
-		});
-		const { userId, cleanupError } = await useCase.execute(
-			user.email,
-			currentPassword,
-			newPassword,
-		);
-		// Also drops a pre-bump lookup in flight on this instance, so it
-		// can't be cached over the new version.
-		forgetSessionUser(userId);
-		const sessionKept = await reestablishSession(user.email, newPassword);
-		logger.info(
-			{
-				actor: user.email,
-				userId,
-				sessionKept,
-				action: "change_password",
-			},
-			"password rotated; other sessions revoked",
-		);
-		if (cleanupError !== undefined) {
-			logger.error(
-				{ err: cleanupError, userId, action: "change_password" },
-				"password changed but its reset links or pending e-mail change could not be revoked",
-			);
-		}
-		if (!sessionKept) {
-			logger.warn(
-				{ userId, action: "change_password" },
-				"password changed but this device could not be signed in again",
-			);
-		}
-		revalidatePath("/profile", "page");
-		return { ok: true, data: { success: true, sessionKept } };
-	} catch (err) {
-		if (err instanceof Error) {
-			if (err.message === "Invalid current password")
-				return { ok: false, error: "Forbidden" };
-			if (err.message === "Unauthorized")
-				return { ok: false, error: "Forbidden" };
-			if (err.message === "User not found")
-				return { ok: false, error: "NotFound" };
-		}
-		logger.error(
-			{ err, action: "changePasswordAction" },
-			"change password failed",
-		);
-		return appError(err, "Erro ao atualizar senha.");
 	}
 }
 

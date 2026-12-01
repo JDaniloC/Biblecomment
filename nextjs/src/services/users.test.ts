@@ -14,7 +14,6 @@ vi.mock("axios", () => ({
 vi.mock("@/app/actions/users", () => ({
   updateProfileAction: vi.fn(),
   deleteSelfAction: vi.fn(),
-  changePasswordAction: vi.fn(),
   setModeratorAction: vi.fn(),
 }));
 
@@ -22,13 +21,11 @@ const mockedAxios = vi.mocked(axios, true);
 import {
   updateProfileAction,
   deleteSelfAction,
-  changePasswordAction,
   setModeratorAction,
 } from "@/app/actions/users";
 
 const mockedUpdateProfile = vi.mocked(updateProfileAction);
 const mockedDeleteSelf = vi.mocked(deleteSelfAction);
-const mockedChangePassword = vi.mocked(changePasswordAction);
 const mockedSetModerator = vi.mocked(setModeratorAction);
 
 describe("usersService", () => {
@@ -101,29 +98,26 @@ describe("usersService", () => {
     expect(result.moderator).toBe(true);
   });
 
-  it("changePassword delegates to changePasswordAction and reports sessionKept", async () => {
-    mockedChangePassword.mockResolvedValueOnce({
-      ok: true,
-      data: { success: true, sessionKept: true },
-    });
+  it("changePassword POSTs to the route (not an action) and reports sessionKept", async () => {
+    mockedAxios.post.mockResolvedValueOnce({ data: { success: true, sessionKept: true } });
     await expect(usersService.changePassword("old", "new")).resolves.toEqual({
       sessionKept: true,
     });
-    expect(mockedChangePassword).toHaveBeenCalledWith("old", "new");
+    expect(mockedAxios.post).toHaveBeenCalledWith("/api/users/me/password", {
+      currentPassword: "old",
+      newPassword: "new",
+    });
   });
 
   it("changePassword reports when this device could not be signed in again", async () => {
-    mockedChangePassword.mockResolvedValueOnce({
-      ok: true,
-      data: { success: true, sessionKept: false },
-    });
+    mockedAxios.post.mockResolvedValueOnce({ data: { success: true, sessionKept: false } });
     await expect(usersService.changePassword("old", "new")).resolves.toEqual({
       sessionKept: false,
     });
   });
 
-  it("changePassword maps a wrong current password to a 403-shaped error", async () => {
-    mockedChangePassword.mockResolvedValueOnce({ ok: false, error: "Forbidden" });
+  it("changePassword lets the route's error through, with its status", async () => {
+    mockedAxios.post.mockRejectedValueOnce({ response: { status: 403 } });
     await expect(usersService.changePassword("bad", "new")).rejects.toMatchObject({
       response: { status: 403 },
     });
