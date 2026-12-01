@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Logo } from "@/components/Logo";
@@ -523,13 +523,18 @@ export function HelpClient() {
 			</footer>
 
 			{/* Guided Tour for the Help Center */}
-			<PageTutorial
-				name={HELP_TUTORIAL_NAME}
-				steps={HELP_TUTORIAL}
-				enabled
-				alreadyCompleted
-				autoStart={false}
-			/>
+			{/* PageTutorial reads ?tour=1 (useSearchParams), which needs a boundary. Keep it
+			    around this alone: around the page, React sends the whole content as a
+			    deferred block, revealed by an inline script that Googlebot crawls. */}
+			<Suspense fallback={null}>
+				<PageTutorial
+					name={HELP_TUTORIAL_NAME}
+					steps={HELP_TUTORIAL}
+					enabled
+					alreadyCompleted
+					autoStart={false}
+				/>
+			</Suspense>
 		</div>
 	);
 }
