@@ -4,20 +4,31 @@
 const VOICE_KEY = "bc:voice";
 const EXPERIMENTAL_KEY = "bc:experimental";
 
-/**
- * Cloned voices, heard only with "Modo experimental" on (/profile → Configurações).
- * Each narrates a book or two. The player lets the listener pick among the ones
- * that have the chapter; until they do, the first of these that has it plays, and
- * every other chapter keeps the default voice. A voice with no manifest in the
- * bucket is simply never offered.
- */
-export const EXPERIMENTAL_VOICES: readonly { id: string; name: string }[] = [
-  { id: "matheus-clone", name: "Matheus" },
+/** The cloned voices, in the order the player offers them. */
+export const CLONED_VOICES: readonly { id: string; name: string }[] = [
   { id: "lucas-clone", name: "Lucas" },
+  { id: "matheus-clone", name: "Matheus" },
   { id: "jessica-clone", name: "Jéssica" },
 ];
 
-/** The speaker's name for an experimental voice, null for any other voice. */
+/**
+ * The standard narrator, for every visitor, wherever he has the chapter: there he takes
+ * the default voice's place (the owner, 2026-12-01). The default voice keeps the rest.
+ */
+export const STANDARD_VOICE_ID = "lucas-clone";
+
+/**
+ * The voices still on trial, heard only with "Modo experimental" on (/profile →
+ * Configurações). A voice with no manifest in the bucket is simply never offered.
+ */
+export const EXPERIMENTAL_VOICES = CLONED_VOICES.filter((v) => v.id !== STANDARD_VOICE_ID);
+
+/** The speaker's name for a cloned voice, null for any other voice. */
+export function clonedVoiceName(voiceId: string): string | null {
+  return CLONED_VOICES.find((v) => v.id === voiceId)?.name ?? null;
+}
+
+/** The speaker's name for a voice on trial, null for the standard and default ones. */
 export function experimentalVoiceName(voiceId: string): string | null {
   return EXPERIMENTAL_VOICES.find((v) => v.id === voiceId)?.name ?? null;
 }
@@ -81,7 +92,7 @@ export function getPreferredVoice(): string | null {
   try {
     const id = window.localStorage?.getItem(PREFERRED_KEY);
     if (!id) return null;
-    return id === DEFAULT_VOICE_ID || experimentalVoiceName(id) ? id : null;
+    return id === DEFAULT_VOICE_ID || clonedVoiceName(id) ? id : null;
   } catch {
     return null;
   }
@@ -98,13 +109,23 @@ export function setPreferredVoice(voiceId: string): void {
 }
 
 /**
- * The voices to try for a chapter, best first. A chosen voice falls back to the
- * default one only: nobody gets another clone they did not ask for.
+ * The voices to try for a chapter, best first. Whatever is chosen, the fallback is the
+ * standard narration (Lucas, then the default voice), never another voice on trial.
  */
 export function narrationOrder(experimental: boolean, preferred: string | null, defaultVoiceId: string): string[] {
-  if (!experimental) return [defaultVoiceId];
-  if (!preferred) return [...EXPERIMENTAL_VOICES.map((v) => v.id), defaultVoiceId];
-  return preferred === defaultVoiceId ? [defaultVoiceId] : [preferred, defaultVoiceId];
+  const standard = [STANDARD_VOICE_ID, defaultVoiceId];
+  if (!experimental) return standard;
+  if (!preferred) return [STANDARD_VOICE_ID, ...EXPERIMENTAL_VOICES.map((v) => v.id), defaultVoiceId];
+  // A choice of the default voice holds only where it is still offered: see narratorsOf.
+  if (preferred === defaultVoiceId || preferred === STANDARD_VOICE_ID) return standard;
+  return [preferred, ...standard];
+}
+
+/** The voices offered for a chapter, the standard one first. `has` says who has it. */
+export function narratorsOf(experimental: boolean, defaultVoiceId: string, has: (voiceId: string) => boolean): string[] {
+  const standard = has(STANDARD_VOICE_ID) ? STANDARD_VOICE_ID : defaultVoiceId;
+  const trial = experimental ? EXPERIMENTAL_VOICES.map((v) => v.id) : [];
+  return [standard, ...trial].filter(has);
 }
 
 /**

@@ -27,11 +27,14 @@ import {
 } from "@/lib/audio/player";
 import {
   EXPERIMENTAL_VOICES,
+  STANDARD_VOICE_ID,
+  clonedVoiceName,
   experimentalVoiceName,
   getPreferredVoice,
   getVoiceId,
   isExperimentalMode,
   narrationOrder,
+  narratorsOf,
   setExperimentalMode,
   setPreferredVoice,
   subscribeExperimentalMode,
@@ -69,6 +72,8 @@ interface AudioPlayerContextValue {
   stop: () => void;
 }
 
+const MANIFEST_TIMEOUT_MS = 10_000;
+
 const AudioPlayerContext = createContext<AudioPlayerContextValue | null>(null);
 
 export function useAudioPlayer(): AudioPlayerContextValue {
@@ -87,7 +92,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
 
   const preferred = useSyncExternalStore(subscribeExperimentalMode, getPreferredVoice, () => null);
 
-  // Who narrates a chapter: see narrationOrder (the chosen voice, or the first clone).
+  // Who narrates a chapter: see narrationOrder (the chosen voice, or the standard one).
   const voiceOrder = useMemo(
     () => narrationOrder(experimental, preferred, defaultVoiceId),
     [experimental, preferred, defaultVoiceId],
@@ -96,13 +101,25 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     voiceForChapter(voiceOrder, manifests, abbrev, chapter);
   // Every voice that may be offered, whichever one is chosen.
   const offeredVoices = useMemo(
-    () => [defaultVoiceId, ...(experimental ? EXPERIMENTAL_VOICES.map((v) => v.id) : [])],
+    () => [defaultVoiceId, STANDARD_VOICE_ID, ...(experimental ? EXPERIMENTAL_VOICES.map((v) => v.id) : [])],
     [experimental, defaultVoiceId],
   );
   const voicesFor = (abbrev: string, chapter: number) =>
-    offeredVoices
-      .filter((id) => voiceForChapter([id], manifests, abbrev, chapter) != null)
-      .map((id) => ({ id, name: experimentalVoiceName(id) ?? manifests[id]?.label ?? id }));
+    narratorsOf(experimental, defaultVoiceId, (id) => voiceForChapter([id], manifests, abbrev, chapter) != null)
+      .map((id) => ({ id, name: clonedVoiceName(id) ?? manifests[id]?.label ?? id }));
+
+  /**
+   * The chapter before or after this one, if anybody narrates it: whoever that is takes
+   * over, even when the voice playing now stops here.
+   */
+  function neighbourChapter(abbrev: string, chapter: number, step: 1 | -1): number | null {
+    const voiceId = voiceFor(abbrev, chapter + step);
+    if (voiceId == null) return null;
+    const within = step === 1 ? nextChapterWithin : prevChapterWithin;
+    return within(manifests[voiceId] ?? null, abbrev, chapter);
+  }
+  const neighbourChapterRef = useRef(neighbourChapter);
+  neighbourChapterRef.current = neighbourChapter;
 
   // One <audio> element for the whole app — created once via useMemo so the
   // side effect does not run in the render body. Returns null on SSR.
@@ -141,10 +158,17 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     for (const id of offeredVoices) {
       if (requestedRef.current.has(id)) continue;
       requestedRef.current.add(id);
-      fetch(manifestUrl(base, id))
+      // Nobody is offered audio while a better voice's manifest is pending, so a request
+      // that hangs has to end as "not there".
+      const abort = new AbortController();
+      const timer = setTimeout(() => abort.abort(), MANIFEST_TIMEOUT_MS);
+      fetch(manifestUrl(base, id), { signal: abort.signal })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null)
-        .then((m: VoiceManifest | null) => setManifests((prev) => ({ ...prev, [id]: m })));
+        .then((m: VoiceManifest | null) => {
+          clearTimeout(timer);
+          setManifests((prev) => ({ ...prev, [id]: m }));
+        });
     }
   }, [base, offeredVoices]);
 
@@ -168,7 +192,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       const st = stateRef.current;
       if (st.mode === "verse") return; // one verse was asked for: stop there
       if (st.abbrev && st.chapter != null) {
-        const nxt = nextChapterWithin(manifests[st.voiceId] ?? null, st.abbrev, st.chapter);
+        const nxt = neighbourChapterRef.current(st.abbrev, st.chapter, 1);
         if (nxt != null) void playChapterRef.current(st.abbrev, nxt);
       }
     };
@@ -329,7 +353,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       if (pv != null) {
         seekToVerse(pv);
       } else if (st.mode !== "verse" && st.abbrev && st.chapter != null) {
-        const pc = prevChapterWithin(manifests[st.voiceId] ?? null, st.abbrev, st.chapter);
+        const pc = neighbourChapter(st.abbrev, st.chapter, -1);
         if (pc != null) void playChapter(st.abbrev, pc);
       }
     });
@@ -344,7 +368,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   function next() {
     const st = stateRef.current;
     if (st.abbrev && st.chapter != null) {
-      const nxt = nextChapterWithin(manifests[st.voiceId] ?? null, st.abbrev, st.chapter);
+      const nxt = neighbourChapter(st.abbrev, st.chapter, 1);
       if (nxt != null) void playChapter(st.abbrev, nxt);
     }
   }
@@ -369,10 +393,11 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     const ms = navigator.mediaSession;
     if (state.abbrev && state.chapter != null) {
       const verse = state.mode === "verse" && state.currentVerse != null ? `:${state.currentVerse}` : "";
-      const clone = experimentalVoiceName(state.voiceId);
+      const trial = experimentalVoiceName(state.voiceId);
+      const narrator = clonedVoiceName(state.voiceId);
       ms.metadata = new MediaMetadata({
         title: `${state.abbrev.toUpperCase()} ${state.chapter}${verse}`,
-        artist: clone ? `Voz experimental: ${clone}` : "Bíblia narrada",
+        artist: trial ? `Voz experimental: ${trial}` : ["Bíblia narrada", narrator].filter(Boolean).join(" · "),
         album: "Bible Comment",
       });
       ms.playbackState = state.isPlaying ? "playing" : "paused";

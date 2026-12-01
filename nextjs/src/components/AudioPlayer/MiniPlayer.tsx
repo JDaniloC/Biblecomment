@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAudioPlayer } from "@/contexts/AudioPlayerContext";
 import { chapterFromPath } from "@/lib/bible-nav";
-import { experimentalVoiceName } from "@/lib/audio/voice-pref";
+import { clonedVoiceName, experimentalVoiceName } from "@/lib/audio/voice-pref";
 
 const RATES = [0.75, 1, 1.25, 1.5, 2];
 
@@ -42,8 +42,9 @@ export function MiniPlayer() {
   const verseOnly = state.mode === "verse" && state.currentVerse != null;
   const label = `${state.abbrev.toUpperCase()} ${state.chapter}${verseOnly ? `:${state.currentVerse}` : ""}`;
   const isPlaying = state.isPlaying && state.status !== "error";
-  // A cloned voice says so, so nobody takes it for the regular narrator.
-  const clone = experimentalVoiceName(state.voiceId);
+  // The player always names a cloned voice, and says when it is one still on trial.
+  const trial = experimentalVoiceName(state.voiceId);
+  const narrator = clonedVoiceName(state.voiceId);
   const voices = experimentalMode ? voicesFor(state.abbrev, state.chapter) : [];
   const showVoicePicker =
     state.status !== "loading" && state.status !== "error" && voices.some((v) => v.id === state.voiceId);
@@ -135,11 +136,9 @@ export function MiniPlayer() {
                 ? "Carregando…"
                 : state.status === "error"
                   ? "Erro ao tocar"
-                  : clone
-                    ? `Voz experimental: ${clone}`
-                    : verseOnly
-                      ? "Versículo narrado"
-                      : "Bíblia narrada"}
+                  : trial
+                    ? `Voz experimental: ${trial}`
+                    : [verseOnly ? "Versículo narrado" : "Bíblia narrada", narrator].filter(Boolean).join(" · ")}
             </span>
           )}
         </div>

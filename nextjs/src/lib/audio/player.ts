@@ -39,7 +39,8 @@ export function isChapterAvailable(
 
 /**
  * The voice that narrates abbrev/chapter: the first of `order` whose manifest has it.
- * A manifest not loaded yet (missing) or not found (null) counts as not having it.
+ * A manifest not found (null) is skipped. One still loading (missing) makes the answer
+ * "not yet" (null): a later voice must not be picked while a better one may arrive.
  */
 export function voiceForChapter(
   order: readonly string[],
@@ -47,7 +48,11 @@ export function voiceForChapter(
   abbrev: string,
   chapter: number,
 ): string | null {
-  return order.find((id) => isChapterAvailable(manifests[id] ?? null, abbrev, chapter)) ?? null;
+  for (const id of order) {
+    if (!(id in manifests)) return null;
+    if (isChapterAvailable(manifests[id], abbrev, chapter)) return id;
+  }
+  return null;
 }
 
 /** One verse can play alone only for voices that ship per-verse MP3s. */

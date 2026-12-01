@@ -153,6 +153,10 @@ describe("audio player", () => {
       verses: bookFixture.verses,
     });
 
+    // Lucas is the standard narrator: every visitor asks for his manifest. Here he has
+    // nothing in the bucket (tests that need him intercept it again).
+    cy.intercept("GET", `${BASE}/audio/lucas-clone/manifest.json`, { statusCode: 404, body: "" });
+
     // Capture all audio assets before they hit https://audio.test.
     cy.intercept("GET", `${BASE}/audio/${VOICE}/manifest.json`, manifest).as(
       "manifest",
@@ -344,6 +348,96 @@ describe("audio player", () => {
     cy.get('li[data-now-reading="true"]').should("have.attr", "id", "2");
   });
 
+  describe("Lucas, the standard narrator where he has the chapter", () => {
+    const LUCAS = "lucas-clone";
+    const mp3 = { statusCode: 200, headers: { "content-type": "audio/mpeg" }, body: "x" };
+    const cloneOf = (voiceId: string, label: string) => ({
+      ...manifest,
+      voiceId,
+      label,
+      verseAudio: true,
+      chapters: { gn: { "1": manifest.chapters.gn["1"] } },
+    });
+
+    beforeEach(() => {
+      cy.intercept("GET", `${BASE}/audio/${LUCAS}/manifest.json`, cloneOf(LUCAS, "Lucas")).as("lucas");
+      cy.intercept("GET", `${BASE}/audio/${LUCAS}/gn/1.json`, { ...timings, voiceId: LUCAS });
+      cy.intercept("GET", `${BASE}/audio/${LUCAS}/gn/1.mp3`, mp3);
+    });
+
+    it("narrates for everyone, with no experimental mode and no picker", () => {
+      cy.visit("/verses/gn/1", { onBeforeLoad: stubAudioAndTours });
+      cy.wait(["@manifest", "@lucas"]);
+
+      cy.get('[data-testid="chapter-listen-bar-button"]').click();
+      cy.get("audio").should("have.attr", "src", `${BASE}/audio/${LUCAS}/gn/1.mp3`);
+      cy.get('[data-testid="mini-player-subtitle"]').should("have.text", "Bíblia narrada · Lucas");
+      cy.get('[data-testid="mini-player-voice"]').should("not.exist");
+    });
+
+    it("waits for his manifest before offering to listen, so the default voice never slips in", () => {
+      cy.intercept("GET", `${BASE}/audio/${LUCAS}/manifest.json`, {
+        body: cloneOf(LUCAS, "Lucas"),
+        delay: 2500,
+      }).as("slowLucas");
+      cy.visit("/verses/gn/1", { onBeforeLoad: stubAudioAndTours });
+      cy.wait("@manifest");
+
+      cy.get('[data-testid="chapter-listen-bar-button"]', { timeout: 10000 }).click();
+      cy.get("audio").should("have.attr", "src", `${BASE}/audio/${LUCAS}/gn/1.mp3`);
+    });
+
+    it("hands over to the default voice when the next chapter is not one of his", () => {
+      cy.intercept("GET", `${BASE}/audio/${VOICE}/gn/2.json`, { ...timings, chapter: 2 });
+      cy.intercept("GET", `${BASE}/audio/${VOICE}/gn/2.mp3`, mp3);
+      cy.visit("/verses/gn/1", { onBeforeLoad: stubAudioAndTours });
+      cy.wait(["@manifest", "@lucas"]);
+      cy.get('[data-testid="chapter-listen-bar-button"]').click();
+      cy.get("audio").should("have.attr", "src", `${BASE}/audio/${LUCAS}/gn/1.mp3`);
+
+      cy.window().then((win) => {
+        win.document.querySelector("audio")!.dispatchEvent(new win.Event("ended"));
+      });
+      cy.get("audio").should("have.attr", "src", `${BASE}/audio/${VOICE}/gn/2.mp3`);
+    });
+
+    it("gives up on a manifest that hangs, and offers the default voice", () => {
+      cy.intercept("GET", `${BASE}/audio/${LUCAS}/manifest.json`, {
+        body: cloneOf(LUCAS, "Lucas"),
+        delay: 25000,
+      });
+      cy.visit("/verses/gn/1", { onBeforeLoad: stubAudioAndTours });
+      cy.wait("@manifest");
+
+      cy.get('[data-testid="chapter-listen-bar-button"]', { timeout: 16000 }).click();
+      cy.get("audio").should("have.attr", "src", `${BASE}/audio/${VOICE}/gn/1.mp3`);
+    });
+
+    it("takes the default voice's place in the picker", () => {
+      cy.intercept("GET", `${BASE}/audio/jessica-clone/manifest.json`, cloneOf("jessica-clone", "Jéssica")).as("jessica");
+      cy.intercept("GET", `${BASE}/audio/matheus-clone/manifest.json`, { statusCode: 404, body: "" });
+      cy.visit("/verses/gn/1", {
+        onBeforeLoad: (win) => {
+          stubAudioAndTours(win);
+          win.localStorage.setItem("bc:experimental", "1");
+          win.localStorage.setItem("bc:experimental-voice", VOICE); // chosen before Lucas took over
+        },
+      });
+      cy.wait(["@manifest", "@lucas", "@jessica"]);
+
+      // The per-verse button only exists once a cloned voice is in the player.
+      cy.get('[data-testid="verse-text"]').first().click();
+      cy.get('[data-testid="verse-listen-button"]').should("be.visible");
+      cy.findByLabelText("Fechar comentários").click();
+
+      cy.get('[data-testid="chapter-listen-bar-button"]').click();
+      cy.get('[data-testid="mini-player-voice"]').should("have.value", LUCAS);
+      cy.get('[data-testid="mini-player-voice"] option').should(($o) => {
+        expect([...$o].map((o) => o.textContent)).to.deep.equal(["Lucas · padrão", "Jéssica · experimental"]);
+      });
+    });
+  });
+
   describe("experimental mode (cloned voices)", () => {
     const CLONE = "jessica-clone";
 
@@ -430,7 +524,7 @@ describe("audio player", () => {
       cy.get("audio").should("have.attr", "src", `${BASE}/audio/${CLONE}/gn/1/1.mp3`);
     });
 
-    it("keeps the default voice, and never asks for the clones, while it is off", () => {
+    it("keeps the default voice where Lucas has nothing, and asks for no voice on trial while it is off", () => {
       cy.viewport(1280, 800);
       cy.visit("/verses/gn/1", { onBeforeLoad: stubAudioAndTours });
       cy.wait("@manifest");

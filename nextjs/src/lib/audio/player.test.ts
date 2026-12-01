@@ -132,9 +132,13 @@ describe("voiceForChapter", () => {
     expect(voiceForChapter(["v", "clone"], { ...manifests, v: { ...manifest, chapters: { ex: { "1": { durationMs: 1, sizeBytes: 1 } } } } }, "ex", 1)).toBe("v");
   });
 
-  it("returns null when no voice has the chapter or a manifest is missing or still loading", () => {
+  it("skips a voice whose manifest was not found, and returns null when none has the chapter", () => {
     expect(voiceForChapter(["clone", "v"], manifests, "ex", 2)).toBe(null);
-    expect(voiceForChapter(["clone", "v"], { v: manifest, clone: null }, "ex", 1)).toBe(null);
-    expect(voiceForChapter(["clone", "v"], { v: manifest }, "gn", 1)).toBe("v");
+    expect(voiceForChapter(["clone", "v"], { v: manifest, clone: null }, "gn", 1)).toBe("v");
+  });
+
+  it("waits for a preferred voice still loading instead of settling for the next one", () => {
+    expect(voiceForChapter(["clone", "v"], { v: manifest }, "gn", 1)).toBe(null);
+    expect(voiceForChapter(["v", "clone"], { v: manifest }, "gn", 1)).toBe("v"); // nothing better to wait for
   });
 });

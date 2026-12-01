@@ -1,7 +1,11 @@
 import { describe, it, expect, afterEach } from "vitest";
 import {
+  CLONED_VOICES,
   DEFAULT_VOICE_ID,
   EXPERIMENTAL_VOICES,
+  STANDARD_VOICE_ID,
+  clonedVoiceName,
+  narratorsOf,
   experimentalVoiceName,
   getPreferredVoice,
   getVoiceId,
@@ -88,12 +92,17 @@ describe("experimental mode", () => {
     expect(calls).toBe(1);
   });
 
-  it("names the experimental voices and nothing else", () => {
+  it("names every cloned voice, and only those still on trial as experimental", () => {
+    expect(clonedVoiceName("lucas-clone")).toBe("Lucas");
+    expect(clonedVoiceName("matheus-clone")).toBe("Matheus");
+    expect(clonedVoiceName("danilo-clone")).toBe(null); // retired on 2026-10-31
+    expect(clonedVoiceName(DEFAULT_VOICE_ID)).toBe(null);
+    expect(STANDARD_VOICE_ID).toBe("lucas-clone");
+    expect(experimentalVoiceName("lucas-clone")).toBe(null); // the standard narrator
     expect(experimentalVoiceName("matheus-clone")).toBe("Matheus");
-    expect(experimentalVoiceName("lucas-clone")).toBe("Lucas");
     expect(experimentalVoiceName("jessica-clone")).toBe("Jéssica");
-    expect(experimentalVoiceName("danilo-clone")).toBe(null); // retired on 2026-10-31
-    expect(experimentalVoiceName(DEFAULT_VOICE_ID)).toBe(null);
+    expect(EXPERIMENTAL_VOICES.map((v) => v.id)).toEqual(["matheus-clone", "jessica-clone"]);
+    expect(CLONED_VOICES.map((v) => v.id)).toEqual(["lucas-clone", "matheus-clone", "jessica-clone"]);
   });
 });
 
@@ -134,18 +143,47 @@ describe("chosen voice (experimental mode)", () => {
 });
 
 describe("narrationOrder", () => {
-  const clones = EXPERIMENTAL_VOICES.map((v) => v.id);
+  const trial = EXPERIMENTAL_VOICES.map((v) => v.id);
 
-  it("is only the default voice while experimental mode is off, whatever was chosen", () => {
-    expect(narrationOrder(false, "lucas-clone", DEFAULT_VOICE_ID)).toEqual([DEFAULT_VOICE_ID]);
+  it("without experimental mode, tries Lucas and then the default voice, whatever was chosen", () => {
+    expect(narrationOrder(false, "jessica-clone", DEFAULT_VOICE_ID)).toEqual([STANDARD_VOICE_ID, DEFAULT_VOICE_ID]);
   });
 
-  it("without a choice, tries the cloned voices and then the default", () => {
-    expect(narrationOrder(true, null, DEFAULT_VOICE_ID)).toEqual([...clones, DEFAULT_VOICE_ID]);
+  it("without a choice, Lucas still comes first, then the voices on trial", () => {
+    expect(narrationOrder(true, null, DEFAULT_VOICE_ID)).toEqual([STANDARD_VOICE_ID, ...trial, DEFAULT_VOICE_ID]);
   });
 
-  it("with a choice, falls back to the default voice only, never to another clone", () => {
-    expect(narrationOrder(true, "lucas-clone", DEFAULT_VOICE_ID)).toEqual(["lucas-clone", DEFAULT_VOICE_ID]);
-    expect(narrationOrder(true, DEFAULT_VOICE_ID, DEFAULT_VOICE_ID)).toEqual([DEFAULT_VOICE_ID]);
+  it("with a choice, falls back to the standard narration, never to another voice on trial", () => {
+    expect(narrationOrder(true, "jessica-clone", DEFAULT_VOICE_ID)).toEqual([
+      "jessica-clone",
+      STANDARD_VOICE_ID,
+      DEFAULT_VOICE_ID,
+    ]);
+    expect(narrationOrder(true, STANDARD_VOICE_ID, DEFAULT_VOICE_ID)).toEqual([STANDARD_VOICE_ID, DEFAULT_VOICE_ID]);
+  });
+
+  it("an old choice of the default voice no longer wins where Lucas narrates", () => {
+    expect(narrationOrder(true, DEFAULT_VOICE_ID, DEFAULT_VOICE_ID)).toEqual([STANDARD_VOICE_ID, DEFAULT_VOICE_ID]);
+  });
+});
+
+describe("narratorsOf (the voices offered for a chapter)", () => {
+  const has = (...ids: string[]) => (id: string) => ids.includes(id);
+
+  it("drops the default voice wherever Lucas narrates", () => {
+    expect(narratorsOf(false, DEFAULT_VOICE_ID, has(DEFAULT_VOICE_ID, "lucas-clone", "jessica-clone"))).toEqual([
+      "lucas-clone",
+    ]);
+    expect(
+      narratorsOf(true, DEFAULT_VOICE_ID, has(DEFAULT_VOICE_ID, "lucas-clone", "matheus-clone", "jessica-clone")),
+    ).toEqual(["lucas-clone", "matheus-clone", "jessica-clone"]);
+  });
+
+  it("keeps the default voice where Lucas has nothing", () => {
+    expect(narratorsOf(false, DEFAULT_VOICE_ID, has(DEFAULT_VOICE_ID, "jessica-clone"))).toEqual([DEFAULT_VOICE_ID]);
+    expect(narratorsOf(true, DEFAULT_VOICE_ID, has(DEFAULT_VOICE_ID, "jessica-clone"))).toEqual([
+      DEFAULT_VOICE_ID,
+      "jessica-clone",
+    ]);
   });
 });
