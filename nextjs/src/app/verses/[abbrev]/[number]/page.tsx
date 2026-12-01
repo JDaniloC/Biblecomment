@@ -125,6 +125,7 @@ export default async function VersesPage({
     <>
       <script
         type="application/ld+json"
+        // skipcq: JS-0440 - JSON-LD, every "<" escaped by jsonLd()
         dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumb) }}
       />
       <ChapterClient
