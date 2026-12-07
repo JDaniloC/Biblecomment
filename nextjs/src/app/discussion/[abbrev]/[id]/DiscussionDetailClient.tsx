@@ -20,6 +20,7 @@ import {
 import { DiscussionCard } from "@/components/DiscussionCard";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { Button } from "@/components/Button";
+import { CommentText } from "@/components/CommentText";
 
 const TITLE_MAX = 140;
 const BODY_MAX = 1000;
@@ -45,32 +46,6 @@ interface Props {
 /** Heading text for a discussion — falls back to the body for legacy threads. */
 function headingFor(d: { title?: string; question: string }): string {
 	return d.title?.trim() ? d.title : d.question;
-}
-
-/** Render text with an optional highlighted excerpt (offsets into the text). */
-function renderWithHighlight(
-	text: string,
-	start?: number,
-	end?: number,
-): ReactNode {
-	if (
-		typeof start !== "number" ||
-		typeof end !== "number" ||
-		start >= end ||
-		start < 0 ||
-		end > text.length
-	) {
-		return text;
-	}
-	return (
-		<>
-			{text.slice(0, start)}
-			<mark className="bg-brand-soft text-inherit rounded px-0.5">
-				{text.slice(start, end)}
-			</mark>
-			{text.slice(end)}
-		</>
-	);
 }
 
 /**
@@ -573,13 +548,16 @@ export default function DiscussionDetailClient({
 								<CollapsibleText
 									testId="discussion-quote"
 									canCollapse={quoteText.length > 240}
-									collapsedClass="line-clamp-4"
+									collapsedClass="line-clamp-4 overflow-clip"
 								>
-									{renderWithHighlight(
-										quoteText,
-										discussion.quoteStart,
-										discussion.quoteEnd,
-									)}
+									<CommentText
+										text={quoteText}
+										bookReference={discussion.verseReference}
+										highlight={{
+											start: discussion.quoteStart,
+											end: discussion.quoteEnd,
+										}}
+									/>
 								</CollapsibleText>
 							</div>
 						</div>

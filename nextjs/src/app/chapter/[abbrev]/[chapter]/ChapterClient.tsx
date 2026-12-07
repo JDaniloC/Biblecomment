@@ -44,6 +44,8 @@ import { useBooks } from "@/components/BookNavigator/useBooks";
 import { useBookNav } from "@/contexts/BookNavContext";
 import { adjacentChapter, chapterHref, type ChapterRef } from "@/lib/bible-nav";
 import { Button, buttonClass } from "@/components/Button";
+import { CommentText } from "@/components/CommentText";
+import type { BibleReference } from "@/lib/bible-references";
 
 interface SessionUser {
 	name: string;
@@ -98,6 +100,27 @@ function dateFormat(str: string) {
 	}
 }
 
+function VerseQuote({
+	verse,
+	className,
+	testId,
+}: {
+	verse: Verse;
+	className: string;
+	testId?: string;
+}) {
+	return (
+		<div
+			data-testid={testId}
+			className={`bg-slate-50 dark:bg-slate-800 border-l-[2.667px] border-solid border-slate-300 dark:border-slate-600 rounded-r-md py-[9px] px-3 ${className}`}
+		>
+			<p className="text-[13px] text-slate-600 dark:text-slate-300 leading-5 m-0">
+				{verse.verseNumber}. {verse.text}
+			</p>
+		</div>
+	);
+}
+
 // skipcq: JS-R1005 - splitting this component is a refactor of its own
 export default function ChapterClient({
 	book,
@@ -134,6 +157,9 @@ export default function ChapterClient({
 
 	const [selectedVerse, setSelectedVerse] = useState<Verse | null>(null);
 	const [isTitleMode, setIsTitleMode] = useState(false);
+	// The verse the panel was sent to by a reference, quoted on small screens
+	// where the panel covers the text.
+	const [referencedVerse, setReferencedVerse] = useState<number | null>(null);
 	const [comments, setComments] = useState<CommentData[]>([]);
 	const [titleComments, setTitleComments] = useState<CommentData[]>([]);
 	// Number of "prioritized" items at the start of `comments`
@@ -185,6 +211,24 @@ export default function ChapterClient({
 	});
 
 	const sidebarRef = useRef<HTMLDivElement>(null);
+	const commentListRef = useRef<HTMLDivElement>(null);
+	// Set once a reference has moved the text: closing the panel then lands on
+	// this verse (0 = the top), not on the spot where the panel was opened.
+	const landingVerseRef = useRef<number | null>(null);
+
+	// Arriving at "#12": Next does not update :target, so point the verse out.
+	const [focusVerse, setFocusVerse] = useState<number | null>(null);
+	useEffect(() => {
+		const verseNumber = Number(window.location.hash.slice(1));
+		const item = verseNumber
+			? document.getElementById(String(verseNumber))
+			: null;
+		if (!item) return undefined;
+		item.scrollIntoView({ block: "center" });
+		setFocusVerse(verseNumber);
+		const timer = window.setTimeout(() => setFocusVerse(null), 2500);
+		return () => window.clearTimeout(timer);
+	}, [book.abbrev, chapter]);
 
 	// Onboarding tour. Renders on first visit (any chapter) until the user
 	// finishes or skips it. URL ?tour=1 forces a re-run regardless of the
@@ -341,8 +385,10 @@ export default function ChapterClient({
 	}, [community.active]);
 
 	const openTitlePanel = useCallback(async () => {
+		if (landingVerseRef.current !== null) landingVerseRef.current = 0;
 		setIsTitleMode(true);
 		setSelectedVerse(null);
+		setReferencedVerse(null);
 		setComposing(false);
 		setLoadingComments(true);
 		try {
@@ -361,6 +407,10 @@ export default function ChapterClient({
 
 	const openVersePanel = useCallback(
 		async (verse: Verse) => {
+			setReferencedVerse(null);
+			if (landingVerseRef.current !== null) {
+				landingVerseRef.current = verse.verseNumber;
+			}
 			if (selectedVerse?._id === verse._id && !isTitleMode) {
 				setSelectedVerse(null);
 				setComposing(false);
@@ -401,10 +451,50 @@ export default function ChapterClient({
 	const handleClose = useCallback(() => {
 		setSelectedVerse(null);
 		setIsTitleMode(false);
+		setReferencedVerse(null);
 		setComposing(false);
 		setComments([]);
 		setTitleComments([]);
 	}, []);
+
+	// The open chapter is handled right here; anything else navigates. Letting
+	// the link go to the URL already shown would replace the panel's history entry.
+	const followReference = useCallback(
+		(reference: BibleReference) => {
+			if (reference.abbrev !== book.abbrev || reference.chapter !== chapter) {
+				return false;
+			}
+			const verse = verses.find((v) => v.verseNumber === reference.verse);
+			if (!verse) {
+				landingVerseRef.current = 0;
+				handleClose();
+				window.scrollTo({ top: 0 });
+				return true;
+			}
+			landingVerseRef.current = verse.verseNumber;
+			document
+				.getElementById(String(verse.verseNumber))
+				?.scrollIntoView({ block: "center" });
+			// openVersePanel closes the panel on its own verse, so skip it then.
+			if (selectedVerse?._id !== verse._id || isTitleMode) {
+				openVersePanel(verse);
+				// The spinner replaces the followed link, dropping focus to <body>.
+				commentListRef.current?.focus({ preventScroll: true });
+			}
+			setReferencedVerse(verse.verseNumber);
+			commentListRef.current?.scrollTo({ top: 0 });
+			return true;
+		},
+		[
+			book.abbrev,
+			chapter,
+			verses,
+			selectedVerse,
+			isTitleMode,
+			openVersePanel,
+			handleClose,
+		],
+	);
 
 	const resetCompose = useCallback(() => {
 		setComposeText("");
@@ -730,9 +820,24 @@ export default function ChapterClient({
 		if (!showSidebar || typeof window === "undefined") return undefined;
 		const openedAtPath = window.location.pathname;
 		let poppedByBack = false;
+		landingVerseRef.current = null;
+		// The browser restores the old scroll position right after popstate, so
+		// a reference's landing spot is applied one frame later.
+		const land = () => {
+			const verseNumber = landingVerseRef.current;
+			if (verseNumber === null) return;
+			window.requestAnimationFrame(() => {
+				if (verseNumber === 0) window.scrollTo({ top: 0 });
+				else
+					document
+						.getElementById(String(verseNumber))
+						?.scrollIntoView({ block: "center" });
+			});
+		};
 		window.history.pushState({ bcPanel: true }, "");
 		const onPop = () => {
 			poppedByBack = true;
+			land();
 			handleClose();
 		};
 		window.addEventListener("popstate", onPop);
@@ -743,6 +848,7 @@ export default function ChapterClient({
 				window.location.pathname === openedAtPath &&
 				(window.history.state as { bcPanel?: boolean } | null)?.bcPanel === true
 			) {
+				window.addEventListener("popstate", land, { once: true });
 				window.history.back();
 			}
 		};
@@ -932,6 +1038,7 @@ export default function ChapterClient({
 							nowReadingVerse={
 								audioOnThisChapter ? audioState.currentVerse : null
 							}
+							focusVerse={focusVerse}
 							onSelectVerse={(verse) => {
 								if (audioOnThisChapter && audioState.isPlaying) {
 									seekToVerse(verse.verseNumber);
@@ -1070,7 +1177,23 @@ export default function ChapterClient({
 							</Button>
 						</div>
 
-						<div className="flex-1 overflow-y-auto">
+						<div
+							ref={commentListRef}
+							tabIndex={-1}
+							role="region"
+							aria-label="Lista de comentários"
+							className="flex-1 overflow-y-auto"
+						>
+							{!composing &&
+								!isTitleMode &&
+								selectedVerse &&
+								referencedVerse === selectedVerse.verseNumber && (
+									<VerseQuote
+										verse={selectedVerse}
+										className="md:hidden mt-4 mx-6"
+										testId="referenced-verse"
+									/>
+								)}
 							{composing && (
 								<div className="px-6 pt-4 pb-5">
 									{/* Composer card */}
@@ -1110,11 +1233,7 @@ export default function ChapterClient({
 
 										{/* Verse quote */}
 										{selectedVerse && !isTitleMode && (
-											<div className="mt-3 mx-4 bg-slate-50 dark:bg-slate-800 border-l-[2.667px] border-solid border-slate-300 dark:border-slate-600 rounded-r-md py-[9px] px-3">
-												<p className="text-[13px] text-slate-600 dark:text-slate-300 leading-5 m-0">
-													{selectedVerse.verseNumber}. {selectedVerse.text}
-												</p>
-											</div>
+											<VerseQuote verse={selectedVerse} className="mt-3 mx-4" />
 										)}
 
 										{/* Type CategoryCards */}
@@ -1453,7 +1572,11 @@ export default function ChapterClient({
 												{/* Paragraph */}
 												<div className="pt-2.5 px-[18px]">
 													<p className="font-normal text-[14px] text-gray-700 dark:text-gray-300 leading-[25.2px] m-0 whitespace-pre-wrap">
-														{comment.text}
+														<CommentText
+															text={comment.text}
+															bookReference={comment.bookReference}
+															onReference={followReference}
+														/>
 													</p>
 												</div>
 

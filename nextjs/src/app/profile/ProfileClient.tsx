@@ -68,6 +68,7 @@ import { parseBookRef } from "@/lib/parse-book-ref";
 import { AppHeader } from "@/components/AppHeader";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { Button, buttonClass } from "@/components/Button";
+import { CommentText } from "@/components/CommentText";
 
 type Tab = "overview" | "comments" | "favorites" | "badges" | "config";
 type TypeFilter = "Todos" | "Exegese" | "Devocional" | "Pessoal" | "Inspirado";
@@ -226,8 +227,11 @@ function ProfileCommentCard({
 			</div>
 
 			{/* Text */}
-			<p className="text-[13px] text-gray-700 dark:text-gray-300 leading-[22.75px] m-0 mb-2.5 line-clamp-2">
-				{comment.text}
+			<p className="text-[13px] text-gray-700 dark:text-gray-300 leading-[22.75px] m-0 mb-2.5 line-clamp-2 overflow-clip">
+				<CommentText
+					text={comment.text}
+					bookReference={comment.bookReference}
+				/>
 			</p>
 
 			{/* Context link */}
@@ -296,8 +300,11 @@ function FavoriteCard({ comment }: { comment: CommentData }) {
 			</div>
 
 			{/* Text */}
-			<p className="text-[13px] text-gray-700 dark:text-gray-300 leading-[22.75px] m-0 mb-2.5 line-clamp-2">
-				{comment.text}
+			<p className="text-[13px] text-gray-700 dark:text-gray-300 leading-[22.75px] m-0 mb-2.5 line-clamp-2 overflow-clip">
+				<CommentText
+					text={comment.text}
+					bookReference={comment.bookReference}
+				/>
 			</p>
 
 			{/* Context link */}

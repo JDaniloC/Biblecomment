@@ -16,6 +16,7 @@ import {
 	type DiscussionFeedItem,
 } from "@/services/feed";
 import { Button, buttonClass } from "@/components/Button";
+import { CommentText } from "@/components/CommentText";
 
 interface Props {
 	books: Book[];
@@ -127,8 +128,8 @@ function CommentCard({ c }: { c: FeedComment }) {
 					{dateFormat(c.createdAt)}
 				</span>
 			</div>
-			<p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed line-clamp-4 whitespace-pre-wrap">
-				{c.text}
+			<p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed line-clamp-4 overflow-clip whitespace-pre-wrap">
+				<CommentText text={c.text} bookReference={c.bookReference} />
 			</p>
 			<div className="mt-3 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
 				<span className="inline-flex items-center gap-1">
