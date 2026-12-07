@@ -39,6 +39,11 @@ export interface ExportedComment {
 	communitySlug: string | null;
 	verified: boolean;
 	verifiedAt: string | null;
+	/**
+	 * The text as it was when verified, while an edit that removed the seal
+	 * waits for the moderation; otherwise null.
+	 */
+	textWhenVerified: string | null;
 	hiddenAt: string | null;
 	hiddenReason: "moderator" | "account-disabled" | null;
 	createdAt: string | null;

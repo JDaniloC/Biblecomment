@@ -22,7 +22,7 @@ import { MongoDiscussionRepository } from "./MongoDiscussionRepository";
 import { MongoUserDataExportQueries } from "./MongoUserDataExportQueries";
 
 vi.mock("@/infrastructure/database/connection", () => ({
-	connectToDatabase: vi.fn(async () => undefined),
+	connectToDatabase: vi.fn(() => Promise.resolve()),
 }));
 
 const NOTICE = "Este comentário foi ocultado pela moderação.";
@@ -76,19 +76,19 @@ beforeEach(async () => {
 		question: "O que acham?",
 		...RAW,
 	});
-	id = discussion._id!;
+	id = discussion._id as string;
 });
 
 /** Every way a discussion is read to be shown. */
 const reads = {
-	findById: async () => repo.findById(id),
+	findById: () => repo.findById(id),
 	findByBookAbbrev: async () => (await repo.findByBookAbbrev("gn"))[0],
 	findByBookAbbrevPaginated: async () =>
 		(await repo.findByBookAbbrevPaginated("gn", 1, 5))[0],
 	findManyByIds: async () => (await repo.findManyByIds([id]))[0],
 	findAllPaginated: async () => (await repo.findAllPaginated(1, 5))[0],
 	findByCommentId: async () => (await repo.findByCommentId(commentId))[0],
-	update: async () =>
+	update: () =>
 		repo.update(id, { title: "Sobre a nota", question: "O que acham?" }),
 	ownDataExport: async () =>
 		(
@@ -96,7 +96,7 @@ const reads = {
 		)[0],
 };
 
-const stored = async () => (await DiscussionModel.findById(id).lean())!;
+const stored = () => DiscussionModel.findById(id).orFail().lean().exec();
 
 describe("a discussion about a hidden comment", () => {
 	it.each(Object.entries(reads))(
@@ -180,7 +180,9 @@ describe("a discussion about a hidden comment that is then deleted", () => {
 
 		await new ImportDiscussionsUseCase({
 			discussion: repo,
-			user: { findAll: async () => [] } as unknown as IUserRepository,
+			user: {
+				findAll: () => Promise.resolve([]),
+			} as unknown as IUserRepository,
 		}).execute(BackupDiscussionsSchema.parse(file).discussions);
 
 		expect(await repo.findById(id)).toMatchObject(MASKED);
@@ -210,7 +212,7 @@ describe.each(["verseText", "commentText"] as const)(
 				verseReference: "ana Gn 1:1",
 				question: "O que acham?",
 			};
-			unlinked = (await repo.create({ ...thread, ...copy }))._id!;
+			unlinked = (await repo.create({ ...thread, ...copy }))._id as string;
 			await repo.create({ ...thread, verseText: OTHER, commentText: "" });
 		});
 
@@ -224,7 +226,7 @@ describe.each(["verseText", "commentText"] as const)(
 			await comments.setHidden(commentId, true, "mod", "moderator");
 			expect(await read()).toMatchObject(MASKED);
 			expect(await others()).toHaveLength(1);
-			expect((await DiscussionModel.findById(unlinked).lean())!).toMatchObject(
+			expect(await DiscussionModel.findById(unlinked).lean()).toMatchObject(
 				copy,
 			);
 

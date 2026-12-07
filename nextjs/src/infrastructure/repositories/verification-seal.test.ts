@@ -21,7 +21,7 @@ import { CommentModel } from "@/infrastructure/database/models/CommentModel";
 import { MongoCommentRepository } from "./MongoCommentRepository";
 
 vi.mock("@/infrastructure/database/connection", () => ({
-	connectToDatabase: vi.fn(async () => undefined),
+	connectToDatabase: vi.fn(() => Promise.resolve()),
 }));
 
 const READ = "Texto lido por quem verifica.";
@@ -29,7 +29,7 @@ const NEW = "Texto que ninguém leu ainda.";
 const UNSEALED = { verified: false };
 
 const users = {
-	findByUsername: async () => ({ username: "ana", moderator: false }),
+	findByUsername: () => Promise.resolve({ username: "ana", moderator: false }),
 } as unknown as IUserRepository;
 
 let server: MongoMemoryServer;
@@ -59,7 +59,7 @@ beforeEach(async () => {
 	id = String(comment._id);
 });
 
-const stored = async () => (await CommentModel.findById(id).lean())!;
+const stored = () => CommentModel.findById(id).orFail().lean().exec();
 const edit = (text: string, tags: string[] = []) =>
 	new UpdateCommentUseCase(repo, users).execute(id, "ana", text, tags);
 const setSeal = (verified: boolean, seenText?: string) =>

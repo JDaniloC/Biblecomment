@@ -381,7 +381,7 @@ describe("ImportUserCommentsUseCase", () => {
 
 		it("applies the comment limit, which does not count sources", async () => {
 			const { useCase, createMany } = setup();
-			const full = "a".repeat(1000) + "[Fonte: Obra Inventada, p. 3]";
+			const full = `${"a".repeat(1000)}[Fonte: Obra Inventada, p. 3]`;
 
 			const result = await useCase.execute("u-alice", [
 				{ bookReference: "Gn 1:1", text: full },

@@ -324,6 +324,13 @@ export class DeleteUserUseCase {
 		// so a deletion can't complete without its tombstone.
 		await r.erasures.record(userId, snapshot.requestedAt);
 
+		// First of the removals, so that a deletion which stops halfway has
+		// already erased them. They are found through the author's name, old
+		// slug first as below; no new one is kept for a marked account.
+		for (const username of usernames) {
+			await r.comment.forgetVerifiedTexts(username);
+		}
+
 		await new HandOverOwnedCommunitiesUseCase(
 			r.community,
 			r.communityMembership,

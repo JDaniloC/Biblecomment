@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { useNotification } from "@/contexts/NotificationContext";
@@ -10,9 +10,15 @@ import {
 	type ModerationCursor,
 	type AdminUserRow,
 	type StoredComment,
+	type ReviewItem,
+	type ReviewQueuePage,
 } from "@/services/moderation";
 import { commentsService } from "@/services/comments";
-import { COMMENT_CHANGED_NOTICE } from "@/lib/verification-messages";
+import {
+	COMMENT_CHANGED_NOTICE,
+	COMMENT_CHANGED_IN_QUEUE_NOTICE,
+} from "@/lib/verification-messages";
+import { ReviewTab } from "./ReviewTab";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { NotificationsBell } from "@/components/NotificationsBell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -25,7 +31,7 @@ interface SessionUser {
 	moderator: boolean;
 }
 
-type Tab = "reports" | "comments" | "users";
+type Tab = "reports" | "review" | "comments" | "users";
 
 function dateFormat(d?: Date | string) {
 	if (!d) return "";
@@ -37,7 +43,9 @@ function dateFormat(d?: Date | string) {
 function tabFromUrl(): Tab {
 	if (typeof window === "undefined") return "reports";
 	const requested = new URLSearchParams(window.location.search).get("tab");
-	return requested === "comments" || requested === "users"
+	return requested === "review" ||
+		requested === "comments" ||
+		requested === "users"
 		? requested
 		: "reports";
 }
@@ -67,6 +75,15 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 	const [loading, setLoading] = useState(true);
 	const [busyId, setBusyId] = useState<string | null>(null);
 
+	// "Para revisar" tab: loaded with the page, so the tab shows its count.
+	const [queue, setQueue] = useState<ReviewQueuePage | null>(null);
+	const [queueLoading, setQueueLoading] = useState(true);
+	// A reload brings back as many comments as were on screen.
+	const queueShown = useRef(0);
+	useEffect(() => {
+		queueShown.current = queue?.items.length ?? 0;
+	}, [queue]);
+
 	// Comments tab (cursor-paginated — no totals, no page numbers).
 	const [allComments, setAllComments] = useState<StoredComment[]>([]);
 	const [allLoading, setAllLoading] = useState(false);
@@ -94,6 +111,39 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 			setLoading(false);
 		}
 	}, [handleNotification]);
+
+	const loadQueue = useCallback(async () => {
+		setQueueLoading(true);
+		try {
+			setQueue(
+				await moderationService.listForReview({
+					limit: Math.max(20, queueShown.current),
+				}),
+			);
+		} catch {
+			handleNotification("error", "Erro ao carregar a lista para revisar.");
+		} finally {
+			setQueueLoading(false);
+		}
+	}, [handleNotification]);
+
+	async function loadMoreQueue() {
+		if (!queue?.nextCursor) return;
+		setQueueLoading(true);
+		try {
+			const page = await moderationService.listForReview({
+				cursor: queue.nextCursor,
+			});
+			setQueue((prev) => ({
+				...page,
+				items: [...(prev?.items ?? []), ...page.items],
+			}));
+		} catch {
+			handleNotification("error", "Erro ao carregar mais comentários.");
+		} finally {
+			setQueueLoading(false);
+		}
+	}
 
 	const resetAllComments = useCallback(
 		async (q: string) => {
@@ -170,6 +220,10 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 	}, [load]);
 
 	useEffect(() => {
+		loadQueue();
+	}, [loadQueue]);
+
+	useEffect(() => {
 		resetAllComments(searchQuery);
 	}, [resetAllComments, searchQuery]);
 
@@ -209,9 +263,58 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 		try {
 			await commentsService.delete(id);
 			setReports((prev) => prev.filter((c) => c._id !== id));
+			loadQueue();
 			handleNotification("success", "Comentário deletado.");
 		} catch {
 			handleNotification("error", "Erro ao deletar comentário.");
+		} finally {
+			setBusyId(null);
+		}
+	}
+
+	async function handleVerifyFromQueue({
+		comment,
+		textWhenVerified,
+	}: ReviewItem) {
+		const id = comment._id ?? "";
+		setBusyId(id);
+		try {
+			const updated = await moderationService.setVerified(
+				id,
+				true,
+				comment.text,
+			);
+			setQueue(
+				(prev) =>
+					prev && {
+						...prev,
+						items: prev.items.filter((i) => i.comment._id !== id),
+						total: prev.total - 1,
+						editedTotal:
+							prev.editedTotal - (textWhenVerified === undefined ? 0 : 1),
+					},
+			);
+			setAllComments((prev) =>
+				prev.map((c) =>
+					c._id === id
+						? {
+								...c,
+								verified: updated.verified,
+								verifiedBy: updated.verifiedBy,
+								verifiedAt: updated.verifiedAt,
+							}
+						: c,
+				),
+			);
+			handleNotification("success", "Comentário verificado.");
+		} catch (err) {
+			handleNotification(
+				"error",
+				err instanceof Error && err.message === "Changed"
+					? COMMENT_CHANGED_IN_QUEUE_NOTICE
+					: "Erro ao atualizar verificação.",
+			);
+			loadQueue();
 		} finally {
 			setBusyId(null);
 		}
@@ -238,6 +341,7 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 						: c,
 				),
 			);
+			loadQueue();
 			handleNotification(
 				"success",
 				updated.verified ? "Comentário verificado." : "Verificação removida.",
@@ -271,6 +375,7 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 						: x,
 				),
 			);
+			loadQueue();
 			handleNotification(
 				"success",
 				hide ? "Comentário ocultado." : "Comentário reexibido.",
@@ -296,6 +401,7 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 			setAllComments((prev) => prev.filter((c) => c._id !== id));
 			// Removing a comment also takes it out of the report queue if it was there.
 			setReports((prev) => prev.filter((c) => c._id !== id));
+			loadQueue();
 			handleNotification("success", "Comentário deletado.");
 		} catch {
 			handleNotification("error", "Erro ao deletar comentário.");
@@ -362,6 +468,8 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 					u.email === row.email ? { ...u, disabled: updated.disabled } : u,
 				),
 			);
+			// Disabling hides the account's comments; re-enabling brings them back.
+			loadQueue();
 			handleNotification(
 				"success",
 				disable
@@ -387,6 +495,7 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 		try {
 			await moderationService.deleteUser(row.email);
 			setUsers((prev) => prev.filter((u) => u.email !== row.email));
+			loadQueue();
 			handleNotification("success", `Conta de @${row.username} excluída.`);
 		} catch {
 			handleNotification("error", "Erro ao excluir conta.");
@@ -401,6 +510,7 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 			label: "Reports",
 			count: loading ? undefined : reports.length,
 		},
+		{ id: "review", label: "Para revisar", count: queue?.total },
 		{ id: "comments", label: "Comentários" },
 		{ id: "users", label: "Usuários" },
 	];
@@ -557,6 +667,18 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 							</div>
 						)}
 					</section>
+				)}
+
+				{tab === "review" && (
+					<ReviewTab
+						queue={queue}
+						loading={queueLoading}
+						busyId={busyId}
+						onReload={loadQueue}
+						onLoadMore={loadMoreQueue}
+						onVerify={handleVerifyFromQueue}
+						dateFormat={dateFormat}
+					/>
 				)}
 
 				{/* Comments tab */}

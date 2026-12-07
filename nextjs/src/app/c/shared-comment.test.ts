@@ -16,7 +16,9 @@ vi.mock("@/infrastructure/repositories/MongoCommentRepository", () => ({
 }));
 vi.mock("@/infrastructure/repositories/MongoVerseRepository", () => ({
 	MongoVerseRepository: class {
-		findById = async () => ({ abbrev: "gn", chapter: 1, verseNumber: 1 });
+		findById = vi.fn(() =>
+			Promise.resolve({ abbrev: "gn", chapter: 1, verseNumber: 1 }),
+		);
 	},
 }));
 

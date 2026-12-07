@@ -394,6 +394,17 @@ describe("The comment limit does not count sources", () => {
 describe("Editing a verified comment", () => {
 	const READ = "Texto lido por quem verificou.\nSegunda linha.";
 
+	const sealed = {
+		verified: true,
+		verifiedBy: "mod",
+		verifiedAt: new Date("2026-11-01"),
+	};
+	const unsealed = {
+		verified: false,
+		verifiedBy: undefined,
+		verifiedAt: undefined,
+	};
+
 	/** One stored comment, changed the way the Mongo repository changes it. */
 	function store(overrides: Partial<Comment> = {}) {
 		let stored = fakeComment({
@@ -406,17 +417,19 @@ describe("Editing a verified comment", () => {
 			...overrides,
 		});
 		const repo = {
-			findById: async () => stored,
-			update: async (
+			findById: () => Promise.resolve(stored),
+			update: (
 				_id: string,
 				data: Partial<Comment>,
 				opts?: { dropVerification?: boolean },
-			) =>
-				(stored = {
+			) => {
+				stored = {
 					...stored,
 					...data,
 					...(opts?.dropVerification ? unsealed : {}),
-				}),
+				};
+				return Promise.resolve(stored);
+			},
 		} as unknown as ICommentRepository;
 		return { repo, stored: () => stored };
 	}
@@ -429,7 +442,8 @@ describe("Editing a verified comment", () => {
 	) => {
 		const { repo, stored } = store(overrides);
 		const users = {
-			findByUsername: async () => fakeUser({ username: "alice", ...editor }),
+			findByUsername: () =>
+				Promise.resolve(fakeUser({ username: "alice", ...editor })),
 		} as unknown as IUserRepository;
 		const result = await new UpdateCommentUseCase(repo, users).execute(
 			"c1",
@@ -438,17 +452,6 @@ describe("Editing a verified comment", () => {
 			tags,
 		);
 		return { result, stored: stored() };
-	};
-
-	const sealed = {
-		verified: true,
-		verifiedBy: "mod",
-		verifiedAt: new Date("2026-11-01"),
-	};
-	const unsealed = {
-		verified: false,
-		verifiedBy: undefined,
-		verifiedAt: undefined,
 	};
 
 	it("drops the seal when the author changes the text", async () => {

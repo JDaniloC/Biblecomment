@@ -10,7 +10,7 @@ import {
 } from "./DiscussionUseCases";
 
 const user = { username: "alice", emailVerifiedAt: new Date() };
-const users = { findByUsername: async () => user } as never;
+const users = { findByUsername: () => Promise.resolve(user) } as never;
 const comment = { _id: "c1", username: "alice", text: "Nota.", tags: [] };
 const discussion = { _id: "d1", username: "alice", bookAbbrev: "gn" };
 const answer = {
@@ -24,26 +24,28 @@ type Publish = (value: never) => Promise<unknown>;
 
 /** One publish or edit path, with the spy that stands for what it stores. */
 function paths() {
-	const write = vi.fn(async (..._args: unknown[]) => ({ ...discussion }));
+	const write = vi.fn((..._args: unknown[]) =>
+		Promise.resolve({ ...discussion }),
+	);
 	const comments = {
 		create: write,
 		update: write,
-		findById: async () => comment,
+		findById: () => Promise.resolve(comment),
 	} as never;
 	const discussions = {
 		create: write,
 		update: write,
-		findById: async () => discussion,
-		incrementAnswersCount: async () => {},
+		findById: () => Promise.resolve(discussion),
+		incrementAnswersCount: () => Promise.resolve(),
 	} as never;
 	const answers = {
 		add: write,
 		update: write,
-		findById: async () => answer,
-		findByDiscussion: async () => [],
+		findById: () => Promise.resolve(answer),
+		findByDiscussion: () => Promise.resolve([]),
 	} as never;
 	const verses = {
-		findById: async () => ({ _id: "v1", reference: "Gn 1:1" }),
+		findById: () => Promise.resolve({ _id: "v1", reference: "Gn 1:1" }),
 	} as never;
 
 	const createComment: Publish = ({ text = "Nota.", tags = [] }) =>

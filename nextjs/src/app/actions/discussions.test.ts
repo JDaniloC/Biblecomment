@@ -16,8 +16,10 @@ vi.mock("@/infrastructure/repositories/MongoDiscussionRepository", () => ({
 	MongoDiscussionRepository: class {
 		create = mocks.write;
 		update = mocks.write;
-		findById = async () => ({ _id: "d1", username: "alice", bookAbbrev: "gn" });
-		incrementAnswersCount = async () => {};
+		findById = vi.fn(() =>
+			Promise.resolve({ _id: "d1", username: "alice", bookAbbrev: "gn" }),
+		);
+		incrementAnswersCount = vi.fn(() => Promise.resolve());
 	},
 }));
 vi.mock(
@@ -26,8 +28,10 @@ vi.mock(
 		MongoDiscussionAnswerRepository: class {
 			add = mocks.write;
 			update = mocks.write;
-			findById = async () => ({ _id: "a1", discussionId: "d1", userId: "u1" });
-			findByDiscussion = async () => [];
+			findById = vi.fn(() =>
+				Promise.resolve({ _id: "a1", discussionId: "d1", userId: "u1" }),
+			);
+			findByDiscussion = vi.fn(() => Promise.resolve([]));
 		},
 	}),
 );
@@ -38,18 +42,17 @@ vi.mock("@/infrastructure/repositories/MongoCommentRepository", () => ({
 }));
 vi.mock("@/infrastructure/repositories/MongoUserRepository", () => ({
 	MongoUserRepository: class {
-		findByUsername = async () => ({
-			username: "alice",
-			emailVerifiedAt: new Date(),
-		});
-		findByUsernames = async () => [];
+		findByUsername = vi.fn(() =>
+			Promise.resolve({ username: "alice", emailVerifiedAt: new Date() }),
+		);
+		findByUsernames = vi.fn(() => Promise.resolve([]));
 	},
 }));
 vi.mock("@/infrastructure/repositories/MongoDiscussionLikeRepository", () => ({
-	MongoDiscussionLikeRepository: class {},
+	MongoDiscussionLikeRepository: vi.fn(),
 }));
 vi.mock("@/infrastructure/repositories/MongoNotificationRepository", () => ({
-	MongoNotificationRepository: class {},
+	MongoNotificationRepository: vi.fn(),
 }));
 
 const actions = await import("./discussions");
@@ -84,7 +87,7 @@ describe("discussion actions and what they are sent", () => {
 		["a list as body", () => create("gn", { ...DRAFT, body: ["a"] })],
 		["a long title", () => create("gn", { ...DRAFT, title: "a".repeat(141) })],
 		["a long body", () => create("gn", { ...DRAFT, body: "a".repeat(1001) })],
-		["no draft on edit", () => edit("gn", "d1", undefined)],
+		["no draft on edit", () => edit("gn", "d1")],
 		[
 			"a number as edited title",
 			() => edit("gn", "d1", { title: 12, body: "b" }),

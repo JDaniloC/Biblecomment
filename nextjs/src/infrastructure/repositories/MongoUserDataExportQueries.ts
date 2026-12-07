@@ -12,7 +12,9 @@ import { CommentLikeModel } from "@/infrastructure/database/models/CommentLikeMo
 import { CommentReportModel } from "@/infrastructure/database/models/CommentReportModel";
 import { DiscussionLikeModel } from "@/infrastructure/database/models/DiscussionLikeModel";
 import { FollowModel } from "@/infrastructure/database/models/FollowModel";
+import { VerifiedTextModel } from "@/infrastructure/database/models/VerifiedTextModel";
 import { connectToDatabase } from "@/infrastructure/database/connection";
+import mongoose from "mongoose";
 import { maskHiddenComments } from "./mask-hidden-comments";
 
 // Lean reads with explicit projections: the export maps every field it
@@ -146,6 +148,20 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 			targetId: String(d.targetId),
 			createdAt: d.createdAt,
 		}));
+	}
+
+	// skipcq: JS-0105 - required by IUserDataExportQueries
+	async verifiedTextsByCommentIds(
+		commentIds: string[],
+	): Promise<Map<string, string>> {
+		const ids = commentIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
+		if (ids.length === 0) return new Map();
+		await connectToDatabase();
+		const docs = await VerifiedTextModel.find(
+			{ commentId: { $in: ids } },
+			{ commentId: 1, text: 1, _id: 0 },
+		).lean();
+		return new Map(docs.map((d) => [String(d.commentId), d.text]));
 	}
 
 	async followsForUser(userId: string): Promise<Follow[]> {

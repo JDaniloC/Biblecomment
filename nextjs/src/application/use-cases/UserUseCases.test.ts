@@ -287,6 +287,7 @@ describe("DeleteUserUseCase", () => {
 			comment: {
 				anonymizeByUsername: vi.fn(track("comment.anonymizeByUsername", 0)),
 				replaceModeratorRefs: vi.fn(track("comment.replaceModeratorRefs", 0)),
+				forgetVerifiedTexts: vi.fn(track("comment.forgetVerifiedTexts", 0)),
 			} as unknown as ICommentRepository,
 			commentLike: {
 				deleteAllByUser: vi.fn(track("commentLike.deleteAllByUser", 0)),
@@ -520,7 +521,42 @@ describe("DeleteUserUseCase", () => {
 				slug,
 			);
 			expect(repos.readingReminder.deleteByUsername).toHaveBeenCalledWith(slug);
+			expect(repos.comment.forgetVerifiedTexts).toHaveBeenCalledWith(slug);
 		}
+	});
+
+	it("erases the kept verified texts while the comments can still be found by the author's name", async () => {
+		const harness = makeHarness([alice()]);
+
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
+
+		expect(harness.repos.comment.forgetVerifiedTexts).toHaveBeenCalledWith(
+			"alice",
+		);
+		const erased = harness.order.indexOf("comment.forgetVerifiedTexts");
+		expect(erased).toBeGreaterThanOrEqual(0);
+		expect(erased).toBeLessThan(
+			harness.order.indexOf("comment.anonymizeByUsername"),
+		);
+	});
+
+	it("has already erased the kept verified texts when a later step fails", async () => {
+		const harness = makeHarness([alice()]);
+		vi.mocked(harness.repos.commentLike.deleteAllByUser).mockRejectedValueOnce(
+			new Error("connection reset"),
+		);
+
+		await expect(
+			harness.useCase.execute("alice@example.com", "alice@example.com", false),
+		).rejects.toThrow(DeletionIncompleteError);
+
+		expect(harness.repos.comment.forgetVerifiedTexts).toHaveBeenCalledWith(
+			"alice",
+		);
 	});
 
 	it("marks the deletion (and drops sessions) before touching any record and deletes the user last", async () => {

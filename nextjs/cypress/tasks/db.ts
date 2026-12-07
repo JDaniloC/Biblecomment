@@ -57,6 +57,7 @@ const COLLECTIONS = [
 	"comments",
 	"commentlikes",
 	"commentreports",
+	"verifiedtexts",
 	"discussions",
 	"discussionanswers",
 	"discussionlikes",
@@ -348,6 +349,40 @@ export async function seedComment(
 	};
 	const result = await db.collection("comments").insertOne(doc);
 	return { id: result.insertedId.toString() };
+}
+
+/**
+ * Put a comment in the state an edit leaves a verified one in, for an author who
+ * has no account to sign in with.
+ */
+export async function keepVerifiedText(input: {
+	id: string;
+	text: string;
+	newText: string;
+}): Promise<null> {
+	await ensureConnected();
+	const db = mongoose.connection.db;
+	if (!db) throw new Error("Mongoose connection has no db handle.");
+	const commentId = new mongoose.Types.ObjectId(input.id);
+	await db
+		.collection("comments")
+		.updateOne(
+			{ _id: commentId },
+			{ $set: { text: input.newText, verified: false } },
+		);
+	await db
+		.collection("verifiedtexts")
+		.insertOne({ commentId, text: input.text, editedAt: new Date() });
+	return null;
+}
+
+/** Every text kept from before an edit removed a verification seal. */
+export async function verifiedTexts(): Promise<string[]> {
+	await ensureConnected();
+	const db = mongoose.connection.db;
+	if (!db) throw new Error("Mongoose connection has no db handle.");
+	const docs = await db.collection("verifiedtexts").find().toArray();
+	return docs.map((doc) => doc.text as string);
 }
 
 /**

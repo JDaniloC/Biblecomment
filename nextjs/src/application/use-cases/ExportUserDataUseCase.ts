@@ -132,16 +132,28 @@ export class ExportUserDataUseCase {
 				f.followerId === userId ? f.followingId : f.followerId,
 			),
 		);
+		const ownComments = sortByDateDesc(
+			dedupeBy(commentsBySlug.flat(), (c) => c._id ?? ""),
+			(c) => c.createdAt,
+		);
 
-		const [refDiscussions, refComments, refCommunities, otherUsers] =
-			await Promise.all([
-				discussionIds.length > 0
-					? r.discussion.findManyByIds(discussionIds)
-					: [],
-				commentIds.length > 0 ? r.comment.findManyByIds(commentIds) : [],
-				communityIds.length > 0 ? r.community.findManyByIds(communityIds) : [],
-				otherUserIds.length > 0 ? r.user.findManyByIds(otherUserIds) : [],
-			]);
+		const [
+			refDiscussions,
+			refComments,
+			refCommunities,
+			otherUsers,
+			verifiedTexts,
+		] = await Promise.all([
+			discussionIds.length > 0 ? r.discussion.findManyByIds(discussionIds) : [],
+			commentIds.length > 0 ? r.comment.findManyByIds(commentIds) : [],
+			communityIds.length > 0 ? r.community.findManyByIds(communityIds) : [],
+			otherUserIds.length > 0 ? r.user.findManyByIds(otherUserIds) : [],
+			ownComments.length > 0
+				? r.queries.verifiedTextsByCommentIds(
+						ownComments.map((c) => c._id ?? ""),
+					)
+				: new Map<string, string>(),
+		]);
 		const discussionsById = byId(refDiscussions);
 		const commentsById = byId(refComments);
 		const communitiesById = byId(refCommunities);
@@ -165,10 +177,9 @@ export class ExportUserDataUseCase {
 			exportVersion: USER_DATA_EXPORT_VERSION,
 			generatedAt: this.now().toISOString(),
 			profile: toExportProfile(user, userId),
-			comments: sortByDateDesc(
-				dedupeBy(commentsBySlug.flat(), (c) => c._id ?? ""),
-				(c) => c.createdAt,
-			).map(toExportComment),
+			comments: ownComments.map((c) =>
+				toExportComment(c, verifiedTexts.get(c._id ?? "")),
+			),
 			ownedDiscussions: sortByDateDesc(
 				ownedDiscussions,
 				(d) => d.createdAt,
@@ -300,7 +311,10 @@ function toExportProfile(user: User, userId: string): ExportedProfile {
 // No verifiedBy/hiddenBy (a moderator's identity) and no read-time
 // enrichments. `tags` is always an array and `onTitle` always a boolean so
 // the file stays importable (ImportCommentsPayloadSchema).
-function toExportComment(c: Comment): ExportedComment {
+function toExportComment(
+	c: Comment,
+	textWhenVerified: string | undefined,
+): ExportedComment {
 	return {
 		_id: c._id ?? "",
 		username: c.username,
@@ -312,6 +326,7 @@ function toExportComment(c: Comment): ExportedComment {
 		communitySlug: c.communitySlug ?? null,
 		verified: c.verified === true,
 		verifiedAt: iso(c.verifiedAt),
+		textWhenVerified: textWhenVerified ?? null,
 		hiddenAt: iso(c.hiddenAt),
 		hiddenReason: c.hiddenReason ?? null,
 		createdAt: iso(c.createdAt),

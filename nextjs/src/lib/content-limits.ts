@@ -73,7 +73,7 @@ export function titleToEdit(
 	// The second step drops half of a character the cut may have split.
 	return toDiscussionTitle(question)
 		.slice(0, DISCUSSION_TITLE_MAX)
-		.replace(/[\uD800-\uDBFF]$/, "");
+		.replace(/[\uD800-\uDBFF]$/u, "");
 }
 
 export function assertDiscussionContent(title: unknown, body: unknown): void {

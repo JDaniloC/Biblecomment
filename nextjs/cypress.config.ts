@@ -24,6 +24,8 @@ import {
 	insertEmailVerificationToken,
 	seedDiscussionLike,
 	countErasures,
+	verifiedTexts,
+	keepVerifiedText,
 	type InsertResetTokenInput,
 	type InsertEmailVerificationTokenInput,
 	type SeedCommentInput,
@@ -148,6 +150,16 @@ export default defineConfig({
 				},
 				async "db:countErasures"(input?: { userId?: string } | null) {
 					return await countErasures(input);
+				},
+				async "db:keepVerifiedText"(input: {
+					id: string;
+					text: string;
+					newText: string;
+				}) {
+					return await keepVerifiedText(input);
+				},
+				async "db:verifiedTexts"() {
+					return await verifiedTexts();
 				},
 			});
 		},

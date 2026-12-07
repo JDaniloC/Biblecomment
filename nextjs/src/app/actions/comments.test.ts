@@ -177,7 +177,7 @@ describe("comment actions and what they are sent", () => {
 			"too many categories",
 			() => create("gn/1/1", { text: "Nota.", tags: Array(21).fill("t") }),
 		],
-		["no draft on edit", () => update("c1", undefined)],
+		["no draft on edit", () => update("c1")],
 		["a number as text on edit", () => update("c1", { text: 12 })],
 		["a number as id", () => update(12, { text: "Nota." })],
 		[

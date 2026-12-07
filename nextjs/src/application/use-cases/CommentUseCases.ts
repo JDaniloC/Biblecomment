@@ -9,6 +9,7 @@ import { ICommunityMembershipRepository } from "@/domain/repositories/ICommunity
 import { IUserRepository } from "@/domain/repositories/IUserRepository";
 import { IVerseRepository } from "@/domain/repositories/IVerseRepository";
 import { Comment } from "@/domain/entities/Comment";
+import type { ReviewCursor, ReviewPage } from "@/domain/entities/CommentReview";
 import {
 	isActiveAccount,
 	isEmailVerified,
@@ -394,6 +395,19 @@ export class ListAllCommentsForModerationUseCase {
 			reportCount: counts.get(c._id ?? "") ?? 0,
 		}));
 		return { items: enriched, nextCursor };
+	}
+}
+
+export class ListCommentsForReviewUseCase {
+	constructor(private readonly commentRepo: ICommentRepository) {}
+
+	/** What waits for the moderation. Moderator-gated by the caller. */
+	async execute(opts: {
+		limit: number;
+		cursor?: ReviewCursor | null;
+	}): Promise<ReviewPage> {
+		const page = await this.commentRepo.findForReview(opts);
+		return page;
 	}
 }
 
