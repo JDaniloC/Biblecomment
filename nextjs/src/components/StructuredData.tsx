@@ -12,6 +12,7 @@
  * the sitemap so all three stay in lockstep.
  */
 import { jsonLd } from "@/lib/json-ld";
+import { SITE_DESCRIPTION } from "@/lib/site-copy";
 
 export function StructuredData() {
 	const base = (process.env.NEXTAUTH_URL ?? "http://localhost:3000").replace(
@@ -35,8 +36,7 @@ export function StructuredData() {
 				url: base,
 				logo: `${base}/icons/icon-512.png`,
 				inLanguage: "pt-BR",
-				description:
-					"Bíblia comentada online: leia, comente e discuta a Palavra de Deus com comentários, exegese e estudos bíblicos da comunidade.",
+				description: SITE_DESCRIPTION,
 			},
 			{
 				"@type": "WebSite",

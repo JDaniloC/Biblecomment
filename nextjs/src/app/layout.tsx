@@ -8,6 +8,7 @@ import { AppShellChrome } from "@/components/AppShellChrome";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { StructuredData } from "@/components/StructuredData";
+import { SITE_DESCRIPTION } from "@/lib/site-copy";
 
 // Inter: app default sans (was inlined in 50+ places as a fontFamily
 // string). Loaded once here and applied via the body className so
@@ -38,8 +39,7 @@ export const metadata: Metadata = {
 		default: "Bible Comment — Bíblia Comentada e Comentário Bíblico",
 		template: "%s | Bible Comment",
 	},
-	description:
-		"Bíblia comentada online: leia, comente e discuta a Palavra de Deus. 30.000+ versículos com comentários, exegese e estudos bíblicos da comunidade.",
+	description: SITE_DESCRIPTION,
 	applicationName: "Bible Comment",
 	keywords: [
 		"bíblia",
@@ -56,8 +56,7 @@ export const metadata: Metadata = {
 	authors: [{ name: "Bible Comment" }],
 	openGraph: {
 		title: "Bible Comment — Bíblia Comentada e Comentário Bíblico",
-		description:
-			"Bíblia comentada online: leia, comente e discuta a Palavra de Deus. 30.000+ versículos com comentários, exegese e estudos bíblicos da comunidade.",
+		description: SITE_DESCRIPTION,
 		type: "website",
 		locale: "pt_BR",
 		siteName: "Bible Comment",
@@ -68,8 +67,7 @@ export const metadata: Metadata = {
 	twitter: {
 		card: "summary_large_image",
 		title: "Bible Comment — Bíblia Comentada e Comentário Bíblico",
-		description:
-			"Bíblia comentada online: leia, comente e discuta a Palavra de Deus. 30.000+ versículos com comentários, exegese e estudos bíblicos da comunidade.",
+		description: SITE_DESCRIPTION,
 		images: ["/screenshots/home-desktop.png"],
 	},
 	robots: { index: true, follow: true },
@@ -107,6 +105,10 @@ export const viewport: Viewport = {
 	],
 };
 
+// Runs before first paint; see the <script> in RootLayout.
+const TEXT_SCALE_SCRIPT =
+	"try{var s=parseFloat(localStorage.getItem('bc-text-scale'));if(s>=0.85&&s<=1.4)document.documentElement.style.setProperty('--bc-text-scale',String(s));}catch(e){}";
+
 export default function RootLayout({
 	children,
 }: {
@@ -123,9 +125,7 @@ export default function RootLayout({
             global `body { zoom: var(--bc-text-scale) }` is correct on load
             instead of flashing at 100% until FontSizeControl hydrates. */}
 				<script
-					dangerouslySetInnerHTML={{
-						__html: `try{var s=parseFloat(localStorage.getItem('bc-text-scale'));if(s>=0.85&&s<=1.4)document.documentElement.style.setProperty('--bc-text-scale',String(s));}catch(e){}`,
-					}}
+					dangerouslySetInnerHTML={{ __html: TEXT_SCALE_SCRIPT }} // skipcq: JS-0440 - fixed script written above, no outside input
 				/>
 				<StructuredData />
 				<a
