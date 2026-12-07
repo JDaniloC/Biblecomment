@@ -148,6 +148,7 @@ function isStaleRequestError(err: unknown): boolean {
 	return (err as { response?: { status?: number } })?.response?.status === 404;
 }
 
+// skipcq: JS-R1005 - splitting this component is a refactor of its own
 export default function CommunityDetailClient({
 	community,
 	isMember: initialIsMember,
@@ -176,7 +177,7 @@ export default function CommunityDetailClient({
 	// Resolve the viewer's real status/role (the initial isMember prop is
 	// legacy — it doesn't distinguish pending vs approved, nor expose role).
 	useEffect(() => {
-		if (!viewer) return;
+		if (!viewer) return undefined;
 		let cancelled = false;
 		communityService
 			.myStatus(community.slug)
@@ -201,7 +202,7 @@ export default function CommunityDetailClient({
 	const [followBusy, setFollowBusy] = useState(false);
 	const [followerCount, setFollowerCount] = useState(community.followerCount);
 	useEffect(() => {
-		if (!viewer) return;
+		if (!viewer) return undefined;
 		let cancelled = false;
 		communityService
 			.myFollowStatus(community.slug)
@@ -335,7 +336,7 @@ export default function CommunityDetailClient({
 	// Moderator viewers get the pending list.
 	useEffect(() => {
 		const isModerator = role === "moderator" || isCreator;
-		if (!isModerator || !viewer) return;
+		if (!isModerator || !viewer) return undefined;
 		let cancelled = false;
 		communityService
 			.listRequests(community.slug)
@@ -371,7 +372,7 @@ export default function CommunityDetailClient({
 	useEffect(() => {
 		if (!didMount.current) {
 			didMount.current = true;
-			return;
+			return undefined;
 		}
 		let cancelled = false;
 		const qs = new URLSearchParams({ page: "1" });

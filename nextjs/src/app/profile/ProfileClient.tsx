@@ -87,9 +87,9 @@ function getInitials(name: string): string {
 
 function formatMemberSince(dateStr?: string): string {
 	if (!dateStr) return "";
-	const d = new Date(dateStr);
-	if (isNaN(d.getTime())) return "";
-	return d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+	const date = new Date(dateStr);
+	if (isNaN(date.getTime())) return "";
+	return date.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 }
 
 function getCommentType(tags: string[]) {
@@ -1215,6 +1215,7 @@ const VALID_TABS: Tab[] = [
 	"config",
 ];
 
+// skipcq: JS-R1005 - splitting this component is a refactor of its own
 export default function ProfileClient({
 	user,
 	tutorialAlreadyCompleted = false,
@@ -1255,9 +1256,9 @@ export default function ProfileClient({
 	// Deep link with a hash (e.g. /profile?tab=config#reading-reminder)
 	// scrolls the target card into view once the tab content has mounted.
 	useEffect(() => {
-		if (typeof window === "undefined") return;
+		if (typeof window === "undefined") return undefined;
 		const hash = window.location.hash.slice(1);
-		if (!hash) return;
+		if (!hash) return undefined;
 		const id = window.setTimeout(() => {
 			document
 				.getElementById(hash)
@@ -1378,11 +1379,11 @@ export default function ProfileClient({
 	/* ── Derived data ── */
 	const filteredComments = useMemo(() => {
 		if (!commentSearch) return comments;
-		const q = commentSearch.toLowerCase();
+		const needle = commentSearch.toLowerCase();
 		return comments.filter(
 			(c) =>
-				c.text.toLowerCase().includes(q) ||
-				(c.bookReference ?? "").toLowerCase().includes(q),
+				c.text.toLowerCase().includes(needle) ||
+				(c.bookReference ?? "").toLowerCase().includes(needle),
 		);
 	}, [comments, commentSearch]);
 
@@ -1396,12 +1397,12 @@ export default function ProfileClient({
 			);
 		}
 		if (favSearch) {
-			const q = favSearch.toLowerCase();
+			const needle = favSearch.toLowerCase();
 			list = list.filter(
 				(c) =>
-					c.text.toLowerCase().includes(q) ||
-					(c.bookReference ?? "").toLowerCase().includes(q) ||
-					(c.username ?? "").toLowerCase().includes(q),
+					c.text.toLowerCase().includes(needle) ||
+					(c.bookReference ?? "").toLowerCase().includes(needle) ||
+					(c.username ?? "").toLowerCase().includes(needle),
 			);
 		}
 		return list;
@@ -1903,7 +1904,10 @@ export default function ProfileClient({
 
 			{/* Edit comment modal */}
 			{editingComment && (
-				<Modal show={!!editingComment} onClose={() => setEditingComment(null)}>
+				<Modal
+					show={Boolean(editingComment)}
+					onClose={() => setEditingComment(null)}
+				>
 					<NewCommentForm
 						post={false}
 						title="Editar comentário"

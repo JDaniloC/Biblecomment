@@ -10,7 +10,7 @@ import axios from "axios";
 
 interface Props {
 	initialBooks?: Book[];
-	onChangeChapter?: (abbrev: string, chapter: number) => boolean | void;
+	onChangeChapter?: (abbrev: string, chapter: number) => boolean | undefined;
 	closeBookComponent?: () => void;
 }
 
@@ -72,19 +72,20 @@ export default function BooksIndex({
 	}, []);
 
 	const bookMap = useMemo(() => {
-		const m: Record<string, Book[]> = {};
+		const byGroup: Record<string, Book[]> = {};
 		books.forEach((b) => {
-			(m[b.group] ??= []).push(b);
+			(byGroup[b.group] ??= []).push(b);
 		});
-		return m;
+		return byGroup;
 	}, [books]);
 
 	const filteredBooks = useMemo(() => {
 		if (!query.trim()) return null;
-		const q = query.toLowerCase().trim();
+		const needle = query.toLowerCase().trim();
 		return books.filter(
 			(b) =>
-				b.name.toLowerCase().includes(q) || b.abbrev.toLowerCase().includes(q),
+				b.name.toLowerCase().includes(needle) ||
+				b.abbrev.toLowerCase().includes(needle),
 		);
 	}, [books, query]);
 

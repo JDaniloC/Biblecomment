@@ -30,7 +30,7 @@ describe("DeleteCommentUseCase", () => {
 		const findById = vi
 			.fn()
 			.mockResolvedValue(fakeComment({ username: "alice" }));
-		const del = vi.fn().mockResolvedValue(undefined);
+		const del = vi.fn(() => Promise.resolve());
 		const repo = { findById, delete: del } as unknown as ICommentRepository;
 		const useCase = new DeleteCommentUseCase(repo);
 
@@ -43,7 +43,7 @@ describe("DeleteCommentUseCase", () => {
 		const findById = vi
 			.fn()
 			.mockResolvedValue(fakeComment({ username: "alice" }));
-		const del = vi.fn().mockResolvedValue(undefined);
+		const del = vi.fn(() => Promise.resolve());
 		const repo = { findById, delete: del } as unknown as ICommentRepository;
 		const useCase = new DeleteCommentUseCase(repo);
 
@@ -68,7 +68,7 @@ describe("DeleteCommentUseCase", () => {
 
 	it("cascades likes + reports cleanup when those repos are passed", async () => {
 		const findById = vi.fn().mockResolvedValue(fakeComment());
-		const del = vi.fn().mockResolvedValue(undefined);
+		const del = vi.fn(() => Promise.resolve());
 		const repo = { findById, delete: del } as unknown as ICommentRepository;
 		const likeCascade = vi.fn().mockResolvedValue(0);
 		const reportCascade = vi.fn().mockResolvedValue(0);
@@ -151,6 +151,7 @@ describe("ListCommunityCommentsUseCase (plan_community: by approved members)", (
 			["alice", "bob"],
 			1,
 			20,
+			// skipcq: JS-W1042 - the call passes a fourth argument, and it is checked
 			undefined,
 		);
 		expect(result.total).toBe(1);
@@ -226,8 +227,8 @@ function makeVerseRepo() {
 
 describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 	it("a non-member can comment and no communitySlug is written", async () => {
-		const create = vi.fn(async (input: Partial<Comment>) =>
-			fakeComment({ ...input, _id: "new" }),
+		const create = vi.fn((input: Partial<Comment>) =>
+			Promise.resolve(fakeComment({ ...input, _id: "new" })),
 		);
 		const commentRepo = { create } as unknown as ICommentRepository;
 		const verseRepo = makeVerseRepo();
@@ -236,7 +237,7 @@ describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 		} as unknown as IUserRepository;
 
 		const uc = new CreateCommentUseCase(commentRepo, verseRepo, userRepo);
-		const c = await uc.execute({
+		const created = await uc.execute({
 			verseId: "v1",
 			username: "stranger",
 			text: "olá",
@@ -245,7 +246,7 @@ describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 
 		const arg = create.mock.calls[0][0] as Partial<Comment>;
 		expect(arg.communitySlug).toBeUndefined();
-		expect(c.communitySlug).toBeUndefined();
+		expect(created.communitySlug).toBeUndefined();
 		expect(arg.username).toBe("stranger");
 	});
 

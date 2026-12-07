@@ -89,7 +89,8 @@ describe("buildExportResponse", () => {
 		expect(header).toBe(
 			'attachment; filename="biblecomment-meus-dados-joao-ze-silva-2026-10-16.json"',
 		);
-		expect(header).toMatch(/^[\x20-\x7e]+$/);
+		// Printable ASCII only: from the space to the tilde.
+		expect(header).toMatch(/^[ -~]+$/u);
 	});
 
 	it('falls back to "usuario" when nothing of the username survives sanitizing', () => {

@@ -240,11 +240,11 @@ export class ExportUserDataUseCase {
 				}),
 				follows: sortByDateDesc(communityFollows, (f) => f.followedAt).map(
 					(f) => {
-						const c = communitiesById.get(f.communityId);
+						const community = communitiesById.get(f.communityId);
 						return {
 							communityId: f.communityId,
-							slug: c?.slug ?? null,
-							name: c?.name ?? null,
+							slug: community?.slug ?? null,
+							name: community?.name ?? null,
 							followedAt: iso(f.followedAt),
 						};
 					},
@@ -431,7 +431,7 @@ function dedupeBy<T>(items: T[], key: (item: T) => string): T[] {
 function byId<T extends { _id?: string }>(items: T[]): Map<string, T> {
 	return new Map(
 		items
-			.filter((x): x is T & { _id: string } => !!x._id)
+			.filter((x): x is T & { _id: string } => Boolean(x._id))
 			.map((x) => [x._id, x]),
 	);
 }

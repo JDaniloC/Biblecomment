@@ -33,32 +33,32 @@ function inMemoryCommentRepo(comments: Comment[]): ICommentRepository {
 		]),
 	);
 	return {
-		findById: async (id: string) => {
-			const c = store.get(id);
-			return c ? { ...c } : null;
+		findById: (id: string) => {
+			const comment = store.get(id);
+			return Promise.resolve(comment ? { ...comment } : null);
 		},
-		setVerified: async (id: string, verified: boolean, by: string | null) => {
-			const c = store.get(id);
-			if (!c) return null;
-			c.verified = verified;
-			c.verifiedBy = verified ? (by ?? undefined) : undefined;
-			c.verifiedAt = verified ? new Date() : undefined;
-			return { ...c };
+		setVerified: (id: string, verified: boolean, by: string | null) => {
+			const comment = store.get(id);
+			if (!comment) return Promise.resolve(null);
+			comment.verified = verified;
+			comment.verifiedBy = verified ? (by ?? undefined) : undefined;
+			comment.verifiedAt = verified ? new Date() : undefined;
+			return Promise.resolve({ ...comment });
 		},
-		setHidden: async (
+		setHidden: (
 			id: string,
 			hidden: boolean,
 			by: string | null,
 			reason: "moderator" | "account-disabled" | null,
 		) => {
-			const c = store.get(id);
-			if (!c) return null;
-			c.hiddenAt = hidden ? new Date() : undefined;
-			c.hiddenBy = hidden ? (by ?? undefined) : undefined;
-			c.hiddenReason = hidden ? (reason ?? "moderator") : undefined;
-			return { ...c };
+			const comment = store.get(id);
+			if (!comment) return Promise.resolve(null);
+			comment.hiddenAt = hidden ? new Date() : undefined;
+			comment.hiddenBy = hidden ? (by ?? undefined) : undefined;
+			comment.hiddenReason = hidden ? (reason ?? "moderator") : undefined;
+			return Promise.resolve({ ...comment });
 		},
-		findForModeration: async ({
+		findForModeration: ({
 			q,
 			cursor,
 			limit,
@@ -102,13 +102,13 @@ function inMemoryCommentRepo(comments: Comment[]): ICommentRepository {
 				...c,
 			}));
 			const last = items[items.length - 1];
-			return {
+			return Promise.resolve({
 				items,
 				nextCursor:
 					hasMore && last?.createdAt && last._id
 						? { createdAt: last.createdAt, id: last._id }
 						: null,
-			};
+			});
 		},
 	} as unknown as ICommentRepository;
 }
@@ -117,13 +117,13 @@ function reportRepoStub(
 	byComment: Record<string, number> = {},
 ): ICommentReportRepository {
 	return {
-		countByComment: async (ids: string[]) => {
+		countByComment: (ids: string[]) => {
 			const out = new Map<string, number>();
 			for (const id of ids) {
 				const n = byComment[id] ?? 0;
 				if (n > 0) out.set(id, n);
 			}
-			return out;
+			return Promise.resolve(out);
 		},
 	} as unknown as ICommentReportRepository;
 }

@@ -92,6 +92,7 @@ function dateFormat(str: string) {
 	}
 }
 
+// skipcq: JS-R1005 - splitting this component is a refactor of its own
 export default function ChapterClient({
 	book,
 	verses,
@@ -264,7 +265,7 @@ export default function ChapterClient({
 	// Escape closes the kebab actions menu. Outside-click is handled by the
 	// fixed backdrop button rendered behind the open menu.
 	useEffect(() => {
-		if (openMenuId === null) return;
+		if (openMenuId === null) return undefined;
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape") setOpenMenuId(null);
 		};
@@ -703,7 +704,7 @@ export default function ChapterClient({
 	// The comment panel is a focused full-screen task on mobile — hide the
 	// global bottom tab bar while it is open (see globals.css .bc-hide-tabbar).
 	useEffect(() => {
-		if (!showSidebar) return;
+		if (!showSidebar) return undefined;
 		document.body.classList.add("bc-hide-tabbar");
 		return () => {
 			document.body.classList.remove("bc-hide-tabbar");
@@ -720,7 +721,7 @@ export default function ChapterClient({
 	// skipped if we navigated away (pathname changed, e.g. tapping an
 	// in-panel @username link) so we don't hijack that navigation.
 	useEffect(() => {
-		if (!showSidebar || typeof window === "undefined") return;
+		if (!showSidebar || typeof window === "undefined") return undefined;
 		const openedAtPath = window.location.pathname;
 		let poppedByBack = false;
 		window.history.pushState({ bcPanel: true }, "");
@@ -932,7 +933,7 @@ export default function ChapterClient({
 									// closes the panel on its own verse, so skip it in that case.
 									const alreadyShown =
 										selectedVerse?._id === verse._id && !isTitleMode;
-									if (showSidebar && !alreadyShown) void openVersePanel(verse);
+									if (showSidebar && !alreadyShown) openVersePanel(verse);
 									return;
 								}
 								openVersePanel(verse);

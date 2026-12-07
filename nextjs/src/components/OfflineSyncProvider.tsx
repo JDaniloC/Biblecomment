@@ -25,10 +25,10 @@ export default function OfflineSyncProvider() {
 	const router = useRouter();
 
 	useEffect(() => {
-		if (process.env.NODE_ENV !== "production") return;
-		if (typeof window === "undefined") return;
-		if (!("serviceWorker" in navigator)) return;
-		if (navigator.onLine === false) return;
+		if (process.env.NODE_ENV !== "production") return undefined;
+		if (typeof window === "undefined") return undefined;
+		if (!("serviceWorker" in navigator)) return undefined;
+		if (navigator.onLine === false) return undefined;
 
 		const run = () => {
 			// Warm the offline reading shell's route chunk while online so the SW's

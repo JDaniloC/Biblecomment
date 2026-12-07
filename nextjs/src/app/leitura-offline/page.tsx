@@ -59,7 +59,7 @@ export default function LeituraOfflinePage() {
 		const target = parseChapterPath(window.location.pathname);
 		if (!target) {
 			setState({ kind: "unavailable" });
-			return;
+			return undefined;
 		}
 		Promise.all([
 			getChapter(target.abbrev, target.chapter),

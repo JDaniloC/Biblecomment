@@ -521,7 +521,8 @@ export class BackupCommentsUseCase {
 	constructor(private readonly commentRepo: ICommentRepository) {}
 
 	async execute(): Promise<Comment[]> {
-		return this.commentRepo.findAll();
+		const comments = await this.commentRepo.findAll();
+		return comments;
 	}
 }
 
@@ -529,7 +530,8 @@ export class BackupDiscussionsUseCase {
 	constructor(private readonly discussionRepo: IDiscussionRepository) {}
 
 	async execute(): Promise<Discussion[]> {
-		return this.discussionRepo.findAll();
+		const discussions = await this.discussionRepo.findAll();
+		return discussions;
 	}
 }
 

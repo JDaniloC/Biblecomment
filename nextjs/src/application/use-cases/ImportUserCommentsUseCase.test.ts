@@ -68,12 +68,13 @@ function setup(
 ) {
 	const existing = opts.existing ?? [];
 	const findByUsername = vi.fn().mockResolvedValue(existing);
-	const createMany = vi.fn(async (rows: unknown[]) => rows.length);
+	const createMany = vi.fn((rows: unknown[]) => Promise.resolve(rows.length));
 	const commentRepo = {
 		findByUsername,
 		createMany,
 	} as unknown as ICommentRepository;
 
+	// skipcq: JS-0116 - async makes a throwing opts.chapter a rejection
 	const findByAbbrevAndChapter = vi.fn(async (abbrev: string, ch: number) => {
 		if (opts.chapter) return opts.chapter(abbrev, ch);
 		return abbrev === "gn" && ch === 1 ? GN_1 : [];
@@ -85,7 +86,7 @@ function setup(
 	} as unknown as IVerseRepository;
 
 	const user = opts.user === undefined ? fakeUser() : opts.user;
-	const findById = vi.fn(async () => user);
+	const findById = vi.fn(() => Promise.resolve(user));
 	for (const next of opts.userSequence ?? []) {
 		findById.mockResolvedValueOnce(next);
 	}
@@ -347,7 +348,7 @@ describe("ImportUserCommentsUseCase", () => {
 				{ bookReference: "Gn 1:1", text: "21 tags", tags: Array(21).fill("t") },
 				{ bookReference: "Gn 1:1", text: "long tag", tags: ["t".repeat(51)] },
 				{
-					bookReference: "Gn " + "1".repeat(196) + ":1",
+					bookReference: `Gn ${"1".repeat(196)}:1`,
 					text: "201-char reference",
 				},
 				null,
@@ -369,7 +370,7 @@ describe("ImportUserCommentsUseCase", () => {
 			const { useCase, createMany } = setup();
 
 			const result = await useCase.execute("u-alice", [
-				{ bookReference: "  Gn 1:1  ", text: "  " + "a".repeat(5000) + "  " },
+				{ bookReference: "  Gn 1:1  ", text: `  ${"a".repeat(5000)}  ` },
 			]);
 
 			expect(result).toEqual({ imported: 1, skipped: 0, failed: 0 });

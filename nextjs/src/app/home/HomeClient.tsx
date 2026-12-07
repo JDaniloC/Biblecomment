@@ -197,6 +197,7 @@ function DiscussionCard({ d }: { d: DiscussionFeedItem }) {
 	);
 }
 
+// skipcq: JS-R1005 - splitting this component is a refactor of its own
 function FeedSection({
 	initialRecent,
 }: {
@@ -210,7 +211,7 @@ function FeedSection({
 	const [recentCursor, setRecentCursor] = useState<FeedCursor | null>(
 		initialRecent?.nextCursor ?? null,
 	);
-	const [recentLoaded, setRecentLoaded] = useState(!!initialRecent);
+	const [recentLoaded, setRecentLoaded] = useState(Boolean(initialRecent));
 
 	const [following, setFollowing] = useState<FeedComment[]>([]);
 	const [followingCursor, setFollowingCursor] = useState<FeedCursor | null>(
@@ -341,89 +342,77 @@ function FeedSection({
 				</div>
 			)}
 
-			{tab === "recent" && (
-				<>
-					{recent.length === 0 && recentLoaded && !loading ? (
-						<EmptyState text="Nenhum comentário ainda." />
-					) : (
-						<div className="flex flex-col gap-3">
-							{recent.map((c) => (
-								<CommentCard key={c._id} c={c} />
-							))}
-							{recentCursor && (
-								<div className="flex justify-center mt-2">
-									<button
-										type="button"
-										onClick={() => loadRecent(recentCursor)}
-										disabled={loading}
-										className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
-									>
-										{loading ? "Carregando…" : "Carregar mais"}
-									</button>
-								</div>
-							)}
-							{!recentLoaded && loading && <Loading />}
-						</div>
-					)}
-				</>
-			)}
+			{tab === "recent" &&
+				(recent.length === 0 && recentLoaded && !loading ? (
+					<EmptyState text="Nenhum comentário ainda." />
+				) : (
+					<div className="flex flex-col gap-3">
+						{recent.map((c) => (
+							<CommentCard key={c._id} c={c} />
+						))}
+						{recentCursor && (
+							<div className="flex justify-center mt-2">
+								<button
+									type="button"
+									onClick={() => loadRecent(recentCursor)}
+									disabled={loading}
+									className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+								>
+									{loading ? "Carregando…" : "Carregar mais"}
+								</button>
+							</div>
+						)}
+						{!recentLoaded && loading && <Loading />}
+					</div>
+				))}
 
-			{tab === "following" && (
-				<>
-					{following.length === 0 && followingLoaded && !loading ? (
-						<EmptyState text="Você ainda não segue ninguém — ou os usuários que você segue ainda não comentaram. Visite um perfil e clique em Seguir para começar." />
-					) : (
-						<div className="flex flex-col gap-3" data-testid="feed-following">
-							{following.map((c) => (
-								<CommentCard key={c._id} c={c} />
-							))}
-							{followingCursor && (
-								<div className="flex justify-center mt-2">
-									<button
-										type="button"
-										onClick={() => loadFollowing(followingCursor)}
-										disabled={loading}
-										className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
-									>
-										{loading ? "Carregando…" : "Carregar mais"}
-									</button>
-								</div>
-							)}
-							{!followingLoaded && loading && <Loading />}
-						</div>
-					)}
-				</>
-			)}
+			{tab === "following" &&
+				(following.length === 0 && followingLoaded && !loading ? (
+					<EmptyState text="Você ainda não segue ninguém — ou os usuários que você segue ainda não comentaram. Visite um perfil e clique em Seguir para começar." />
+				) : (
+					<div className="flex flex-col gap-3" data-testid="feed-following">
+						{following.map((c) => (
+							<CommentCard key={c._id} c={c} />
+						))}
+						{followingCursor && (
+							<div className="flex justify-center mt-2">
+								<button
+									type="button"
+									onClick={() => loadFollowing(followingCursor)}
+									disabled={loading}
+									className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+								>
+									{loading ? "Carregando…" : "Carregar mais"}
+								</button>
+							</div>
+						)}
+						{!followingLoaded && loading && <Loading />}
+					</div>
+				))}
 
-			{tab === "popular" && (
-				<>
-					{popular.length === 0 && popularLoaded && !loading ? (
-						<EmptyState text="Nenhum comentário ganhou likes nos últimos 7 dias." />
-					) : (
-						<div className="flex flex-col gap-3">
-							{popular.map((c) => (
-								<CommentCard key={c._id} c={c} />
-							))}
-							{!popularLoaded && loading && <Loading />}
-						</div>
-					)}
-				</>
-			)}
+			{tab === "popular" &&
+				(popular.length === 0 && popularLoaded && !loading ? (
+					<EmptyState text="Nenhum comentário ganhou likes nos últimos 7 dias." />
+				) : (
+					<div className="flex flex-col gap-3">
+						{popular.map((c) => (
+							<CommentCard key={c._id} c={c} />
+						))}
+						{!popularLoaded && loading && <Loading />}
+					</div>
+				))}
 
-			{tab === "discussions" && (
-				<>
-					{discussions.length === 0 && discussionsLoaded && !loading ? (
-						<EmptyState text="Nenhuma discussão ativa no momento." />
-					) : (
-						<div className="flex flex-col gap-3">
-							{discussions.map((d) => (
-								<DiscussionCard key={d._id} d={d} />
-							))}
-							{!discussionsLoaded && loading && <Loading />}
-						</div>
-					)}
-				</>
-			)}
+			{tab === "discussions" &&
+				(discussions.length === 0 && discussionsLoaded && !loading ? (
+					<EmptyState text="Nenhuma discussão ativa no momento." />
+				) : (
+					<div className="flex flex-col gap-3">
+						{discussions.map((d) => (
+							<DiscussionCard key={d._id} d={d} />
+						))}
+						{!discussionsLoaded && loading && <Loading />}
+					</div>
+				))}
 		</section>
 	);
 }
@@ -622,7 +611,7 @@ export default function HomeClient({
 			<PageTutorial
 				name={HOME_TUTORIAL_NAME}
 				steps={HOME_TUTORIAL}
-				enabled={!!user}
+				enabled={Boolean(user)}
 				alreadyCompleted={tutorialAlreadyCompleted}
 			/>
 		</div>

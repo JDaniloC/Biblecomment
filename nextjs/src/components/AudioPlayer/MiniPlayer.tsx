@@ -75,7 +75,9 @@ export function MiniPlayer() {
 					<button
 						type="button"
 						data-testid="mini-player-play-here"
-						onClick={() => void playChapter(playHere.abbrev, playHere.chapter)}
+						onClick={() => {
+							playChapter(playHere.abbrev, playHere.chapter);
+						}}
 						className="block w-full border-b border-slate-100 dark:border-slate-800 px-3 py-1.5 text-xs font-semibold text-brand"
 					>
 						<span aria-hidden>▶ </span>

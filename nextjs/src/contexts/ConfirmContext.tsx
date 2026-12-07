@@ -56,7 +56,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
 	}, []);
 
 	useEffect(() => {
-		if (!pending) return;
+		if (!pending) return undefined;
 		previousActiveRef.current = document.activeElement as HTMLElement | null;
 		document.body.style.overflow = "hidden";
 

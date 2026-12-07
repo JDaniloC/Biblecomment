@@ -43,7 +43,6 @@ export default function FollowListClient({
 	direction,
 	initialItems,
 	initialTotal,
-	pageSize,
 	viewer,
 }: Props) {
 	const router = useRouter();
@@ -118,8 +117,8 @@ export default function FollowListClient({
 			: `@${ownerUsername} está seguindo`;
 	const emptyLabel =
 		direction === "followers"
-			? "Ninguém segue @" + ownerUsername + " ainda."
-			: "@" + ownerUsername + " ainda não segue ninguém.";
+			? `Ninguém segue @${ownerUsername} ainda.`
+			: `@${ownerUsername} ainda não segue ninguém.`;
 
 	return (
 		<div className="min-h-screen bg-gray-50 dark:bg-slate-950">
@@ -171,7 +170,7 @@ export default function FollowListClient({
 						{items.map((u) => {
 							const name = u.displayName ?? u.username;
 							const initials = getInitials(name);
-							const showButton = !!viewer && !u.isMe;
+							const showButton = Boolean(viewer) && !u.isMe;
 							const busy = busyUsername === u.username;
 							return (
 								<li

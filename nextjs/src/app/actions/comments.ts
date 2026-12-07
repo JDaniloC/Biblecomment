@@ -152,14 +152,15 @@ export async function createCommentAction(
 		const verseRepo = new MongoVerseRepository();
 		const titleSlug = parts.length === 2;
 		let verse;
-		if (titleSlug) {
+		// verseNum is null exactly when the slug is a title slug.
+		if (verseNum === null) {
 			const verses = await verseRepo.findByAbbrevAndChapter(abbrev, chapter);
 			verse = verses[0] ?? null;
 		} else {
 			verse = await verseRepo.findByAbbrevChapterVerse(
 				abbrev,
 				chapter,
-				verseNum!,
+				verseNum,
 			);
 		}
 		if (!verse || !verse._id) {

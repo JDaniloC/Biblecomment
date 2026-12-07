@@ -13,7 +13,7 @@ export function NotificationsBell({ className = "" }: { className?: string }) {
 
 	// close on outside click
 	useEffect(() => {
-		if (!open) return;
+		if (!open) return undefined;
 		function onDocClick(e: MouseEvent) {
 			if (!wrapperRef.current?.contains(e.target as Node)) setOpen(false);
 		}

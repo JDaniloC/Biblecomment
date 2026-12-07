@@ -38,7 +38,7 @@ export default async function NotFound() {
 					</h1>
 
 					<blockquote className="mt-5 px-4 py-3 border-l-4 border-brand bg-brand-tint/30 dark:bg-brand-tint/10 rounded-r-md text-left text-sm text-slate-700 dark:text-slate-200 italic">
-						"Buscai e achareis; batei e abrir-se-vos-á."
+						&quot;Buscai e achareis; batei e abrir-se-vos-á.&quot;
 						<span className="block not-italic text-xs text-slate-500 dark:text-slate-400 mt-1">
 							Mateus 7:7
 						</span>

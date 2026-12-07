@@ -15,10 +15,13 @@ import {
 } from "@/app/actions/users";
 import { actionError } from "./_action-error";
 
+/** A comment listed from the database, so its id is there. */
+export type StoredComment = Comment & { _id: string };
+
 export interface ReportsPage {
 	page: number;
 	pageSize: number;
-	items: Comment[];
+	items: StoredComment[];
 }
 
 /** Server returns ISO string; client converts when needed. */
@@ -28,7 +31,7 @@ export interface ModerationCursor {
 }
 
 export interface AllCommentsPage {
-	items: Comment[];
+	items: StoredComment[];
 	nextCursor: ModerationCursor | null;
 	limit: number;
 }
@@ -48,7 +51,7 @@ export interface AllUsersPage {
 }
 
 export const moderationService = {
-	async listReports(page: number = 1): Promise<ReportsPage> {
+	async listReports(page = 1): Promise<ReportsPage> {
 		const res = await axios.get<ReportsPage>(
 			`/api/moderation/reports?page=${page}`,
 		);
@@ -63,7 +66,7 @@ export const moderationService = {
 		} = {},
 	): Promise<AllCommentsPage> {
 		const params = new URLSearchParams();
-		if (opts.q && opts.q.trim()) params.set("q", opts.q.trim());
+		if (opts.q?.trim()) params.set("q", opts.q.trim());
 		if (opts.cursor) {
 			params.set("cursorAt", opts.cursor.createdAt);
 			params.set("cursorId", opts.cursor.id);
@@ -126,7 +129,7 @@ export const moderationService = {
 		} = {},
 	): Promise<AllUsersPage> {
 		const params = new URLSearchParams();
-		if (opts.q && opts.q.trim()) params.set("q", opts.q.trim());
+		if (opts.q?.trim()) params.set("q", opts.q.trim());
 		if (opts.cursor) {
 			params.set("cursorAt", opts.cursor.createdAt);
 			params.set("cursorId", opts.cursor.id);

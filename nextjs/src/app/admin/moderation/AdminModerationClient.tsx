@@ -9,11 +9,11 @@ import {
 	moderationService,
 	type ModerationCursor,
 	type AdminUserRow,
+	type StoredComment,
 } from "@/services/moderation";
 import { commentsService } from "@/services/comments";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { NotificationsBell } from "@/components/NotificationsBell";
-import type { Comment } from "@/domain/entities/Comment";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 
 interface SessionUser {
@@ -34,10 +34,13 @@ function dateFormat(d?: Date | string) {
 
 function tabFromUrl(): Tab {
 	if (typeof window === "undefined") return "reports";
-	const t = new URLSearchParams(window.location.search).get("tab");
-	return t === "comments" || t === "users" ? t : "reports";
+	const requested = new URLSearchParams(window.location.search).get("tab");
+	return requested === "comments" || requested === "users"
+		? requested
+		: "reports";
 }
 
+// skipcq: JS-R1005 - splitting this component is a refactor of its own
 export default function AdminModerationClient({ user }: { user: SessionUser }) {
 	const { handleNotification } = useNotification();
 	const confirm = useConfirm();
@@ -58,12 +61,12 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 	}
 
 	// Reports tab
-	const [reports, setReports] = useState<Comment[]>([]);
+	const [reports, setReports] = useState<StoredComment[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [busyId, setBusyId] = useState<string | null>(null);
 
 	// Comments tab (cursor-paginated — no totals, no page numbers).
-	const [allComments, setAllComments] = useState<Comment[]>([]);
+	const [allComments, setAllComments] = useState<StoredComment[]>([]);
 	const [allLoading, setAllLoading] = useState(false);
 	const [nextCursor, setNextCursor] = useState<ModerationCursor | null>(null);
 	const [searchQuery, setSearchQuery] = useState("");
@@ -239,11 +242,11 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 		}
 	}
 
-	async function handleToggleHidden(c: Comment) {
+	async function handleToggleHidden(c: StoredComment) {
 		const hide = !c.hiddenAt;
-		setBusyId(c._id!);
+		setBusyId(c._id);
 		try {
-			const updated = await moderationService.setCommentHidden(c._id!, hide);
+			const updated = await moderationService.setCommentHidden(c._id, hide);
 			setAllComments((prev) =>
 				prev.map((x) =>
 					x._id === c._id
@@ -515,7 +518,7 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 											<div className="ml-auto flex gap-2">
 												<button
 													type="button"
-													onClick={() => handleClear(c._id!)}
+													onClick={() => handleClear(c._id)}
 													disabled={busyId === c._id}
 													className="text-[12px] px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
 												>
@@ -523,7 +526,7 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 												</button>
 												<button
 													type="button"
-													onClick={() => handleDelete(c._id!)}
+													onClick={() => handleDelete(c._id)}
 													disabled={busyId === c._id}
 													className="text-[12px] px-3 py-1.5 rounded-md bg-red-600 text-white hover:bg-red-700 transition disabled:opacity-50"
 												>
@@ -684,7 +687,7 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 										<div className="flex items-center gap-2 flex-wrap justify-end">
 											<button
 												type="button"
-												onClick={() => handleToggleVerified(c._id!)}
+												onClick={() => handleToggleVerified(c._id)}
 												disabled={busyId === c._id}
 												className={
 													c.verified
@@ -700,7 +703,7 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 												onClick={() => handleToggleHidden(c)}
 												disabled={
 													busyId === c._id ||
-													(!!c.hiddenAt &&
+													(Boolean(c.hiddenAt) &&
 														c.hiddenReason === "account-disabled")
 												}
 												title={
@@ -718,7 +721,7 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 											</button>
 											<button
 												type="button"
-												onClick={() => handleDeleteFromAll(c._id!)}
+												onClick={() => handleDeleteFromAll(c._id)}
 												disabled={busyId === c._id}
 												className="text-[12px] px-3 py-1.5 rounded-md bg-red-600 text-white hover:bg-red-700 transition disabled:opacity-50"
 											>

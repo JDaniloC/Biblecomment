@@ -217,7 +217,7 @@ describe("DeleteUserUseCase", () => {
 		const byId = new Map(users.map((u) => [u._id!, { ...u }]));
 		const order: string[] = [];
 		const track =
-			<T>(name: string, value: T) =>
+			<T>(name: string, value?: T) =>
 			async () => {
 				order.push(name);
 				return value;
@@ -232,13 +232,13 @@ describe("DeleteUserUseCase", () => {
 				ids.map((id) => byId.get(id)).filter((u): u is User => !!u),
 			),
 			beginDeletion: vi.fn(
-				async (
+				(
 					id: string,
 					snap: { communityIds: string[]; discussionIds: string[] },
 				) => {
 					order.push("beginDeletion");
 					const u = byId.get(id);
-					if (!u) return null;
+					if (!u) return Promise.resolve(null);
 					const prev = u.deletion ?? {
 						requestedAt: new Date(),
 						communityIds: [],
@@ -253,7 +253,7 @@ describe("DeleteUserUseCase", () => {
 							...new Set([...prev.discussionIds, ...snap.discussionIds]),
 						],
 					};
-					return u.deletion;
+					return Promise.resolve(u.deletion);
 				},
 			),
 			deleteById: vi.fn(async (id: string) => {
@@ -319,9 +319,7 @@ describe("DeleteUserUseCase", () => {
 				deleteAllByUser: vi.fn(track("readingSession.deleteAllByUser", 0)),
 			} as unknown as IReadingSessionRepository,
 			readingReminder: {
-				deleteByUsername: vi.fn(
-					track("readingReminder.deleteByUsername", undefined),
-				),
+				deleteByUsername: vi.fn(track("readingReminder.deleteByUsername")),
 			} as unknown as IReadingReminderPreferenceRepository,
 			pushSubscription: {
 				deleteAllByUsername: vi.fn(
@@ -329,14 +327,10 @@ describe("DeleteUserUseCase", () => {
 				),
 			} as unknown as IPushSubscriptionRepository,
 			emailVerificationToken: {
-				deleteByUserId: vi.fn(
-					track("emailVerificationToken.deleteByUserId", undefined),
-				),
+				deleteByUserId: vi.fn(track("emailVerificationToken.deleteByUserId")),
 			} as unknown as IEmailVerificationTokenRepository,
 			passwordResetToken: {
-				deleteByUserId: vi.fn(
-					track("passwordResetToken.deleteByUserId", undefined),
-				),
+				deleteByUserId: vi.fn(track("passwordResetToken.deleteByUserId")),
 			} as unknown as IPasswordResetTokenRepository,
 			erasures: {
 				record: vi.fn(track("erasures.record", undefined)),
@@ -349,7 +343,7 @@ describe("DeleteUserUseCase", () => {
 			const original = community[name].bind(community) as (
 				...a: unknown[]
 			) => unknown;
-			(community as unknown as Record<string, unknown>)[name] = async (
+			(community as unknown as Record<string, unknown>)[name] = (
 				...a: unknown[]
 			) => {
 				order.push(`community.${name}`);
@@ -416,20 +410,20 @@ describe("DeleteUserUseCase", () => {
 		fakeUser({ _id: "u3", email: "carol@example.com", username: "carol" });
 
 	it("allows a moderator to delete any user", async () => {
-		const h = makeHarness([
+		const harness = makeHarness([
 			alice(),
 			fakeUser({ _id: "m1", email: "mod@example.com" }),
 		]);
 
-		const result = await h.useCase.execute(
+		const result = await harness.useCase.execute(
 			"mod@example.com",
 			"alice@example.com",
 			true,
 		);
 
 		expect(result).toEqual({ userId: "u1" });
-		expect(h.user.deleteById).toHaveBeenCalledWith("u1");
-		expect(h.users.has("u1")).toBe(false);
+		expect(harness.user.deleteById).toHaveBeenCalledWith("u1");
+		expect(harness.users.has("u1")).toBe(false);
 	});
 
 	it("allows a regular user to delete only themselves", async () => {
@@ -501,25 +495,31 @@ describe("DeleteUserUseCase", () => {
 	});
 
 	it("also cleans the old slug of a rename that never finished", async () => {
-		const h = makeHarness([
+		const harness = makeHarness([
 			fakeUser({ username: "alice-2", renameFrom: "alice" }),
 		]);
-		const r = h.repos;
+		const repos = harness.repos;
 
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
 		for (const slug of ["alice-2", "alice"]) {
-			expect(r.comment.anonymizeByUsername).toHaveBeenCalledWith(
+			expect(repos.comment.anonymizeByUsername).toHaveBeenCalledWith(
 				slug,
 				ANONYMIZED_USERNAME,
 			);
-			expect(r.discussion.anonymizeByUsername).toHaveBeenCalledWith(
+			expect(repos.discussion.anonymizeByUsername).toHaveBeenCalledWith(
 				slug,
 				ANONYMIZED_USERNAME,
 			);
-			expect(r.notification.deleteForUser).toHaveBeenCalledWith(slug);
-			expect(r.pushSubscription.deleteAllByUsername).toHaveBeenCalledWith(slug);
-			expect(r.readingReminder.deleteByUsername).toHaveBeenCalledWith(slug);
+			expect(repos.notification.deleteForUser).toHaveBeenCalledWith(slug);
+			expect(repos.pushSubscription.deleteAllByUsername).toHaveBeenCalledWith(
+				slug,
+			);
+			expect(repos.readingReminder.deleteByUsername).toHaveBeenCalledWith(slug);
 		}
 	});
 
@@ -570,16 +570,23 @@ describe("DeleteUserUseCase", () => {
 
 	it("a retried deletion records the tombstone again under the original requestedAt", async () => {
 		const requestedAt = new Date("2026-10-01T10:00:00Z");
-		const h = makeHarness([
+		const harness = makeHarness([
 			fakeUser({
 				deletion: { requestedAt, communityIds: [], discussionIds: [] },
 			}),
 		]);
 
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
-		expect(h.repos.erasures.record).toHaveBeenCalledWith("u1", requestedAt);
-		expect(h.users.has("u1")).toBe(false);
+		expect(harness.repos.erasures.record).toHaveBeenCalledWith(
+			"u1",
+			requestedAt,
+		);
+		expect(harness.users.has("u1")).toBe(false);
 	});
 
 	it("keeps the account (DeletionIncompleteError) when the tombstone can't be written, and a retry finishes", async () => {
@@ -783,11 +790,11 @@ describe("FinishPendingDeletionsUseCase", () => {
 			fakeUser({ _id: "u1", email: "a@example.com" }),
 			fakeUser({ _id: "u2", email: "b@example.com" }),
 		]);
-		const execute = vi.fn(async (_req: string, target: string) => {
-			if (target === "a@example.com")
-				throw new DeletionIncompleteError("u1", new Error("x"));
-			return { userId: "u2" };
-		});
+		const execute = vi.fn((_req: string, target: string) =>
+			target === "a@example.com"
+				? Promise.reject(new DeletionIncompleteError("u1", new Error("x")))
+				: Promise.resolve({ userId: "u2" }),
+		);
 
 		const result = await new FinishPendingDeletionsUseCase(
 			{ findPendingDeletions } as unknown as IUserRepository,
@@ -813,20 +820,22 @@ describe("FinishPendingDeletionsUseCase", () => {
 
 describe("FinishPendingRenamesUseCase", () => {
 	it("re-runs each pending rename towards the account's current slug", async () => {
-		const findPendingRenames = vi.fn(async () => [
-			fakeUser({
-				_id: "u1",
-				email: "a@example.com",
-				username: "ana-2",
-				renameFrom: "ana",
-			}),
-			fakeUser({
-				_id: "u2",
-				email: "b@example.com",
-				username: "bia-2",
-				renameFrom: "bia",
-			}),
-		]);
+		const findPendingRenames = vi.fn(() =>
+			Promise.resolve([
+				fakeUser({
+					_id: "u1",
+					email: "a@example.com",
+					username: "ana-2",
+					renameFrom: "ana",
+				}),
+				fakeUser({
+					_id: "u2",
+					email: "b@example.com",
+					username: "bia-2",
+					renameFrom: "bia",
+				}),
+			]),
+		);
 		const execute = vi.fn(async (email: string) => {
 			if (email === "b@example.com") throw new Error("Atlas timeout");
 			return fakeUser();
@@ -895,7 +904,7 @@ describe("UpdateUsernameUseCase", () => {
 	) {
 		const order: string[] = [];
 		const track =
-			<T>(name: string, value: T) =>
+			<T>(name: string, value?: T) =>
 			async () => {
 				order.push(name);
 				return value;
@@ -907,11 +916,11 @@ describe("UpdateUsernameUseCase", () => {
 			Promise.resolve(opts.takenSlug === slug),
 		);
 		const clearRenameFrom = vi.fn(track("clearRenameFrom", undefined));
-		const beginRename = vi.fn(async (_id: string, from: string, to: string) => {
+		const beginRename = vi.fn((_id: string, from: string, to: string) => {
 			order.push("beginRename");
-			return opts.conflict
-				? null
-				: fakeUser({ username: to, renameFrom: from });
+			return Promise.resolve(
+				opts.conflict ? null : fakeUser({ username: to, renameFrom: from }),
+			);
 		});
 		const disabledByRename = vi.fn(track("replaceDisabledBy", 0));
 		const userRepo = {
@@ -931,12 +940,8 @@ describe("UpdateUsernameUseCase", () => {
 		const notifPurge = vi.fn(track("notification.deleteForUser", 0));
 		const pushRename = vi.fn(track("pushSubscription.renameUsername", 1));
 		const pushPurge = vi.fn(track("pushSubscription.deleteAllByUsername", 0));
-		const reminderRename = vi.fn(
-			track("readingReminder.renameUsername", undefined),
-		);
-		const reminderPurge = vi.fn(
-			track("readingReminder.deleteByUsername", undefined),
-		);
+		const reminderRename = vi.fn(track("readingReminder.renameUsername"));
+		const reminderPurge = vi.fn(track("readingReminder.deleteByUsername"));
 
 		return {
 			useCase: new UpdateUsernameUseCase({
@@ -1038,33 +1043,48 @@ describe("UpdateUsernameUseCase", () => {
 	});
 
 	it("a retry with the same target finishes the pending cascade without purging the user's own rows", async () => {
-		const h = setup({
+		const harness = setup({
 			user: fakeUser({ username: "alice-2", renameFrom: "alice" }),
 		});
 
-		const result = await h.useCase.execute("alice@example.com", "alice-2");
+		const result = await harness.useCase.execute(
+			"alice@example.com",
+			"alice-2",
+		);
 
-		expect(h.beginRename).not.toHaveBeenCalled();
-		expect(h.commentRename).toHaveBeenCalledWith("alice", "alice-2");
-		expect(h.pushRename).toHaveBeenCalledWith("alice", "alice-2");
+		expect(harness.beginRename).not.toHaveBeenCalled();
+		expect(harness.commentRename).toHaveBeenCalledWith("alice", "alice-2");
+		expect(harness.pushRename).toHaveBeenCalledWith("alice", "alice-2");
 		// "alice-2" is the live slug here: purging it would drop the devices
 		// and reminder the first attempt already moved.
-		expect(h.pushPurge).not.toHaveBeenCalled();
-		expect(h.reminderPurge).not.toHaveBeenCalled();
-		expect(h.clearRenameFrom).toHaveBeenCalledWith("u1");
+		expect(harness.pushPurge).not.toHaveBeenCalled();
+		expect(harness.reminderPurge).not.toHaveBeenCalled();
+		expect(harness.clearRenameFrom).toHaveBeenCalledWith("u1");
 		expect(result.renameFrom).toBeUndefined();
 	});
 
 	it("a rename to a new target first finishes the pending one", async () => {
-		const h = setup({
+		const harness = setup({
 			user: fakeUser({ username: "alice-2", renameFrom: "alice" }),
 		});
 
-		await h.useCase.execute("alice@example.com", "alice-3");
+		await harness.useCase.execute("alice@example.com", "alice-3");
 
-		expect(h.commentRename).toHaveBeenNthCalledWith(1, "alice", "alice-2");
-		expect(h.beginRename).toHaveBeenCalledWith("u1", "alice-2", "alice-3");
-		expect(h.commentRename).toHaveBeenNthCalledWith(2, "alice-2", "alice-3");
+		expect(harness.commentRename).toHaveBeenNthCalledWith(
+			1,
+			"alice",
+			"alice-2",
+		);
+		expect(harness.beginRename).toHaveBeenCalledWith(
+			"u1",
+			"alice-2",
+			"alice-3",
+		);
+		expect(harness.commentRename).toHaveBeenNthCalledWith(
+			2,
+			"alice-2",
+			"alice-3",
+		);
 	});
 
 	it("fails without cascading when another rename changed the account first", async () => {
@@ -1078,7 +1098,7 @@ describe("UpdateUsernameUseCase", () => {
 	});
 
 	it("refuses an account that is being deleted", async () => {
-		const h = setup({
+		const harness = setup({
 			user: fakeUser({
 				deletion: {
 					requestedAt: new Date(),
@@ -1089,9 +1109,9 @@ describe("UpdateUsernameUseCase", () => {
 		});
 
 		await expect(
-			h.useCase.execute("alice@example.com", "alice-2"),
+			harness.useCase.execute("alice@example.com", "alice-2"),
 		).rejects.toThrow("User not found");
-		expect(h.beginRename).not.toHaveBeenCalled();
+		expect(harness.beginRename).not.toHaveBeenCalled();
 	});
 
 	it("rejects an invalid slug format", async () => {
