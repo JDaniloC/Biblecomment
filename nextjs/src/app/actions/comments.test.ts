@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COMMENT_TOO_LONG_MESSAGE } from "@/lib/comment-sources";
 
 const mocks = vi.hoisted(() => ({
+	revalidateTag: vi.fn(),
 	logError: vi.fn(),
 	evaluateBadges: vi.fn(),
 	create: vi.fn(),
@@ -16,7 +17,10 @@ const VERSE = {
 	reference: "Gn 1:1",
 };
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({
+	revalidatePath: vi.fn(),
+	revalidateTag: mocks.revalidateTag,
+}));
 vi.mock("@/lib/auth", () => ({
 	auth: vi.fn().mockResolvedValue({ user: { id: "u1", username: "alice" } }),
 }));
@@ -83,6 +87,18 @@ describe("comment actions and the length limit", () => {
 		expect(mocks.logError).not.toHaveBeenCalled();
 		expect(mocks.create).not.toHaveBeenCalled();
 		expect(mocks.update).not.toHaveBeenCalled();
+	});
+});
+
+describe("the citations of other verses", () => {
+	it.each([
+		["create", () => createCommentAction("gn/1/1", { text: "Veja Gn 1:2." })],
+		["update", () => updateCommentAction("c1", { text: "Veja Gn 1:3." })],
+	])("are looked up again after %s", async (_label, act) => {
+		mocks.update.mockResolvedValue({ _id: "c1" });
+
+		expect(await act()).toMatchObject({ ok: true });
+		expect(mocks.revalidateTag).toHaveBeenCalledWith("citations");
 	});
 });
 

@@ -2,14 +2,12 @@
 import { Fragment, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import {
-	findBibleReferences,
-	referenceContext,
 	referenceHref,
 	referenceLabel,
 	type BibleReference,
 } from "@/lib/bible-references";
+import { commentReferences } from "@/lib/citations";
 import {
-	findSourceMarkers,
 	layoutSources,
 	type SourceCitation,
 	type SourceNode,
@@ -26,7 +24,7 @@ interface CommentTextProps {
 	onReference?: (reference: BibleReference) => boolean;
 }
 
-const MARK = "bg-brand-soft text-inherit rounded px-0.5";
+export const MARK = "bg-brand-soft text-inherit rounded px-0.5";
 
 // Sources. Inside a clamped preview everything is flattened to inline: older
 // WebKit clamps each block on its own and paints lines over each other. Every
@@ -71,33 +69,6 @@ const bookIcon = (className: string) => (
 	</svg>
 );
 
-/**
- * The comment's references. Inside a source only those that name their book
- * count: "cap. 3" there is a chapter of the cited work. So each source is read
- * on its own, without the comment's passage or the books named around it.
- */
-function commentReferences(
-	text: string,
-	bookReference: string,
-): BibleReference[] {
-	const references = findBibleReferences(text, referenceContext(bookReference));
-	const markers = findSourceMarkers(text);
-	if (markers.length === 0) return references;
-
-	const inSource = (r: BibleReference) =>
-		markers.some((m) => r.start >= m.start && r.end <= m.end);
-	const named = markers.flatMap(({ start, end }) =>
-		findBibleReferences(text.slice(start, end), null).map((r) => ({
-			...r,
-			start: r.start + start,
-			end: r.end + start,
-		})),
-	);
-	return [...references.filter((r) => !inSource(r)), ...named].sort(
-		(a, b) => a.start - b.start,
-	);
-}
-
 function excerptRange(
 	length: number,
 	{ start, end }: { start?: number; end?: number } = {},
@@ -112,7 +83,7 @@ function excerptRange(
 }
 
 // A modified click asks for a new tab or window: leave it to the browser.
-const isPlainClick = (event: MouseEvent) =>
+export const isPlainClick = (event: MouseEvent) =>
 	event.button === 0 &&
 	!event.metaKey &&
 	!event.ctrlKey &&
