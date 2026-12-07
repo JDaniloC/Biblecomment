@@ -13,6 +13,7 @@ import { ExitConfirmation } from "./_components/ExitConfirmation";
 import { MobileOnboardingTour } from "./_components/MobileOnboardingTour";
 import { LandingTutorial } from "./_components/LandingTutorial";
 import { CommentText } from "@/components/CommentText";
+import { TermsNotice } from "@/components/TermsNotice";
 import type { Book } from "@/domain/entities/Book";
 import type { Verse } from "@/domain/entities/Verse";
 import type { Comment } from "@/domain/entities/Comment";
@@ -138,6 +139,7 @@ export default async function RootPage() {
 			<MobileOnboardingTour />
 			<LandingTutorial />
 			<HomeHeader user={sessionUser} />
+			<TermsNotice />
 
 			{!isLoggedIn && (
 				<div className="bg-amber-50 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-900/40">

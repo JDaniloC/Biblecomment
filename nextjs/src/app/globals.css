@@ -523,6 +523,13 @@ body:has([aria-modal="true"]) .bc-offline-banner {
 	z-index: 40;
 }
 
+/* Notice of a change to the terms: gone before first paint once closed or
+   expired (lib/terms sets the attribute), and never next to a tour. */
+html[data-terms-notice="closed"] .bc-terms-notice,
+body.driver-active .bc-terms-notice {
+	display: none;
+}
+
 /* When the comments sidebar is open on desktop, offset the help FAB
    so it stays comfortably visible without overlapping the sidebar content. */
 @media (min-width: 768px) {

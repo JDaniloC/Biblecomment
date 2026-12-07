@@ -11,6 +11,7 @@ import { InstallBanner } from "@/components/InstallBanner";
 import { StructuredData } from "@/components/StructuredData";
 import { READING_INIT_SCRIPT } from "@/lib/reading-settings";
 import { SITE_DESCRIPTION } from "@/lib/site-copy";
+import { TERMS_NOTICE_PRE_PAINT } from "@/lib/terms";
 
 // Inter: app default sans (was inlined in 50+ places as a fontFamily
 // string). Loaded once here and applied via the body className so
@@ -124,6 +125,11 @@ export default function RootLayout({
 				<script
 					// skipcq: JS-0440 - constant script, no user input
 					dangerouslySetInnerHTML={{ __html: READING_INIT_SCRIPT }}
+				/>
+				{/* Also before first paint: a closed or expired terms notice. */}
+				<script
+					// skipcq: JS-0440 - constant built from our own constants, no user input
+					dangerouslySetInnerHTML={{ __html: TERMS_NOTICE_PRE_PAINT }}
 				/>
 				<StructuredData />
 				<a
