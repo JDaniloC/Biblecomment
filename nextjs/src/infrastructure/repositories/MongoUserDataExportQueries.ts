@@ -51,6 +51,7 @@ const NOTIFICATION_FIELDS = {
 } as const;
 
 export class MongoUserDataExportQueries implements IUserDataExportQueries {
+	// skipcq: JS-0105 - required by IUserDataExportQueries
 	async discussionsByUsernames(usernames: string[]): Promise<Discussion[]> {
 		if (usernames.length === 0) return [];
 		await connectToDatabase();
@@ -82,6 +83,7 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 		);
 	}
 
+	// skipcq: JS-0105 - required by IUserDataExportQueries
 	async notificationsByRecipients(
 		recipients: string[],
 	): Promise<Notification[]> {
@@ -107,6 +109,7 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 		}));
 	}
 
+	// skipcq: JS-0105 - required by IUserDataExportQueries
 	async commentLikesByUser(userId: string): Promise<UserCommentAction[]> {
 		await connectToDatabase();
 		const docs = await CommentLikeModel.find(
@@ -121,6 +124,7 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 		}));
 	}
 
+	// skipcq: JS-0105 - required by IUserDataExportQueries
 	async commentReportsByUser(userId: string): Promise<UserCommentAction[]> {
 		await connectToDatabase();
 		const docs = await CommentReportModel.find(
@@ -135,6 +139,7 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 		}));
 	}
 
+	// skipcq: JS-0105 - required by IUserDataExportQueries
 	async discussionLikesByUser(userId: string): Promise<DiscussionLikeRow[]> {
 		await connectToDatabase();
 		const docs = await DiscussionLikeModel.find(
@@ -164,6 +169,7 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 		return new Map(docs.map((d) => [String(d.commentId), d.text]));
 	}
 
+	// skipcq: JS-0105 - required by IUserDataExportQueries
 	async followsForUser(userId: string): Promise<Follow[]> {
 		await connectToDatabase();
 		const docs = await FollowModel.find(

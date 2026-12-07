@@ -33,7 +33,7 @@ import type { ReadingReminderPreference } from "@/domain/entities/ReadingReminde
 import type { UserChapterRead } from "@/domain/entities/UserChapterRead";
 
 const NOW = new Date("2026-10-16T12:00:00Z");
-const d = (iso: string) => new Date(iso);
+const date = (iso: string) => new Date(iso);
 
 function alice(overrides: Partial<User> = {}): User {
 	return {
@@ -48,11 +48,11 @@ function alice(overrides: Partial<User> = {}): User {
 		moderator: false,
 		tutorialsCompleted: ["chapter-v1"],
 		badges: ["first-comment"],
-		emailVerifiedAt: d("2026-01-02T10:00:00Z"),
+		emailVerifiedAt: date("2026-01-02T10:00:00Z"),
 		pendingEmail: "alice.new@example.com",
 		sessionVersion: 3,
-		createdAt: d("2026-01-01T09:00:00Z"),
-		updatedAt: d("2026-09-01T09:00:00Z"),
+		createdAt: date("2026-01-01T09:00:00Z"),
+		updatedAt: date("2026-09-01T09:00:00Z"),
 		...overrides,
 	};
 }
@@ -80,8 +80,8 @@ function comment(overrides: Partial<Comment> = {}): Comment {
 		bookReference: "gn 1:1",
 		text: "Comentário da Alice",
 		tags: ["devocional"],
-		createdAt: d("2026-05-01T00:00:00Z"),
-		updatedAt: d("2026-05-01T00:00:00Z"),
+		createdAt: date("2026-05-01T00:00:00Z"),
+		updatedAt: date("2026-05-01T00:00:00Z"),
 		...overrides,
 	};
 }
@@ -99,8 +99,8 @@ function discussion(overrides: Partial<Discussion> = {}): Discussion {
 		question: "O que vocês acham?",
 		answersCount: 1,
 		likeCount: 2,
-		createdAt: d("2026-05-02T00:00:00Z"),
-		updatedAt: d("2026-05-02T00:00:00Z"),
+		createdAt: date("2026-05-02T00:00:00Z"),
+		updatedAt: date("2026-05-02T00:00:00Z"),
 		...overrides,
 	};
 }
@@ -112,8 +112,8 @@ function answer(overrides: Partial<DiscussionAnswer> = {}): DiscussionAnswer {
 		userId: "u1",
 		username: "alice",
 		text: "Minha resposta",
-		createdAt: d("2026-05-03T00:00:00Z"),
-		updatedAt: d("2026-05-03T00:00:00Z"),
+		createdAt: date("2026-05-03T00:00:00Z"),
+		updatedAt: date("2026-05-03T00:00:00Z"),
 		...overrides,
 	};
 }
@@ -129,7 +129,7 @@ function notification(overrides: Partial<Notification> = {}): Notification {
 		message: "@bob respondeu",
 		url: "/discussions/d1",
 		read: false,
-		createdAt: d("2026-05-04T00:00:00Z"),
+		createdAt: date("2026-05-04T00:00:00Z"),
 		...overrides,
 	};
 }
@@ -144,7 +144,7 @@ function push(
 		p256dh: "P256-SECRET",
 		auth: "AUTH-SECRET",
 		userAgent: "Mozilla/5.0 (Android)",
-		createdAt: d("2026-06-01T00:00:00Z"),
+		createdAt: date("2026-06-01T00:00:00Z"),
 		...overrides,
 	};
 }
@@ -158,9 +158,9 @@ function reminder(
 		enabled: true,
 		hourLocal: 7.5,
 		tz: "America/Sao_Paulo",
-		lastSentAt: d("2026-10-15T10:30:00Z"),
-		createdAt: d("2026-06-01T00:00:00Z"),
-		updatedAt: d("2026-06-02T00:00:00Z"),
+		lastSentAt: date("2026-10-15T10:30:00Z"),
+		createdAt: date("2026-06-01T00:00:00Z"),
+		updatedAt: date("2026-06-02T00:00:00Z"),
 		...overrides,
 	};
 }
@@ -203,24 +203,28 @@ function makeHarness(seed: Seed = {}) {
 		findById: vi.fn((id: string) =>
 			Promise.resolve(users.find((u) => u._id === id) ?? null),
 		),
-		findManyByIds: vi.fn(async (ids: string[]) => users.filter(hasId(ids))),
-		findAll: vi.fn(async () => users),
+		findManyByIds: vi.fn((ids: string[]) =>
+			Promise.resolve(users.filter(hasId(ids))),
+		),
+		findAll: vi.fn(() => Promise.resolve(users)),
 	};
 	const commentRepo = {
 		findByUsername: vi.fn((s: string) =>
 			Promise.resolve(comments.filter((c) => c.username === s)),
 		),
-		findManyByIds: vi.fn(async (ids: string[]) => comments.filter(hasId(ids))),
+		findManyByIds: vi.fn((ids: string[]) =>
+			Promise.resolve(comments.filter(hasId(ids))),
+		),
 	};
 	const discussionRepo = {
 		findManyByIds: vi.fn((ids: string[]) =>
 			Promise.resolve(discussions.filter(hasId(ids))),
 		),
-		findAll: vi.fn(async () => discussions),
+		findAll: vi.fn(() => Promise.resolve(discussions)),
 	};
 	const discussionAnswer = {
-		findByUser: vi.fn(async (id: string) =>
-			(seed.answers ?? []).filter((a) => a.userId === id),
+		findByUser: vi.fn((id: string) =>
+			Promise.resolve((seed.answers ?? []).filter((a) => a.userId === id)),
 		),
 	};
 	const pushSubscription = {
@@ -229,20 +233,24 @@ function makeHarness(seed: Seed = {}) {
 		),
 	};
 	const readingReminder = {
-		findByUsername: vi.fn(
-			async (s: string) => reminders.find((p) => p.username === s) ?? null,
+		findByUsername: vi.fn((s: string) =>
+			Promise.resolve(reminders.find((p) => p.username === s) ?? null),
 		),
 	};
 	const queries = {
-		discussionsByUsernames: vi.fn(async (names: string[]) =>
-			discussions.filter((x) => names.includes(x.username)),
+		discussionsByUsernames: vi.fn((names: string[]) =>
+			Promise.resolve(discussions.filter((x) => names.includes(x.username))),
 		),
-		notificationsByRecipients: vi.fn(async (names: string[]) =>
-			notifications.filter((n) => names.includes(n.recipient)),
+		notificationsByRecipients: vi.fn((names: string[]) =>
+			Promise.resolve(notifications.filter((n) => names.includes(n.recipient))),
 		),
-		commentLikesByUser: vi.fn(async () => seed.commentLikes ?? []),
-		commentReportsByUser: vi.fn(async () => seed.commentReports ?? []),
-		discussionLikesByUser: vi.fn(async () => seed.discussionLikes ?? []),
+		commentLikesByUser: vi.fn(() => Promise.resolve(seed.commentLikes ?? [])),
+		commentReportsByUser: vi.fn(() =>
+			Promise.resolve(seed.commentReports ?? []),
+		),
+		discussionLikesByUser: vi.fn(() =>
+			Promise.resolve(seed.discussionLikes ?? []),
+		),
 		followsForUser: vi.fn((id: string) =>
 			Promise.resolve(
 				(seed.follows ?? []).filter(
@@ -268,12 +276,14 @@ function makeHarness(seed: Seed = {}) {
 		communityMembership,
 		communityFollow,
 		chapterRead: {
-			findAllForUser: vi.fn(async (id: string) =>
-				(seed.chaptersRead ?? []).filter((c) => c.userId === id),
+			findAllForUser: vi.fn((id: string) =>
+				Promise.resolve(
+					(seed.chaptersRead ?? []).filter((c) => c.userId === id),
+				),
 			),
 		} as unknown as IUserChapterReadRepository,
 		readingSession: {
-			findDays: vi.fn(async () => seed.activeDays ?? []),
+			findDays: vi.fn(() => Promise.resolve(seed.activeDays ?? [])),
 		} as unknown as IReadingSessionRepository,
 		readingReminder:
 			readingReminder as unknown as IReadingReminderPreferenceRepository,
@@ -299,11 +309,11 @@ function makeHarness(seed: Seed = {}) {
 /** Every object key anywhere in the value. */
 function allKeys(value: unknown, out = new Set<string>()): Set<string> {
 	if (Array.isArray(value)) {
-		for (const v of value) allKeys(v, out);
+		for (const item of value) allKeys(item, out);
 	} else if (value && typeof value === "object") {
-		for (const [k, v] of Object.entries(value)) {
-			out.add(k);
-			allKeys(v, out);
+		for (const [key, child] of Object.entries(value)) {
+			out.add(key);
+			allKeys(child, out);
 		}
 	}
 	return out;
@@ -331,14 +341,14 @@ describe("ExportUserDataUseCase", () => {
 			[],
 			[
 				alice({
-					disabledAt: d("2026-09-01T00:00:00Z"),
+					disabledAt: date("2026-09-01T00:00:00Z"),
 					disabledBy: "mod-jane",
 				}),
 			],
 			[
 				alice({
 					deletion: {
-						requestedAt: d("2026-10-01T00:00:00Z"),
+						requestedAt: date("2026-10-01T00:00:00Z"),
 						communityIds: [],
 						discussionIds: [],
 					},
@@ -346,18 +356,18 @@ describe("ExportUserDataUseCase", () => {
 			],
 		];
 		for (const users of cases) {
-			const h = makeHarness({ users });
-			expect(await h.useCase.execute("u1")).toBeNull();
-			expect(h.comment.findByUsername).not.toHaveBeenCalled();
-			expect(h.queries.discussionsByUsernames).not.toHaveBeenCalled();
+			const harness = makeHarness({ users });
+			expect(await harness.useCase.execute("u1")).toBeNull();
+			expect(harness.comment.findByUsername).not.toHaveBeenCalled();
+			expect(harness.queries.discussionsByUsernames).not.toHaveBeenCalled();
 		}
 	});
 
 	it("exports a whitelisted profile with ISO dates, the version and the injected clock", async () => {
 		// A stale disabledBy (left after re-enabling) must not leak either.
-		const h = makeHarness({ users: [alice({ disabledBy: "mod-jane" })] });
+		const harness = makeHarness({ users: [alice({ disabledBy: "mod-jane" })] });
 
-		const dump = await h.useCase.execute("u1");
+		const dump = await harness.useCase.execute("u1");
 
 		expect(dump?.exportVersion).toBe(USER_DATA_EXPORT_VERSION);
 		expect(dump?.exportVersion).toBe(2);
@@ -442,27 +452,27 @@ describe("ExportUserDataUseCase", () => {
 	});
 
 	it("falls back to the old slug's reminder while the rename hasn't moved it", async () => {
-		const h = makeHarness({
+		const harness = makeHarness({
 			users: [alice({ username: "alice-2", renameFrom: "alice" })],
 			reminders: [reminder({ hourLocal: 6 })],
 		});
 
-		const dump = await h.useCase.execute("u1");
+		const dump = await harness.useCase.execute("u1");
 
 		expect(dump?.reading.reminder?.hourLocal).toBe(6);
 	});
 
 	it("includes hidden comments without moderator identities, keeping the importable fields", async () => {
-		const h = makeHarness({
+		const harness = makeHarness({
 			comments: [
 				comment({
 					_id: "c-hidden",
-					hiddenAt: d("2026-07-01T00:00:00Z"),
+					hiddenAt: date("2026-07-01T00:00:00Z"),
 					hiddenBy: "mod-jane",
 					hiddenReason: "moderator",
 					verified: true,
 					verifiedBy: "mod-jane",
-					verifiedAt: d("2026-06-30T00:00:00Z"),
+					verifiedAt: date("2026-06-30T00:00:00Z"),
 					authorEmailVerified: true,
 					likeCount: 4,
 					communitySlug: "reformados",
@@ -472,12 +482,12 @@ describe("ExportUserDataUseCase", () => {
 					_id: "c-legacy",
 					tags: undefined as unknown as string[],
 					onTitle: undefined as unknown as boolean,
-					createdAt: d("2020-01-01T00:00:00Z"),
+					createdAt: date("2020-01-01T00:00:00Z"),
 				}),
 			],
 		});
 
-		const dump = await h.useCase.execute("u1");
+		const dump = await harness.useCase.execute("u1");
 
 		expect(dump?.comments[0]).toEqual({
 			_id: "c-hidden",
@@ -512,7 +522,7 @@ describe("ExportUserDataUseCase", () => {
 		const harness = makeHarness({
 			comments: [
 				comment({ _id: "c-edited", text: "Texto novo" }),
-				comment({ _id: "c-plain", createdAt: d("2020-01-01T00:00:00Z") }),
+				comment({ _id: "c-plain", createdAt: date("2020-01-01T00:00:00Z") }),
 			],
 			verifiedTexts: { "c-edited": "Texto verificado" },
 		});
@@ -530,19 +540,21 @@ describe("ExportUserDataUseCase", () => {
 	});
 
 	it("reads owned discussions through the export port, never by scanning every discussion or user", async () => {
-		const h = makeHarness({
+		const harness = makeHarness({
 			discussions: [
-				discussion({ _id: "d-old", createdAt: d("2026-01-01T00:00:00Z") }),
+				discussion({ _id: "d-old", createdAt: date("2026-01-01T00:00:00Z") }),
 				discussion({ _id: "d-new", quoteStart: 0, quoteEnd: 10 }),
 				discussion({ _id: "d-bob", username: "bob" }),
 			],
 		});
 
-		const dump = await h.useCase.execute("u1");
+		const dump = await harness.useCase.execute("u1");
 
-		expect(h.queries.discussionsByUsernames).toHaveBeenCalledWith(["alice"]);
-		expect(h.discussion.findAll).not.toHaveBeenCalled();
-		expect(h.user.findAll).not.toHaveBeenCalled();
+		expect(harness.queries.discussionsByUsernames).toHaveBeenCalledWith([
+			"alice",
+		]);
+		expect(harness.discussion.findAll).not.toHaveBeenCalled();
+		expect(harness.user.findAll).not.toHaveBeenCalled();
 		expect(dump?.ownedDiscussions.map((x) => x._id)).toEqual([
 			"d-new",
 			"d-old",
@@ -569,12 +581,12 @@ describe("ExportUserDataUseCase", () => {
 				answer({
 					_id: "a2",
 					discussionId: "d1",
-					createdAt: d("2026-05-05T00:00:00Z"),
+					createdAt: date("2026-05-05T00:00:00Z"),
 				}),
 				answer({
 					_id: "a3",
 					discussionId: "d-gone",
-					createdAt: d("2026-04-01T00:00:00Z"),
+					createdAt: date("2026-04-01T00:00:00Z"),
 				}),
 			],
 		});
@@ -614,19 +626,19 @@ describe("ExportUserDataUseCase", () => {
 			],
 			discussions: [discussion({ _id: "d1", username: "bob" })],
 			commentLikes: [
-				{ commentId: "c-bob", createdAt: d("2026-08-01T00:00:00Z") },
-				{ commentId: "c-gone", createdAt: d("2026-08-02T00:00:00Z") },
+				{ commentId: "c-bob", createdAt: date("2026-08-01T00:00:00Z") },
+				{ commentId: "c-gone", createdAt: date("2026-08-02T00:00:00Z") },
 			],
 			discussionLikes: [
 				{
 					targetType: "discussion",
 					targetId: "d1",
-					createdAt: d("2026-08-03T00:00:00Z"),
+					createdAt: date("2026-08-03T00:00:00Z"),
 				},
 				{
 					targetType: "answer",
 					targetId: "a-bob",
-					createdAt: d("2026-08-04T00:00:00Z"),
+					createdAt: date("2026-08-04T00:00:00Z"),
 				},
 			],
 		});
@@ -666,7 +678,7 @@ describe("ExportUserDataUseCase", () => {
 				comment({ _id: "c-bob", username: "bob", bookReference: "jo 3:16" }),
 			],
 			commentReports: [
-				{ commentId: "c-bob", createdAt: d("2026-08-05T00:00:00Z") },
+				{ commentId: "c-bob", createdAt: date("2026-08-05T00:00:00Z") },
 			],
 		});
 
@@ -682,34 +694,34 @@ describe("ExportUserDataUseCase", () => {
 	});
 
 	it("joins created communities, memberships and follows to slug and name; an orphan keeps only its id", async () => {
-		const h = makeHarness();
-		const own = await h.community.create({
+		const harness = makeHarness();
+		const own = await harness.community.create({
 			slug: "da-alice",
 			name: "Da Alice",
 			description: "Minha comunidade",
 			createdBy: "u1",
 		});
-		const other = await h.community.create({
+		const other = await harness.community.create({
 			slug: "reformados",
 			name: "Reformados",
 			description: "",
 			createdBy: "u2",
 		});
-		h.communityMembership._rows.set(`u1::${own._id}`, {
+		harness.communityMembership._rows.set(`u1::${own._id}`, {
 			status: "approved",
 			role: "moderator",
 		});
-		h.communityMembership._rows.set(`u1::${other._id}`, {
+		harness.communityMembership._rows.set(`u1::${other._id}`, {
 			status: "pending",
 			role: "member",
 		});
-		h.communityMembership._rows.set("u1::c-gone", {
+		harness.communityMembership._rows.set("u1::c-gone", {
 			status: "approved",
 			role: "member",
 		});
-		await h.communityFollow.follow("u1", other._id!);
+		await harness.communityFollow.follow("u1", other._id ?? "");
 
-		const dump = await h.useCase.execute("u1");
+		const dump = await harness.useCase.execute("u1");
 
 		expect(dump?.communities.created).toEqual([
 			{
@@ -767,7 +779,7 @@ describe("ExportUserDataUseCase", () => {
 				otherUser("u3", "carol"),
 				otherUser("u4", "dan", {
 					deletion: {
-						requestedAt: d("2026-10-01T00:00:00Z"),
+						requestedAt: date("2026-10-01T00:00:00Z"),
 						communityIds: [],
 						discussionIds: [],
 					},
@@ -777,27 +789,27 @@ describe("ExportUserDataUseCase", () => {
 				{
 					followerId: "u1",
 					followingId: "u2",
-					createdAt: d("2026-03-01T00:00:00Z"),
+					createdAt: date("2026-03-01T00:00:00Z"),
 				},
 				{
 					followerId: "u1",
 					followingId: "u-gone",
-					createdAt: d("2026-03-02T00:00:00Z"),
+					createdAt: date("2026-03-02T00:00:00Z"),
 				},
 				{
 					followerId: "u1",
 					followingId: "u4",
-					createdAt: d("2026-03-03T00:00:00Z"),
+					createdAt: date("2026-03-03T00:00:00Z"),
 				},
 				{
 					followerId: "u2",
 					followingId: "u1",
-					createdAt: d("2026-03-04T00:00:00Z"),
+					createdAt: date("2026-03-04T00:00:00Z"),
 				},
 				{
 					followerId: "u3",
 					followingId: "u1",
-					createdAt: d("2026-03-05T00:00:00Z"),
+					createdAt: date("2026-03-05T00:00:00Z"),
 				},
 			],
 		});
@@ -838,19 +850,19 @@ describe("ExportUserDataUseCase", () => {
 					userId: "u1",
 					abbrev: "gn",
 					chapter: 2,
-					readAt: d("2026-02-02T00:00:00Z"),
+					readAt: date("2026-02-02T00:00:00Z"),
 				},
 				{
 					userId: "u1",
 					abbrev: "gn",
 					chapter: 1,
-					readAt: d("2026-02-01T00:00:00Z"),
+					readAt: date("2026-02-01T00:00:00Z"),
 				},
 				{
 					userId: "u1",
 					abbrev: "ex",
 					chapter: 1,
-					readAt: d("2026-02-02T00:00:00Z"),
+					readAt: date("2026-02-02T00:00:00Z"),
 				},
 			],
 			activeDays: ["2026-02-03", "2026-02-01", "2026-02-02", "2026-02-01"],
@@ -880,19 +892,19 @@ describe("ExportUserDataUseCase", () => {
 	});
 
 	it("reduces push subscriptions to the service origin, the user agent and the date", async () => {
-		const h = makeHarness({
+		const harness = makeHarness({
 			pushSubscriptions: [
 				push(),
 				push({
 					_id: "p2",
 					endpoint: "not a url",
 					userAgent: undefined,
-					createdAt: d("2026-05-01T00:00:00Z"),
+					createdAt: date("2026-05-01T00:00:00Z"),
 				}),
 			],
 		});
 
-		const dump = await h.useCase.execute("u1");
+		const dump = await harness.useCase.execute("u1");
 
 		expect(dump?.pushSubscriptions).toEqual([
 			{
@@ -958,9 +970,9 @@ describe("ExportUserDataUseCase", () => {
 	});
 
 	it("lists what is deliberately left out, including the password and the tokens", async () => {
-		const h = makeHarness();
+		const harness = makeHarness();
 
-		const dump = await h.useCase.execute("u1");
+		const dump = await harness.useCase.execute("u1");
 
 		expect(dump?.notIncluded.length).toBeGreaterThan(0);
 		const data =
@@ -968,16 +980,16 @@ describe("ExportUserDataUseCase", () => {
 		expect(data).toMatch(/senha/i);
 		expect(data).toMatch(/tokens/i);
 		expect(data).toMatch(/navegador/i);
-		for (const e of dump?.notIncluded ?? []) {
-			expect(e.data.length).toBeGreaterThan(0);
-			expect(e.reason.length).toBeGreaterThan(0);
+		for (const entry of dump?.notIncluded ?? []) {
+			expect(entry.data.length).toBeGreaterThan(0);
+			expect(entry.reason.length).toBeGreaterThan(0);
 		}
 	});
 
 	it("doesn't list server-side data as browser-only: completed tutorials are in the file", async () => {
-		const h = makeHarness();
+		const harness = makeHarness();
 
-		const dump = await h.useCase.execute("u1");
+		const dump = await harness.useCase.execute("u1");
 
 		const browserOnly = dump?.notIncluded.find(
 			(e) => e.data === "Dados guardados só no navegador",
