@@ -8,6 +8,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { PageTutorial } from "@/components/Tutorial/PageTutorial";
 import { SEARCH_TUTORIAL, SEARCH_TUTORIAL_NAME } from "@/lib/tutorial-config";
 import { Button } from "@/components/Button";
+import { CloseIcon } from "@/components/CloseIcon";
 
 interface SessionUser {
 	name: string;
@@ -41,7 +42,8 @@ interface UnifiedResponse {
 }
 
 type ResultRow =
-	{ kind: "verse"; data: VerseHit } | { kind: "comment"; data: CommentHit };
+	| { kind: "verse"; data: VerseHit }
+	| { kind: "comment"; data: CommentHit };
 
 export default function SearchClient({ user }: { user: SessionUser }) {
 	const router = useRouter();
@@ -66,10 +68,9 @@ export default function SearchClient({ user }: { user: SessionUser }) {
 				);
 				const merged: ResultRow[] = [
 					...data.verses.map((v): ResultRow => ({ kind: "verse", data: v })),
-					...data.comments.map((c): ResultRow => ({
-						kind: "comment",
-						data: c,
-					})),
+					...data.comments.map(
+						(c): ResultRow => ({ kind: "comment", data: c }),
+					),
 				];
 				setResults(merged);
 			} catch {
@@ -158,13 +159,7 @@ export default function SearchClient({ user }: { user: SessionUser }) {
 							variant="muted"
 							className="absolute right-3 top-1/2 -translate-y-1/2"
 						>
-							<Image
-								src="/assets/x.svg"
-								alt=""
-								aria-hidden="true"
-								width={16}
-								height={16}
-							/>
+							<CloseIcon size={16} />
 						</Button>
 					)}
 				</div>

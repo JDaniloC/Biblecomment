@@ -4,8 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { isPlainClick, MARK } from "@/components/CommentText";
 import { referenceHref, referenceLabel } from "@/lib/bible-references";
+import { getTagMetaOrNeutral } from "@/lib/tag-meta";
 import type { VerseCitation } from "@/lib/citations";
 import { commentsService } from "@/services/comments";
+
+// A citation has no category of its own: it takes the neutral comment's colour.
+const CARD_BORDER = getTagMetaOrNeutral([]).border;
 
 interface ListProps {
 	citations: VerseCitation[];
@@ -45,7 +49,9 @@ export function CitationList({ citations, className, onOpen }: ListProps) {
 					<li
 						key={citation.commentId}
 						data-testid="citation"
-						className="rounded-lg border border-slate-200 dark:border-slate-700 px-[18px] py-3"
+						// The comment card's look: `bc-card` follows a coloured page.
+						className="bc-card bg-white dark:bg-slate-900 border border-l-4 border-solid rounded-r-lg shadow-[0px_1px_4px_0px_rgba(0,0,0,0.06)] px-[18px] py-3"
+						style={{ borderColor: CARD_BORDER }}
 					>
 						<div className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
 							<Link

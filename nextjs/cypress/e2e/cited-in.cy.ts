@@ -102,6 +102,25 @@ describe("Comments that cite a verse", () => {
 		seedComment("bob", 3, 1, TOO_LONG_A_RANGE, { day: 1 });
 	});
 
+	it("draws each one as a card, like the comments, on a coloured page too", () => {
+		cy.visit("/verses/gn/1", {
+			onBeforeLoad(win) {
+				win.localStorage.setItem("tutorialsCompleted", TOURS);
+				win.localStorage.setItem("bc:reading", '{"paper":"sepia"}');
+			},
+		});
+		openVerse(2);
+		openSection();
+
+		cy.get(ITEM)
+			.first()
+			.should("have.css", "background-color", "rgb(248, 238, 217)")
+			.and("have.css", "border-top-color", "rgb(100, 116, 139)")
+			.and("have.css", "border-left-width", "4px")
+			.and("have.css", "box-shadow")
+			.and("not.eq", "none");
+	});
+
 	it("lists them under the verse's own comments, closed until asked", () => {
 		visit("/verses/gn/1");
 		openVerse(2);

@@ -487,22 +487,26 @@ describe("Reading settings", () => {
 				const dialog = slider.closest(DIALOG) as Element;
 				const before = [edges(dialog), edges(slider)];
 				const track = slider.getBoundingClientRect();
-				const y = track.top + track.height / 2;
+				const middle = track.top + track.height / 2;
 				const unmoved = () =>
 					expect([edges(dialog), edges(slider)]).to.deep.equal(before);
 
 				// Press near the left end, drag to the right end and back.
-				cy.then(() => mouse("mousePressed", track.left + 2, y));
+				cy.then(() => mouse("mousePressed", track.left + 2, middle));
 				expectZoom("0.85");
 				cy.then(unmoved);
-				cy.then(() => mouse("mouseMoved", track.right - 2, y));
+				cy.then(() => mouse("mouseMoved", track.right - 2, middle));
 				expectZoom("1.4");
 				cy.get(`${DIALOG} output`).should("have.text", "140%");
 				cy.then(unmoved);
-				cy.then(() => mouse("mouseMoved", track.left + track.width / 2, y));
+				cy.then(() =>
+					mouse("mouseMoved", track.left + track.width / 2, middle),
+				);
 				expectZoom("1.1");
 				cy.then(unmoved);
-				cy.then(() => mouse("mouseReleased", track.left + track.width / 2, y));
+				cy.then(() =>
+					mouse("mouseReleased", track.left + track.width / 2, middle),
+				);
 				stored("bc-text-scale").should("eq", "1.1");
 			});
 		});
@@ -833,9 +837,9 @@ describe("Reading settings", () => {
 		openSettings();
 		cy.get(SLIDER).then(($slider) => {
 			const track = $slider[0].getBoundingClientRect();
-			const y = track.top + track.height / 2;
+			const middle = track.top + track.height / 2;
 			// A finger drifts as it goes.
-			swipe([track.left + 2, y], [track.right - 2, y + 20]);
+			swipe([track.left + 2, middle], [track.right - 2, middle + 20]);
 		});
 		cy.get(`${DIALOG} output`).should("have.text", "140%");
 		expectZoom("1.4");
@@ -848,9 +852,9 @@ describe("Reading settings", () => {
 		openSettings();
 		cy.get(SLIDER).then(($slider) => {
 			const track = $slider[0].getBoundingClientRect();
-			const x = track.left + track.width * 0.9;
-			const y = track.top + track.height / 2;
-			swipe([x, y], [x - 4, y - 120]);
+			const nearEnd = track.left + track.width * 0.9;
+			const middle = track.top + track.height / 2;
+			swipe([nearEnd, middle], [nearEnd - 4, middle - 120]);
 		});
 		// The window scrolled...
 		cy.get(`${DIALOG} .overflow-y-auto`).should(($body) => {
@@ -972,8 +976,8 @@ describe("Reading settings in high contrast", () => {
 	const luminance = (fill: string) => {
 		const [r, g, b, alpha = 1] = (fill.match(/[\d.]+/g) ?? []).map(Number);
 		const [lr, lg, lb] = [r, g, b].map((channel) => {
-			const v = (channel * alpha + 255 * (1 - alpha)) / 255;
-			return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+			const srgb = (channel * alpha + 255 * (1 - alpha)) / 255;
+			return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
 		});
 		return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
 	};

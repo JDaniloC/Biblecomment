@@ -1325,14 +1325,19 @@ export default function ChapterClient({
 																}))
 															}
 															aria-pressed={active}
-															className="flex items-center gap-2 h-[41.5px] px-[14px] rounded-[7px] border-2 border-solid"
-															style={{
-																borderColor: active ? meta.border : "#e2e8f0",
-																background: active ? meta.bg : "transparent",
-															}}
+															// `bc-category`: how the dark theme draws it (globals.css).
+															className="bc-category flex items-center gap-2 h-[41.5px] px-[14px] rounded-[7px] border-2 border-solid"
+															data-selected={active || undefined}
+															style={
+																{
+																	borderColor: active ? meta.border : "#e2e8f0",
+																	background: active ? meta.bg : "transparent",
+																	"--bc-category": meta.color,
+																} as React.CSSProperties
+															}
 														>
 															<span
-																className="flex-shrink-0 inline-flex"
+																className="bc-category-icon flex-shrink-0 inline-flex"
 																style={{ color: meta.color }}
 															>
 																<TagIcon
@@ -1342,7 +1347,7 @@ export default function ChapterClient({
 																/>
 															</span>
 															<span
-																className="bc-tag font-normal text-[13px]"
+																className="bc-category-label bc-tag font-normal text-[13px]"
 																style={
 																	{
 																		color: active ? meta.color : "#64748b",
@@ -1484,7 +1489,9 @@ export default function ChapterClient({
 																			[tag]: !prev[tag],
 																		}))
 																	}
-																	className="bc-tag flex items-center gap-2 px-3 py-2 rounded-lg border text-[13px] font-medium transition"
+																	aria-pressed={active}
+																	className="bc-category bc-tag flex items-center gap-2 px-3 py-2 rounded-lg border text-[13px] font-medium transition"
+																	data-selected={active || undefined}
 																	style={
 																		{
 																			borderColor: active
@@ -1495,14 +1502,17 @@ export default function ChapterClient({
 																				: "var(--bc-card, white)",
 																			color: active ? tm.color : "#64748b",
 																			"--bc-tag": active ? tm.color : "#64748b",
+																			"--bc-category": tm.color,
 																		} as React.CSSProperties
 																	}
 																>
 																	<span
-																		className="w-2 h-2 rounded-full flex-shrink-0"
+																		className="bc-category-dot w-2 h-2 rounded-full flex-shrink-0"
 																		style={{ background: tm.border }}
 																	/>
-																	{tm.label}
+																	<span className="bc-category-label">
+																		{tm.label}
+																	</span>
 																</button>
 															);
 														})}

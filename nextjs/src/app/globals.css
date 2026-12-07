@@ -189,6 +189,51 @@ body {
 	}
 }
 
+/* The four categories in the comment editors, on the dark theme. Their colours
+   are made for white, so here they are lightened: a coloured drawing in a plain
+   frame, and when selected a coloured fill and frame. `!important` beats the
+   inline colours of the light theme. */
+.dark .bc-category {
+	--bc-category-ink: color-mix(in srgb, var(--bc-category) 45%, #fff);
+	border: 2px solid var(--color-slate-600) !important;
+	background-color: transparent !important;
+	color: var(--color-slate-200) !important;
+	opacity: 1;
+}
+.dark .bc-category[data-selected] {
+	border-color: var(--bc-category-ink) !important;
+	background-color: color-mix(
+		in srgb,
+		var(--bc-category) 35%,
+		transparent
+	) !important;
+	color: #fff !important;
+}
+.dark .bc-category-icon {
+	color: var(--bc-category-ink) !important;
+}
+.dark .bc-category-dot {
+	background-color: var(--bc-category-ink) !important;
+}
+.dark .bc-category-label {
+	color: inherit !important;
+}
+/* High contrast drops the fill: the selected one takes the system's highlight. */
+@media (forced-colors: active) {
+	.dark .bc-category[data-selected] {
+		forced-color-adjust: none;
+		border-color: Highlight !important;
+		background-color: Highlight !important;
+		color: HighlightText !important;
+	}
+	.dark .bc-category[data-selected] .bc-category-icon {
+		color: HighlightText !important;
+	}
+	.dark .bc-category[data-selected] .bc-category-dot {
+		background-color: HighlightText !important;
+	}
+}
+
 /* The size slider of "Ajustes de leitura": the component draws the track behind
    it, so the control shows only its thumb. In high contrast it goes back to the
    system's own slider. Not `forced-colors: none`: Safari does not know it. */

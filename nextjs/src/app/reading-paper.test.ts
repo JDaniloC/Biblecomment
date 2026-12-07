@@ -17,8 +17,8 @@ function hex(value: string): Rgb {
 
 function luminance(colour: Rgb) {
 	const [r, g, b] = colour.map((v) => {
-		const s = v / 255;
-		return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+		const srgb = v / 255;
+		return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
 	});
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }

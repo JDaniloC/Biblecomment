@@ -91,6 +91,14 @@ describe("CitationList", () => {
 		expect(render([ON_A_VERSE])).toMatch(/<p class="bc-text [^"]*"/);
 	});
 
+	it("draws each citation as a card, like a comment's", () => {
+		// `bc-card` is what takes the card colour of a coloured page (globals.css).
+		const [item] = render([ON_A_VERSE]).match(/<li [^>]*>/) ?? [];
+
+		expect(item).toMatch(/class="bc-card [^"]*\bborder-l-4\b[^"]*\bshadow-/);
+		expect(item).toContain('style="border-color:#64748b"');
+	});
+
 	it("takes the spacing the reader asks for", () => {
 		expect(render([ON_A_VERSE], "mb-16")).toMatch(
 			/<details [^>]*class="[^"]*\bmb-16\b/,
