@@ -76,6 +76,10 @@
 #                            deletions and username renames that failed
 #                            partway (a stuck deletion keeps the account
 #                            locked with its data still in place).
+#   NEXT_PUBLIC_PLAY_STORE_URL — Play Store listing of the Android app. Leave
+#                            unset until the app is public: the Android install
+#                            strip then offers to install the site itself.
+#                            Read at build time, so redeploy after setting it.
 #
 # Web Push is disabled gracefully when VAPID_PUBLIC_KEY/PRIVATE_KEY are
 # absent (the opt-in UI hides itself; no notification cost). The daily

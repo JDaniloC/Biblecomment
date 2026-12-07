@@ -44,10 +44,10 @@ describe("manifest.webmanifest", () => {
 		expect(manifest.screenshots.length).toBeGreaterThanOrEqual(1);
 	});
 
-	// Task E: point browser install prompts at the published Play app instead
-	// of offering the (inferior) PWA install on Android.
-	it("prefers the related Play app for install", () => {
-		expect(manifest.prefer_related_applications).toBe(true);
+	// Preferring the Play app while it is not public leaves Android with no
+	// install offer at all: Chrome then never offers to install the site.
+	it("lets the browser install the site, still naming the Play app", () => {
+		expect(manifest.prefer_related_applications).toBe(false);
 		expect(manifest.related_applications).toEqual([
 			{
 				platform: "play",

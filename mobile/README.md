@@ -235,9 +235,10 @@ The TWA inherits these from the PWA automatically:
 
 ### Deferred manifest items (need Play listing / external)
 
-- `related_applications` + `prefer_related_applications` — point the PWA
-  at the published Play app (do **after** the TWA is live so the install
-  prompt offers the native app).
+- Android install strip — after the Play listing is public, set
+  `NEXT_PUBLIC_PLAY_STORE_URL` to its address in Netlify and redeploy; the
+  strip's button then opens the store. `prefer_related_applications` stays
+  `false` in the manifest (`related_applications` already names the app).
 - `iarc_rating_id` — from the IARC/Play content-rating questionnaire at
   store submission.
 

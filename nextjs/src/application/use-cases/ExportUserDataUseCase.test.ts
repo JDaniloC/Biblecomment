@@ -956,6 +956,9 @@ describe("ExportUserDataUseCase", () => {
 			(e) => e.data === "Dados guardados só no navegador",
 		);
 		expect(browserOnly?.reason).toMatch(/tutoriais concluídos na sua conta/);
+		expect(browserOnly?.reason).toMatch(
+			/dispensa da sugestão de instalar o app/,
+		);
 		// The reading plan is the same for everyone (derived from the date).
 		expect(browserOnly?.reason).not.toMatch(/plano de leitura/i);
 		expect(dump?.profile.tutorialsCompleted).toEqual(["chapter-v1"]);

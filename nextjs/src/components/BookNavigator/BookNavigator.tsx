@@ -124,7 +124,7 @@ function Panel({ pathname }: { pathname: string }) {
 
 	return (
 		// On phones it stops above the tab bar, so Livros closes it and the other tabs work.
-		<div className="fixed inset-x-0 top-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-[60] md:bottom-0 md:top-[calc(68px/var(--bc-text-scale,1))]">
+		<div className="bc-book-navigator fixed inset-x-0 top-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-[60] md:bottom-0 md:top-[calc(68px/var(--bc-text-scale,1))]">
 			<div
 				data-testid="book-navigator-backdrop"
 				aria-hidden="true"

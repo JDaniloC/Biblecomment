@@ -274,6 +274,14 @@ body.bc-hide-tabbar .bc-mobile-tabbar {
 	}
 }
 
+/* Install suggestion: never over a focused panel, a tour or the offline strip. */
+body.bc-hide-tabbar .bc-install-banner,
+body.driver-active .bc-install-banner,
+body:has(.bc-book-navigator) .bc-install-banner,
+body:has(.bc-offline-banner) .bc-install-banner {
+	display: none;
+}
+
 /* When the comments sidebar is open on desktop, offset the help FAB
    so it stays comfortably visible without overlapping the sidebar content. */
 @media (min-width: 768px) {

@@ -7,6 +7,7 @@ import OfflineSyncProvider from "@/components/OfflineSyncProvider";
 import { AppShellChrome } from "@/components/AppShellChrome";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
+import { InstallBanner } from "@/components/InstallBanner";
 import { StructuredData } from "@/components/StructuredData";
 import { SITE_DESCRIPTION } from "@/lib/site-copy";
 
@@ -134,6 +135,7 @@ export default function RootLayout({
 				</a>
 				<OfflineBanner />
 				<SessionProvider>
+					<InstallBanner />
 					<EmailVerificationBanner />
 					{children}
 					<AppShellChrome />

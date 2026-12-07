@@ -14,7 +14,6 @@ const RUNTIME_CACHE = "biblecomment-runtime-v6";
 const SHELL_ASSETS = [
 	"/",
 	"/offline",
-	"/manifest.webmanifest",
 	"/icons/icon-192.png",
 	"/icons/icon-512.png",
 	"/apple-touch-icon.png",
@@ -175,11 +174,11 @@ self.addEventListener("fetch", (event) => {
 		return;
 	}
 
-	// Hashed Next.js assets and icons: cache-first (immutable by URL).
+	// Hashed Next.js assets and icons: cache-first (immutable by URL). Not the
+	// manifest: a cached copy would keep returning visitors on old install rules.
 	if (
 		url.pathname.startsWith("/_next/static/") ||
 		url.pathname.startsWith("/icons/") ||
-		url.pathname === "/manifest.webmanifest" ||
 		url.pathname === "/apple-touch-icon.png"
 	) {
 		event.respondWith(
