@@ -8,6 +8,10 @@ import { discussionsService } from "@/services/discussions";
 import { useNotification } from "@/contexts/NotificationContext";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/Button";
+import {
+	DISCUSSION_BODY_MAX as BODY_MAX,
+	DISCUSSION_TITLE_MAX as TITLE_MAX,
+} from "@/lib/content-limits";
 
 interface SessionUser {
 	name: string;
@@ -22,9 +26,6 @@ interface SourceComment {
 	/** Human reference, e.g. "alice JOHN 3:16". */
 	reference: string;
 }
-
-const TITLE_MAX = 140;
-const BODY_MAX = 1000;
 
 /**
  * Render the comment text with an optional highlighted excerpt. Offsets are

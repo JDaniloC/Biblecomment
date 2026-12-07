@@ -5,7 +5,7 @@ import type { Comment } from "@/domain/entities/Comment";
 import type { AdminUserDTO } from "@/domain/dto/AdminUserDTO";
 import {
 	clearReportsAction,
-	toggleCommentVerifiedAction,
+	setCommentVerifiedAction,
 	setCommentHiddenAction,
 } from "@/app/actions/moderation";
 import {
@@ -86,8 +86,16 @@ export const moderationService = {
 		return result.data;
 	},
 
-	async toggleVerified(commentId: string): Promise<Comment> {
-		const result = await toggleCommentVerifiedAction(commentId);
+	async setVerified(
+		commentId: string,
+		verified: boolean,
+		seenText: string,
+	): Promise<Comment> {
+		const result = await setCommentVerifiedAction(
+			commentId,
+			verified,
+			seenText,
+		);
 		if (!result.ok) actionError(result.error);
 		return result.data;
 	},

@@ -37,7 +37,10 @@ export default async function DiscussionDetailPage({
 		const { commentId } = await searchParams;
 		if (!commentId) redirect(`/discussion/${abbrev}`);
 		const comment = await new MongoCommentRepository().findById(commentId);
-		if (!comment || !comment._id) redirect(`/discussion/${abbrev}`);
+		// A hidden comment is treated like one that does not exist.
+		if (!comment || !comment._id || comment.hiddenAt) {
+			redirect(`/discussion/${abbrev}`);
+		}
 		return (
 			<CreateDiscussionClient
 				book={book}

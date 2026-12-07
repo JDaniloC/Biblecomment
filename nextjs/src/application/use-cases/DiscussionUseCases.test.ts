@@ -446,3 +446,22 @@ describe("GetDiscussionsByCommentUseCase", () => {
 		expect(result[1].authorEmailVerified).toBe(false);
 	});
 });
+
+describe("CreateDiscussionUseCase and hidden comments", () => {
+	it.each(["moderator", "account-disabled"] as const)(
+		"treats a comment hidden by %s as not found",
+		async (hiddenReason) => {
+			const { repo, created } = capturingDiscussionRepo();
+			const uc = new CreateDiscussionUseCase(
+				repo,
+				commentRepoStub([makeComment({ hiddenAt: new Date(), hiddenReason })]),
+				userRepoStub(true),
+			);
+
+			await expect(uc.execute({ ...base })).rejects.toThrow(
+				"Comment not found",
+			);
+			expect(created).toHaveLength(0);
+		},
+	);
+});

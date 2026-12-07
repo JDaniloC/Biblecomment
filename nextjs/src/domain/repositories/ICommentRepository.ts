@@ -81,7 +81,12 @@ export interface ICommentRepository {
 			createdAt?: Date;
 		})[],
 	): Promise<number>;
-	update(id: string, data: Partial<Comment>): Promise<Comment | null>;
+	/** `dropVerification` clears the verification seal in the same write. */
+	update(
+		id: string,
+		data: Partial<Comment>,
+		opts?: { dropVerification?: boolean },
+	): Promise<Comment | null>;
 	delete(id: string): Promise<void>;
 	findAll(): Promise<Comment[]>;
 	searchByText(query: string): Promise<Comment[]>;
@@ -127,11 +132,15 @@ export interface ICommentRepository {
 		items: Comment[];
 		nextCursor: { createdAt: Date; id: string } | null;
 	}>;
-	/** Set the admin-verified state. `by` is the moderator's username (snapshot). */
+	/**
+	 * Set the admin-verified state. `by` is the moderator's username (snapshot).
+	 * With `onlyIfText`, nothing happens (null) unless the stored text is that.
+	 */
 	setVerified(
 		id: string,
 		verified: boolean,
 		by: string | null,
+		onlyIfText?: string,
 	): Promise<Comment | null>;
 	/**
 	 * Soft-hide / un-hide a single comment. On hide, stamps `hiddenAt`,

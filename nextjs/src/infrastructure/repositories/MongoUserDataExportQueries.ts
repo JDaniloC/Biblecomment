@@ -13,6 +13,7 @@ import { CommentReportModel } from "@/infrastructure/database/models/CommentRepo
 import { DiscussionLikeModel } from "@/infrastructure/database/models/DiscussionLikeModel";
 import { FollowModel } from "@/infrastructure/database/models/FollowModel";
 import { connectToDatabase } from "@/infrastructure/database/connection";
+import { maskHiddenComments } from "./mask-hidden-comments";
 
 // Lean reads with explicit projections: the export maps every field it
 // keeps by hand anyway, so hydrated documents would only cost memory.
@@ -26,6 +27,7 @@ const DISCUSSION_FIELDS = {
 	commentText: 1,
 	quoteStart: 1,
 	quoteEnd: 1,
+	commentRemovedWhileHidden: 1,
 	title: 1,
 	question: 1,
 	answersCount: 1,
@@ -56,23 +58,26 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 		)
 			.sort({ createdAt: -1 })
 			.lean();
-		return docs.map((d) => ({
-			_id: String(d._id),
-			bookAbbrev: d.bookAbbrev,
-			commentId: d.commentId ? String(d.commentId) : undefined,
-			username: d.username,
-			verseReference: d.verseReference,
-			verseText: d.verseText ?? "",
-			commentText: d.commentText ?? "",
-			quoteStart: d.quoteStart,
-			quoteEnd: d.quoteEnd,
-			title: d.title ?? "",
-			question: d.question,
-			answersCount: d.answersCount ?? 0,
-			likeCount: d.likeCount ?? 0,
-			createdAt: d.createdAt,
-			updatedAt: d.updatedAt,
-		}));
+		return maskHiddenComments(
+			docs.map((d) => ({
+				_id: String(d._id),
+				bookAbbrev: d.bookAbbrev,
+				commentId: d.commentId ? String(d.commentId) : undefined,
+				username: d.username,
+				verseReference: d.verseReference,
+				verseText: d.verseText ?? "",
+				commentText: d.commentText ?? "",
+				quoteStart: d.quoteStart,
+				quoteEnd: d.quoteEnd,
+				commentRemovedWhileHidden: d.commentRemovedWhileHidden,
+				title: d.title ?? "",
+				question: d.question,
+				answersCount: d.answersCount ?? 0,
+				likeCount: d.likeCount ?? 0,
+				createdAt: d.createdAt,
+				updatedAt: d.updatedAt,
+			})),
+		);
 	}
 
 	async notificationsByRecipients(

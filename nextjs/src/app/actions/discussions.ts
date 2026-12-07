@@ -27,6 +27,11 @@ import type { Discussion } from "@/domain/entities/Discussion";
 import { toDiscussionWire, type DiscussionWire } from "@/lib/discussion-wire";
 import type { DiscussionDraft } from "@/services/discussions";
 import { logger } from "@/lib/logger";
+import {
+	assertBookAbbrev,
+	ContentError,
+	isFilledText,
+} from "@/lib/content-limits";
 import type { ActionResult } from "./comments";
 import { evaluateBadges } from "./_badge-evaluator";
 
@@ -57,11 +62,17 @@ export async function createDiscussionAction(
 	const session = await auth();
 	if (!session?.user) return authError();
 
-	if (!draft.commentId || !draft.title?.trim() || !draft.body?.trim()) {
+	// A server action receives whatever JSON was sent, whatever its types say.
+	if (
+		!isFilledText(draft?.commentId) ||
+		!isFilledText(draft.title) ||
+		!isFilledText(draft.body)
+	) {
 		return { ok: false, error: "commentId, title e body são obrigatórios" };
 	}
 
 	try {
+		assertBookAbbrev(bookAbbrev);
 		const useCase = new CreateDiscussionUseCase(
 			new MongoDiscussionRepository(),
 			new MongoCommentRepository(),
@@ -87,6 +98,12 @@ export async function createDiscussionAction(
 		revalidateDiscussionPaths();
 		return { ok: true, data: toDiscussionWire(discussion) };
 	} catch (err) {
+		if (err instanceof ContentError) {
+			return appError(err, "Erro ao criar discussão.");
+		}
+		if (err instanceof Error && err.message === "Comment not found") {
+			return { ok: false, error: "NotFound" };
+		}
 		logger.error(
 			{ err, action: "createDiscussionAction", bookAbbrev },
 			"create discussion failed",
@@ -138,9 +155,10 @@ export async function addAnswerAction(
 	const session = await auth();
 	if (!session?.user) return authError();
 
-	if (!text || !text.trim()) {
+	if (!isFilledText(text)) {
 		return { ok: false, error: "text é obrigatório" };
 	}
+	if (!isFilledText(discussionId)) return { ok: false, error: "NotFound" };
 
 	try {
 		const useCase = new AddAnswerUseCase(
@@ -196,6 +214,9 @@ export async function addAnswerAction(
 		if (err instanceof Error && err.message === "Discussion not found") {
 			return { ok: false, error: "NotFound" };
 		}
+		if (err instanceof ContentError) {
+			return appError(err, "Erro ao adicionar resposta.");
+		}
 		logger.error(
 			{ err, action: "addAnswerAction", bookAbbrev, discussionId },
 			"add answer failed",
@@ -216,8 +237,11 @@ export async function updateAnswerAction(
 	const session = await auth();
 	if (!session?.user) return authError();
 
-	if (!text || !text.trim()) {
+	if (!isFilledText(text)) {
 		return { ok: false, error: "text é obrigatório" };
+	}
+	if (!isFilledText(discussionId) || !isFilledText(answerId)) {
+		return { ok: false, error: "NotFound" };
 	}
 
 	try {
@@ -247,6 +271,9 @@ export async function updateAnswerAction(
 				return { ok: false, error: "NotFound" };
 			}
 		}
+		if (err instanceof ContentError) {
+			return appError(err, "Erro ao atualizar resposta.");
+		}
 		logger.error(
 			{ err, action: "updateAnswerAction", bookAbbrev, discussionId, answerId },
 			"update answer failed",
@@ -267,9 +294,10 @@ export async function updateDiscussionAction(
 	const session = await auth();
 	if (!session?.user) return authError();
 
-	if (!draft.title?.trim() || !draft.body?.trim()) {
+	if (!isFilledText(draft?.title) || !isFilledText(draft.body)) {
 		return { ok: false, error: "title e body são obrigatórios" };
 	}
+	if (!isFilledText(discussionId)) return { ok: false, error: "NotFound" };
 
 	try {
 		const useCase = new UpdateDiscussionUseCase(
@@ -300,6 +328,9 @@ export async function updateDiscussionAction(
 				return { ok: false, error: "Forbidden" };
 			if (err.message === "Discussion not found")
 				return { ok: false, error: "NotFound" };
+		}
+		if (err instanceof ContentError) {
+			return appError(err, "Erro ao editar discussão.");
 		}
 		logger.error(
 			{ err, action: "updateDiscussionAction", bookAbbrev, discussionId },

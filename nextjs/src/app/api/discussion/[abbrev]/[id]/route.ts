@@ -15,9 +15,11 @@ import {
 	getSessionUser,
 	unauthorized,
 	forbidden,
+	badRequest,
 	notFound,
 	serverError,
 } from "@/lib/get-session";
+import { ContentError } from "@/lib/content-limits";
 import { parseBody } from "@/lib/parse-body";
 import { toDiscussionWire } from "@/lib/discussion-wire";
 import { AddAnswerSchema } from "@/lib/schemas";
@@ -101,6 +103,7 @@ export async function PATCH(
 
 		return NextResponse.json(toDiscussionWire(discussion));
 	} catch (err) {
+		if (err instanceof ContentError) return badRequest(err.message);
 		if (err instanceof Error && err.message === "Discussion not found") {
 			return notFound("Discussão não encontrada");
 		}

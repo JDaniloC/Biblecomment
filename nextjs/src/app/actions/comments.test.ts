@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
 	evaluateBadges: vi.fn(),
 	create: vi.fn(),
 	update: vi.fn(),
+	findById: vi.fn(),
+	setVerified: vi.fn(),
 }));
 
 const VERSE = {
@@ -21,8 +23,11 @@ vi.mock("next/cache", () => ({
 	revalidatePath: vi.fn(),
 	revalidateTag: mocks.revalidateTag,
 }));
+// The session says moderator; the stored account below does not.
 vi.mock("@/lib/auth", () => ({
-	auth: vi.fn().mockResolvedValue({ user: { id: "u1", username: "alice" } }),
+	auth: vi.fn().mockResolvedValue({
+		user: { id: "u1", username: "alice", moderator: true },
+	}),
 }));
 vi.mock("@/lib/logger", () => ({ logger: { error: mocks.logError } }));
 vi.mock("./_badge-evaluator", () => ({ evaluateBadges: mocks.evaluateBadges }));
@@ -30,7 +35,8 @@ vi.mock("@/infrastructure/repositories/MongoCommentRepository", () => ({
 	MongoCommentRepository: class {
 		create = mocks.create;
 		update = mocks.update;
-		findById = vi.fn(() => Promise.resolve({ _id: "c1", username: "alice" }));
+		findById = mocks.findById;
+		setVerified = mocks.setVerified;
 	},
 }));
 vi.mock("@/infrastructure/repositories/MongoCommentLikeRepository", () => ({
@@ -76,6 +82,11 @@ const OVER = `${"a".repeat(1001)}[Fonte: Obra Inventada]`;
 beforeEach(() => {
 	vi.clearAllMocks();
 	mocks.create.mockResolvedValue({ _id: "c1" });
+	mocks.findById.mockResolvedValue({
+		_id: "c1",
+		username: "alice",
+		text: "Antes.",
+	});
 });
 
 describe("comment actions and the length limit", () => {
@@ -117,4 +128,72 @@ describe("the mention badge", () => {
 			await mentionHint("Vi isto.\n[Fonte: Vídeo inventado, @canalinventado]"),
 		).toBeUndefined();
 	});
+});
+
+describe("editing a verified comment", () => {
+	it("answers without the seal, going by the stored account", async () => {
+		mocks.findById.mockResolvedValue({
+			_id: "c1",
+			username: "alice",
+			text: "Antes.",
+			verified: true,
+			verifiedBy: "mod",
+		});
+		mocks.update.mockResolvedValue({
+			_id: "c1",
+			text: "Depois.",
+			verified: false,
+		});
+
+		const result = await updateCommentAction("c1", { text: "Depois." });
+
+		expect(mocks.update).toHaveBeenCalledWith(
+			"c1",
+			{ text: "Depois.", tags: [] },
+			{ dropVerification: true },
+		);
+		expect(result).toMatchObject({ ok: true, data: { verified: false } });
+	});
+});
+
+describe("comment actions and what they are sent", () => {
+	const create = createCommentAction as (
+		...args: unknown[]
+	) => Promise<unknown>;
+	const update = updateCommentAction as (
+		...args: unknown[]
+	) => Promise<unknown>;
+
+	it.each([
+		["no draft", () => create("gn/1/1", null)],
+		["a number as text", () => create("gn/1/1", { text: 12 })],
+		["a list as text", () => create("gn/1/1", { text: ["a"] })],
+		["a number as verse", () => create(12, { text: "Nota." })],
+		[
+			"a text as categories",
+			() => create("gn/1/1", { text: "Nota.", tags: "x" }),
+		],
+		[
+			"too many categories",
+			() => create("gn/1/1", { text: "Nota.", tags: Array(21).fill("t") }),
+		],
+		["no draft on edit", () => update("c1", undefined)],
+		["a number as text on edit", () => update("c1", { text: 12 })],
+		["a number as id", () => update(12, { text: "Nota." })],
+		[
+			"a long category on edit",
+			() => update("c1", { text: "Nota.", tags: ["t".repeat(51)] }),
+		],
+	])(
+		"answers %s with a message, without logging an error",
+		async (_label, act) => {
+			expect(await act()).toEqual({
+				ok: false,
+				error: expect.stringMatching(/\S/),
+			});
+			expect(mocks.logError).not.toHaveBeenCalled();
+			expect(mocks.create).not.toHaveBeenCalled();
+			expect(mocks.update).not.toHaveBeenCalled();
+		},
+	);
 });

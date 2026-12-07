@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
 	ListAllCommentsForModerationUseCase,
-	ToggleCommentVerifiedUseCase,
+	SetCommentVerifiedUseCase,
+	COMMENT_CHANGED_ERROR,
 	SetCommentHiddenUseCase,
 	UNHIDE_ACCOUNT_DISABLED_ERROR,
 } from "./CommentUseCases";
@@ -266,36 +267,53 @@ describe("SetCommentHiddenUseCase", () => {
 	});
 });
 
-describe("ToggleCommentVerifiedUseCase", () => {
-	it("verifies an unverified comment and stamps verifiedBy", async () => {
+describe("SetCommentVerifiedUseCase", () => {
+	const set = (
+		repo: ICommentRepository,
+		verified: boolean,
+		seen?: string,
+		id = "c1",
+	) =>
+		new SetCommentVerifiedUseCase(repo).execute(id, "mod-jane", verified, seen);
+
+	it("verifies the text that was seen and stamps verifiedBy", async () => {
 		const cRepo = inMemoryCommentRepo([makeComment("c1", { verified: false })]);
-		const updated = await new ToggleCommentVerifiedUseCase(cRepo).execute(
-			"c1",
-			"mod-jane",
-		);
+		const updated = await set(cRepo, true, "x");
 
 		expect(updated.verified).toBe(true);
 		expect(updated.verifiedBy).toBe("mod-jane");
 		expect(updated.verifiedAt).toBeInstanceOf(Date);
 	});
 
-	it("unverifies a verified comment and clears verifiedBy", async () => {
-		const cRepo = inMemoryCommentRepo([
-			makeComment("c1", { verified: true, verifiedBy: "old-mod" }),
-		]);
-		const updated = await new ToggleCommentVerifiedUseCase(cRepo).execute(
-			"c1",
-			"mod-jane",
-		);
+	it.each([
+		["another text", "y"],
+		["no text", undefined],
+	])("refuses to verify with %s", async (_label, seen) => {
+		const cRepo = inMemoryCommentRepo([makeComment("c1", { verified: false })]);
 
-		expect(updated.verified).toBe(false);
-		expect(updated.verifiedBy).toBeUndefined();
+		await expect(set(cRepo, true, seen)).rejects.toThrow(COMMENT_CHANGED_ERROR);
+		expect((await cRepo.findById("c1"))?.verified).toBe(false);
 	});
 
+	it.each([true, false])(
+		"removes the seal when asked to, with the stored one at %s",
+		async (verified) => {
+			const cRepo = inMemoryCommentRepo([
+				makeComment("c1", {
+					verified,
+					verifiedBy: verified ? "old-mod" : undefined,
+				}),
+			]);
+			const updated = await set(cRepo, false);
+
+			expect(updated.verified).toBe(false);
+			expect(updated.verifiedBy).toBeUndefined();
+		},
+	);
+
 	it("throws when the comment is missing", async () => {
-		const cRepo = inMemoryCommentRepo([]);
 		await expect(
-			new ToggleCommentVerifiedUseCase(cRepo).execute("missing", "mod"),
+			set(inMemoryCommentRepo([]), true, "x", "missing"),
 		).rejects.toThrow("Comment not found");
 	});
 });

@@ -12,6 +12,7 @@ import {
 	type StoredComment,
 } from "@/services/moderation";
 import { commentsService } from "@/services/comments";
+import { COMMENT_CHANGED_NOTICE } from "@/lib/verification-messages";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { NotificationsBell } from "@/components/NotificationsBell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -216,10 +217,15 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 		}
 	}
 
-	async function handleToggleVerified(id: string) {
+	async function handleToggleVerified(c: StoredComment) {
+		const id = c._id;
 		setBusyId(id);
 		try {
-			const updated = await moderationService.toggleVerified(id);
+			const updated = await moderationService.setVerified(
+				id,
+				!c.verified,
+				c.text,
+			);
 			setAllComments((prev) =>
 				prev.map((c) =>
 					c._id === id
@@ -236,8 +242,13 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 				"success",
 				updated.verified ? "Comentário verificado." : "Verificação removida.",
 			);
-		} catch {
-			handleNotification("error", "Erro ao atualizar verificação.");
+		} catch (err) {
+			handleNotification(
+				"error",
+				err instanceof Error && err.message === "Changed"
+					? COMMENT_CHANGED_NOTICE
+					: "Erro ao atualizar verificação.",
+			);
 		} finally {
 			setBusyId(null);
 		}
@@ -699,7 +710,7 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 										<div className="flex items-center gap-2 flex-wrap justify-end">
 											<Button
 												type="button"
-												onClick={() => handleToggleVerified(c._id)}
+												onClick={() => handleToggleVerified(c)}
 												disabled={busyId === c._id}
 												variant={c.verified ? "success-outline" : "success"}
 												size="compact"

@@ -10,6 +10,7 @@ import {
 	getUserId,
 	countUserRefs,
 	seedFollow,
+	seedLegacyDiscussion,
 	setDiscussionLikeCount,
 	countChapterReads,
 	countCommentLikesByUser,
@@ -88,6 +89,11 @@ export default defineConfig({
 				},
 				async "db:seedComment"(input: SeedCommentInput) {
 					return await seedComment(input);
+				},
+				async "db:seedLegacyDiscussion"(
+					input: Parameters<typeof seedLegacyDiscussion>[0],
+				) {
+					return await seedLegacyDiscussion(input);
 				},
 				async "db:setDiscussionLikeCount"(input: {
 					discussionId: string;

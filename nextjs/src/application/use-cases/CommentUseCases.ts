@@ -14,17 +14,12 @@ import {
 	isEmailVerified,
 	EmailNotVerifiedError,
 } from "@/lib/auth-guards";
-import {
-	COMMENT_MAX_LENGTH,
-	COMMENT_TOO_LONG_MESSAGE,
-	countedLength,
-} from "@/lib/comment-sources";
+import { assertCommentContent } from "@/lib/content-limits";
 
-/** Sources do not count; the minimum is asked for by the editors only. */
-function assertNotTooLong(text: string): void {
-	if (countedLength(text) > COMMENT_MAX_LENGTH) {
-		throw new Error(COMMENT_TOO_LONG_MESSAGE);
-	}
+/** The same words: a text box rewrites line breaks and outer space on save. */
+function sameText(a: string, b: string): boolean {
+	const normalize = (text: string) => text.replace(/\r\n?/g, "\n").trim();
+	return normalize(a) === normalize(b);
 }
 
 export class GetVerseCommentsUseCase {
@@ -159,7 +154,7 @@ export class CreateCommentUseCase {
 		if (!isEmailVerified(user)) {
 			throw new EmailNotVerifiedError();
 		}
-		assertNotTooLong(input.text);
+		assertCommentContent(input.text, input.tags);
 
 		const verse = await this.verseRepo.findById(input.verseId);
 		if (!verse) throw new Error("Verse not found");
@@ -184,8 +179,15 @@ export class CreateCommentUseCase {
 }
 
 export class UpdateCommentUseCase {
-	constructor(private readonly commentRepo: ICommentRepository) {}
+	constructor(
+		private readonly commentRepo: ICommentRepository,
+		private readonly userRepo: IUserRepository,
+	) {}
 
+	/**
+	 * Owner only. The verification seal vouches for the text a moderator read,
+	 * so a new text loses it unless the person editing is a moderator.
+	 */
 	async execute(
 		id: string,
 		username: string,
@@ -195,11 +197,25 @@ export class UpdateCommentUseCase {
 		const comment = await this.commentRepo.findById(id);
 		if (!comment) throw new Error("Comment not found");
 		if (comment.username !== username) throw new Error("Unauthorized");
-		assertNotTooLong(text);
+		assertCommentContent(text, tags);
 
-		const updated = await this.commentRepo.update(id, { text, tags });
+		// Unless a moderator wrote it, a new text is stored without a seal, whether
+		// or not the comment had one when it was read above.
+		const dropVerification =
+			!sameText(comment.text, text) && !(await this.isModerator(username));
+		const updated = await this.commentRepo.update(
+			id,
+			{ text, tags },
+			{ dropVerification },
+		);
 		if (!updated) throw new Error("Failed to update comment");
 		return updated;
+	}
+
+	/** Read from the stored account, which is current. */
+	private async isModerator(username: string): Promise<boolean> {
+		const user = await this.userRepo.findByUsername(username);
+		return isActiveAccount(user) && user?.moderator === true;
 	}
 }
 
@@ -381,23 +397,45 @@ export class ListAllCommentsForModerationUseCase {
 	}
 }
 
-export class ToggleCommentVerifiedUseCase {
+/** The text the moderator was looking at is not the stored one any more. */
+export const COMMENT_CHANGED_ERROR = "Comment changed";
+
+export class SetCommentVerifiedUseCase {
 	constructor(private readonly commentRepo: ICommentRepository) {}
 
+	/**
+	 * Gives or removes the seal as asked, whatever the screen it was asked from
+	 * shows by now. Giving it takes the text the moderator saw: the seal never
+	 * goes to another one. Moderator-gated by the caller.
+	 */
 	async execute(
 		commentId: string,
 		moderatorUsername: string,
+		verified: boolean,
+		seenText?: string,
 	): Promise<Comment> {
 		const comment = await this.commentRepo.findById(commentId);
 		if (!comment) throw new Error("Comment not found");
-		const next = !comment.verified;
-		const updated = await this.commentRepo.setVerified(
+		if (!verified) {
+			const cleared = await this.commentRepo.setVerified(
+				commentId,
+				false,
+				null,
+			);
+			if (!cleared) throw new Error("Comment not found");
+			return cleared;
+		}
+		if (typeof seenText !== "string" || !sameText(comment.text, seenText)) {
+			throw new Error(COMMENT_CHANGED_ERROR);
+		}
+		const sealed = await this.commentRepo.setVerified(
 			commentId,
-			next,
-			next ? moderatorUsername : null,
+			true,
+			moderatorUsername,
+			comment.text,
 		);
-		if (!updated) throw new Error("Failed to toggle verified");
-		return updated;
+		if (!sealed) throw new Error(COMMENT_CHANGED_ERROR);
+		return sealed;
 	}
 }
 

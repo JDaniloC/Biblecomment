@@ -300,6 +300,9 @@ export interface SeedCommentInput {
 	onTitle?: boolean;
 	/** Seeds a soft-hidden comment. */
 	hiddenReason?: "moderator" | "account-disabled";
+	/** Seeds a comment carrying the verification seal. */
+	verified?: boolean;
+	verifiedBy?: string;
 }
 
 /**
@@ -333,14 +336,45 @@ export async function seedComment(
 			`${input.abbrev} ${input.chapter}:${input.verseNumber}`,
 		text: input.text,
 		tags: input.tags ?? ["devocional"],
-		verified: false,
+		verified: input.verified ?? false,
 		createdAt: now,
 		updatedAt: now,
+		...(input.verified
+			? { verifiedBy: input.verifiedBy ?? "mod", verifiedAt: now }
+			: {}),
 		...(input.hiddenReason
 			? { hiddenAt: now, hiddenBy: "mod", hiddenReason: input.hiddenReason }
 			: {}),
 	};
 	const result = await db.collection("comments").insertOne(doc);
+	return { id: result.insertedId.toString() };
+}
+
+/**
+ * Insert a discussion as an older version of the app stored it: no title and no
+ * link to a comment.
+ */
+export async function seedLegacyDiscussion(input: {
+	username: string;
+	question: string;
+	verseText?: string;
+}): Promise<{ id: string }> {
+	await ensureConnected();
+	const db = mongoose.connection.db;
+	if (!db) throw new Error("Mongoose connection has no db handle.");
+	const now = new Date();
+	const result = await db.collection("discussions").insertOne({
+		bookAbbrev: "gn",
+		username: input.username,
+		verseReference: "alice gn 1:1",
+		verseText: input.verseText ?? "",
+		commentText: "",
+		question: input.question,
+		answersCount: 0,
+		likeCount: 0,
+		createdAt: now,
+		updatedAt: now,
+	});
 	return { id: result.insertedId.toString() };
 }
 

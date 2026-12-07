@@ -9,11 +9,13 @@ import {
 	COMMENT_TAG_MAX_LENGTH,
 	COMMENT_TAGS_MAX,
 	COMMENT_TEXT_MAX,
+	AddAnswerSchema,
 	CreateCommentSchema,
 	CreateDiscussionSchema,
 	IMPORT_COMMENTS_MAX,
 	ImportCommentItemSchema,
 	ImportCommentsPayloadSchema,
+	UpdateAnswerSchema,
 	UpdateCommentSchema,
 } from "./schemas";
 
@@ -522,4 +524,17 @@ describe("BackupErasuresSchema", () => {
 		expect(BackupErasuresSchema.safeParse(rows(10_000)).success).toBe(true);
 		expect(BackupErasuresSchema.safeParse(rows(10_001)).success).toBe(false);
 	});
+});
+
+describe("answer schemas", () => {
+	it.each([
+		["add", AddAnswerSchema],
+		["update", UpdateAnswerSchema],
+	])(
+		"%s takes what the answer box takes, up to 1000 characters",
+		(_label, schema) => {
+			expect(schema.safeParse({ text: "a".repeat(1000) }).success).toBe(true);
+			expect(schema.safeParse({ text: "a".repeat(1001) }).success).toBe(false);
+		},
+	);
 });

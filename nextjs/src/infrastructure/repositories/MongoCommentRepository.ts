@@ -15,6 +15,7 @@ import {
 	isObjectIdHex,
 } from "@/infrastructure/database/insert-many";
 import mongoose from "mongoose";
+import { keepMaskedAfterRemoval } from "./mask-hidden-comments";
 
 function toEntity(doc: ICommentDocument): Comment {
 	return {
@@ -211,7 +212,7 @@ export class MongoCommentRepository implements ICommentRepository {
 
 	async findAllPaginated(page: number, pageSize: number): Promise<Comment[]> {
 		await connectToDatabase();
-		const docs = await CommentModel.find({})
+		const docs = await CommentModel.find(NOT_HIDDEN)
 			.sort({ createdAt: -1 })
 			.skip((page - 1) * pageSize)
 			.limit(pageSize);
@@ -262,12 +263,22 @@ export class MongoCommentRepository implements ICommentRepository {
 		return insertManyIgnoringDuplicates(CommentModel, docs);
 	}
 
-	async update(id: string, data: Partial<Comment>): Promise<Comment | null> {
+	async update(
+		id: string,
+		data: Partial<Comment>,
+		opts?: { dropVerification?: boolean },
+	): Promise<Comment | null> {
 		await connectToDatabase();
 		if (!mongoose.Types.ObjectId.isValid(id)) return null;
+		// One write, so the new data is never stored beside the old seal.
 		const doc = await CommentModel.findByIdAndUpdate(
 			id,
-			{ $set: data },
+			opts?.dropVerification
+				? {
+						$set: { ...data, verified: false },
+						$unset: { verifiedBy: "", verifiedAt: "" },
+					}
+				: { $set: data },
 			{ returnDocument: "after" },
 		);
 		return doc ? toEntity(doc) : null;
@@ -275,6 +286,8 @@ export class MongoCommentRepository implements ICommentRepository {
 
 	async delete(id: string): Promise<void> {
 		await connectToDatabase();
+		// First, so the discussions are masked before the comment is gone.
+		await keepMaskedAfterRemoval(id);
 		await CommentModel.findByIdAndDelete(id);
 	}
 
@@ -449,6 +462,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		id: string,
 		verified: boolean,
 		by: string | null,
+		onlyIfText?: string,
 	): Promise<Comment | null> {
 		await connectToDatabase();
 		if (!mongoose.Types.ObjectId.isValid(id)) return null;
@@ -464,9 +478,11 @@ export class MongoCommentRepository implements ICommentRepository {
 					$set: { verified: false },
 					$unset: { verifiedBy: "", verifiedAt: "" },
 				};
-		const doc = await CommentModel.findByIdAndUpdate(id, update, {
-			returnDocument: "after",
-		});
+		const doc = await CommentModel.findOneAndUpdate(
+			{ _id: id, ...(onlyIfText === undefined ? {} : { text: onlyIfText }) },
+			update,
+			{ returnDocument: "after" },
+		);
 		return doc ? toEntity(doc) : null;
 	}
 
@@ -562,6 +578,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		await connectToDatabase();
 		const filter = {
 			onTitle: false,
+			...NOT_HIDDEN,
 			$expr: { $gte: [{ $strLenCP: "$text" }, 40] },
 		};
 		const total = await CommentModel.countDocuments(filter);

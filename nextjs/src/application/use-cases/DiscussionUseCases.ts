@@ -13,6 +13,12 @@ import {
 	isEmailVerified,
 	EmailNotVerifiedError,
 } from "@/lib/auth-guards";
+import {
+	assertAnswerText,
+	assertBookAbbrev,
+	assertDiscussionContent,
+	toDiscussionTitle,
+} from "@/lib/content-limits";
 
 /**
  * Batch-enrich a list of discussions with `authorEmailVerified` (userRepo).
@@ -244,14 +250,17 @@ export class CreateDiscussionUseCase {
 		if (!isEmailVerified(user)) {
 			throw new EmailNotVerifiedError();
 		}
+		assertBookAbbrev(input.bookAbbrev);
+		assertDiscussionContent(input.title, input.body);
 
 		// Authoritative snapshot: the comment text is read from the linked
 		// comment, never from client input, so the original can't be deturpated.
 		const comment = await this.commentRepo.findById(input.commentId);
-		if (!comment) throw new Error("Comment not found");
+		// A hidden comment can't be discussed: to everyone it is not there.
+		if (!comment || comment.hiddenAt) throw new Error("Comment not found");
 
 		const commentText = comment.text;
-		const title = input.title.replace(/[\r\n]+/g, " ").trim();
+		const title = toDiscussionTitle(input.title);
 		const { quoteStart, quoteEnd } = normalizeQuoteRange(
 			input.quoteStart,
 			input.quoteEnd,
@@ -296,6 +305,7 @@ export class AddAnswerUseCase {
 		if (!isEmailVerified(user)) {
 			throw new EmailNotVerifiedError();
 		}
+		assertAnswerText(text);
 
 		const discussion = await this.discussionRepo.findById(discussionId);
 		if (!discussion) throw new Error("Discussion not found");
@@ -341,6 +351,7 @@ export class UpdateAnswerUseCase {
 		if (!isModerator && !isOwner) {
 			throw new Error("Unauthorized");
 		}
+		assertAnswerText(text);
 
 		const updated = await this.answerRepo.update(answerId, text);
 		if (!updated) throw new Error("Answer not found");
@@ -364,7 +375,8 @@ export class UpdateDiscussionUseCase {
 		if (!isModerator && discussion.username !== requesterUsername) {
 			throw new Error("Unauthorized");
 		}
-		const title = input.title.replace(/[\r\n]+/g, " ").trim();
+		assertDiscussionContent(input.title, input.body);
+		const title = toDiscussionTitle(input.title);
 		const updated = await this.discussionRepo.update(id, {
 			title,
 			question: input.body,

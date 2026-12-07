@@ -507,6 +507,7 @@ export class ImportDiscussionsUseCase {
 				title: item.title,
 				quoteStart: item.quoteStart,
 				quoteEnd: item.quoteEnd,
+				commentRemovedWhileHidden: item.commentRemovedWhileHidden,
 				question: item.question,
 				createdAt: item.createdAt,
 			};

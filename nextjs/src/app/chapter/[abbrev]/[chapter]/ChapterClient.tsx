@@ -35,7 +35,8 @@ import {
 	createCommentAction,
 	updateCommentAction,
 } from "@/app/actions/comments";
-import { toggleCommentVerifiedAction } from "@/app/actions/moderation";
+import { setCommentVerifiedAction } from "@/app/actions/moderation";
+import { COMMENT_CHANGED_NOTICE } from "@/lib/verification-messages";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useAudioPlayer } from "@/contexts/AudioPlayerContext";
 import { ChapterListenBar } from "@/components/AudioPlayer/ChapterListenBar";
@@ -669,19 +670,22 @@ export default function ChapterClient({
 		[user, requireLogin, handleNotification, confirm],
 	);
 
-	// Moderator-only: flip the admin-verified badge on a comment without
-	// bouncing to /admin/moderation. Updates both lists optimistically so the
-	// checkmark next to the username refreshes immediately.
+	// Moderator-only: give or remove the admin-verified badge on a comment
+	// without bouncing to /admin/moderation. Updates both lists so the checkmark
+	// next to the username refreshes immediately. What is asked for follows the
+	// menu label, and the text shown goes along (see setCommentVerifiedAction).
 	const handleToggleVerified = useCallback(
-		async (id: string) => {
+		async (id: string, verified: boolean, seenText: string) => {
 			if (!user?.moderator) return;
-			const result = await toggleCommentVerifiedAction(id);
+			const result = await setCommentVerifiedAction(id, verified, seenText);
 			if (!result.ok) {
+				const messages: Record<string, string> = {
+					Forbidden: "Sem permissão.",
+					Changed: COMMENT_CHANGED_NOTICE,
+				};
 				handleNotification(
 					"error",
-					result.error === "Forbidden"
-						? "Sem permissão."
-						: "Erro ao alterar verificação.",
+					messages[result.error] ?? "Erro ao alterar verificação.",
 				);
 				return;
 			}
@@ -1806,7 +1810,11 @@ export default function ChapterClient({
 																				role="menuitem"
 																				onClick={() => {
 																					setOpenMenuId(null);
-																					handleToggleVerified(comment._id);
+																					handleToggleVerified(
+																						comment._id,
+																						!comment.verified,
+																						comment.text,
+																					);
 																				}}
 																				data-testid={`mod-verify-${comment._id}`}
 																				data-verified={

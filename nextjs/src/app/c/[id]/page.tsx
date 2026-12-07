@@ -21,7 +21,8 @@ export const dynamic = "force-dynamic";
 // /c/<id> does one DB round-trip per resource instead of two.
 const loadShared = cache(async (id: string) => {
 	const comment = await new MongoCommentRepository().findById(id);
-	if (!comment) return { comment: null, verse: null };
+	// Hidden by moderation: to a visitor it is not there.
+	if (!comment || comment.hiddenAt) return { comment: null, verse: null };
 	const verse = await new MongoVerseRepository().findById(comment.verseId);
 	return { comment, verse };
 });
