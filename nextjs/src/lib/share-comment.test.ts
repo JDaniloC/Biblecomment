@@ -134,3 +134,31 @@ describe("commentToCardProps", () => {
 		});
 	});
 });
+
+describe("sharing a comment with sources", () => {
+	const MARKER = "[Fonte: Obra Inventada]";
+
+	it("keeps a whole comment whose sources take it past the limit", () => {
+		const text = "a".repeat(1000) + MARKER;
+
+		expect(clampForCard(`  ${text}  `)).toBe(text);
+	});
+
+	it("never ends in the middle of a source", () => {
+		const text = "a".repeat(150) + MARKER + "b".repeat(50);
+
+		expect(clampForCard(text, 160)).toBe(
+			"a".repeat(150) + MARKER + "b".repeat(9) + "…",
+		);
+		expect(clampForCard("a".repeat(170) + MARKER, 160)).toBe(
+			"a".repeat(159) + "…",
+		);
+	});
+
+	it("shrinks the card further for the extra length sources allow", () => {
+		expect(pickCardFontSize(1100)).toBe(26);
+		expect(pickCardFontSize(1101)).toBe(21);
+		expect(pickCardFontSize(1100, "wide")).toBe(20);
+		expect(pickCardFontSize(1101, "wide")).toBe(17);
+	});
+});

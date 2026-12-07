@@ -62,3 +62,18 @@ describe("parseMentions", () => {
 		expect(parseMentions(`@${long}`)).toEqual(["a".repeat(40)]);
 	});
 });
+
+describe("parseMentions and sources", () => {
+	// A channel's "@name" in a source is not somebody to notify.
+	it("ignores names written inside a source", () => {
+		expect(
+			parseMentions(
+				"Vi isto, @alice.\n[Fonte: Vídeo inventado, @canal-inventado]",
+			),
+		).toEqual(["alice"]);
+	});
+
+	it("still reads a marker that is not a source", () => {
+		expect(parseMentions("[fonte: @alice]")).toEqual(["alice"]);
+	});
+});

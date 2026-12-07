@@ -45,7 +45,13 @@ import { useBookNav } from "@/contexts/BookNavContext";
 import { adjacentChapter, chapterHref, type ChapterRef } from "@/lib/bible-nav";
 import { Button, buttonClass } from "@/components/Button";
 import { CommentText } from "@/components/CommentText";
+import { InsertSourceButton } from "@/components/InsertSourceButton";
 import type { BibleReference } from "@/lib/bible-references";
+import {
+	COMMENT_MAX_LENGTH,
+	COMMENT_MIN_LENGTH,
+	commentLength,
+} from "@/lib/comment-sources";
 
 interface SessionUser {
 	name: string;
@@ -84,9 +90,6 @@ interface Props {
 	initialCountMap?: Record<string, number>;
 	initialTitleCount?: number;
 }
-
-const MIN_LEN = 200;
-const MAX_LEN = 1000;
 
 function dateFormat(str: string) {
 	try {
@@ -180,6 +183,8 @@ export default function ChapterClient({
 
 	const [composing, setComposing] = useState(false);
 	const [composeText, setComposeText] = useState("");
+	const composeRef = useRef<HTMLTextAreaElement>(null);
+	const composeLength = commentLength(composeText);
 	const [composeTags, setComposeTags] = useState<Record<string, boolean>>({
 		devocional: false,
 		exegese: false,
@@ -203,6 +208,8 @@ export default function ChapterClient({
 	// near the bottom of the scrollable sidebar) and should open upward instead.
 	const [menuOpensUp, setMenuOpensUp] = useState(false);
 	const [editText, setEditText] = useState("");
+	const editRef = useRef<HTMLTextAreaElement>(null);
+	const editLength = commentLength(editText);
 	const [editTags, setEditTags] = useState<Record<string, boolean>>({
 		devocional: false,
 		exegese: false,
@@ -528,10 +535,11 @@ export default function ChapterClient({
 				requireLogin();
 				return;
 			}
-			if (composeText.length < MIN_LEN || composeText.length > MAX_LEN) {
+			const { tooShort, tooLong } = commentLength(composeText);
+			if (tooShort || tooLong) {
 				handleNotification(
 					"info",
-					`Comentário deve ter entre ${MIN_LEN} e ${MAX_LEN} caracteres.`,
+					`Comentário deve ter entre ${COMMENT_MIN_LENGTH} e ${COMMENT_MAX_LENGTH} caracteres.`,
 				);
 				return;
 			}
@@ -715,10 +723,11 @@ export default function ChapterClient({
 		async (e: React.FormEvent) => {
 			e.preventDefault();
 			if (!editingComment) return;
-			if (editText.length < MIN_LEN || editText.length > MAX_LEN) {
+			const { tooShort, tooLong } = commentLength(editText);
+			if (tooShort || tooLong) {
 				handleNotification(
 					"info",
-					`Comentário deve ter entre ${MIN_LEN} e ${MAX_LEN} caracteres.`,
+					`Comentário deve ter entre ${COMMENT_MIN_LENGTH} e ${COMMENT_MAX_LENGTH} caracteres.`,
 				);
 				return;
 			}
@@ -1287,6 +1296,7 @@ export default function ChapterClient({
 										<div className="pt-3 px-4 overflow-hidden">
 											<form onSubmit={handleCompose}>
 												<textarea
+													ref={composeRef}
 													data-testid="comment-composer-textarea"
 													value={composeText}
 													onChange={(e) => {
@@ -1297,6 +1307,10 @@ export default function ChapterClient({
 													placeholder="Escreva seu comentário aqui…"
 													rows={6}
 													className="w-full border-none outline-none resize-y min-h-[150px] max-h-[60vh] text-[14px] text-[rgba(26,26,26,0.85)] dark:text-slate-100 leading-[25.2px] bg-transparent box-border"
+												/>
+												<InsertSourceButton
+													textareaRef={composeRef}
+													onInsert={setComposeText}
 												/>
 												{/* Footer */}
 												<div className="border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 pt-3 pb-4 mt-1">
@@ -1309,10 +1323,8 @@ export default function ChapterClient({
 														Cancelar
 													</Button>
 													{(() => {
-														const len = composeText.length;
-														const tooShort = len < MIN_LEN;
-														const tooLong = len > MAX_LEN;
-														const target = tooShort ? MIN_LEN : MAX_LEN;
+														const { shown, target, tooShort, tooLong } =
+															composeLength;
 														// Color encodes the state at a glance — amber while
 														// the user can't yet publish, red when over the cap.
 														const color = tooLong
@@ -1324,15 +1336,15 @@ export default function ChapterClient({
 															<span
 																className={`ml-auto mr-3 text-[11px] font-medium ${color}`}
 															>
-																{len}/{target} caracteres
+																{shown}/{target} caracteres
 															</span>
 														);
 													})()}
 													<Button
 														type="submit"
 														disabled={
-															composeText.length < MIN_LEN ||
-															composeText.length > MAX_LEN ||
+															composeLength.tooShort ||
+															composeLength.tooLong ||
 															composeSubmitting
 														}
 														variant="primary"
@@ -1424,17 +1436,20 @@ export default function ChapterClient({
 													</div>
 													<form onSubmit={handleEditSave}>
 														<textarea
+															ref={editRef}
 															value={editText}
 															onChange={(e) => setEditText(e.target.value)}
 															rows={5}
 															className="w-full border border-[#e2e8f0] dark:border-slate-700 rounded-lg px-3 py-2 text-[14px] text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 resize-y min-h-[120px] max-h-[60vh] focus:outline-none focus:ring-2 focus:ring-[#137ddb]/30 focus:border-[#137ddb] transition"
 														/>
+														<InsertSourceButton
+															textareaRef={editRef}
+															onInsert={setEditText}
+														/>
 														<div className="flex items-center gap-2 mt-2 justify-end">
 															{(() => {
-																const len = editText.length;
-																const tooShort = len < MIN_LEN;
-																const tooLong = len > MAX_LEN;
-																const target = tooShort ? MIN_LEN : MAX_LEN;
+																const { shown, target, tooShort, tooLong } =
+																	editLength;
 																const color = tooLong
 																	? "text-red-500 dark:text-red-400"
 																	: tooShort
@@ -1444,7 +1459,7 @@ export default function ChapterClient({
 																	<span
 																		className={`mr-auto text-[11px] font-medium ${color}`}
 																	>
-																		{len}/{target} caracteres
+																		{shown}/{target} caracteres
 																	</span>
 																);
 															})()}
@@ -1459,8 +1474,7 @@ export default function ChapterClient({
 															<Button
 																type="submit"
 																disabled={
-																	editText.length < MIN_LEN ||
-																	editText.length > MAX_LEN
+																	editLength.tooShort || editLength.tooLong
 																}
 																variant="primary"
 																className="text-[13px] font-semibold px-3 py-1.5 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"

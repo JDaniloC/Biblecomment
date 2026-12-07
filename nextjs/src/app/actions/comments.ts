@@ -22,6 +22,7 @@ import {
 import { NotifyMentionsUseCase } from "@/application/use-cases/NotifyMentionsUseCase";
 import type { Comment } from "@/domain/entities/Comment";
 import { logger } from "@/lib/logger";
+import { COMMENT_TOO_LONG_MESSAGE, stripSources } from "@/lib/comment-sources";
 import { evaluateBadges } from "./_badge-evaluator";
 
 const MENTION_REGEX = /@[A-Za-z0-9_]+/;
@@ -42,6 +43,10 @@ function appError(err: unknown, fallback: string): ActionResult<never> {
 	if (err instanceof Error) return { ok: false, error: err.message };
 	return { ok: false, error: fallback };
 }
+
+/** The author's own mistake: told to them, not logged as a failure. */
+const isTooLong = (err: unknown) =>
+	err instanceof Error && err.message === COMMENT_TOO_LONG_MESSAGE;
 
 /**
  * Toggle the current user's like on a comment via the CommentLike collection.
@@ -210,7 +215,7 @@ export async function createCommentAction(
 				"interaction",
 			],
 			hints: {
-				hasMentioned: MENTION_REGEX.test(draft.text) || undefined,
+				hasMentioned: MENTION_REGEX.test(stripSources(draft.text)) || undefined,
 			},
 		});
 
@@ -219,6 +224,7 @@ export async function createCommentAction(
 		// client doesn't render `Útil · ` (undefined) on the optimistic insert.
 		return { ok: true, data: { ...comment, likeCount: 0, likedByMe: false } };
 	} catch (err) {
+		if (isTooLong(err)) return appError(err, "Erro ao criar comentário.");
 		logger.error(
 			{ err, action: "createCommentAction", verseId },
 			"create comment failed",
@@ -273,6 +279,7 @@ export async function updateCommentAction(
 			if (err.message === "Comment not found")
 				return { ok: false, error: "NotFound" };
 		}
+		if (isTooLong(err)) return appError(err, "Erro ao atualizar comentário.");
 		logger.error(
 			{ err, action: "updateCommentAction", commentId },
 			"update comment failed",

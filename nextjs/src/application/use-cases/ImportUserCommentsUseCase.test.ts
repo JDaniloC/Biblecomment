@@ -426,3 +426,58 @@ describe("ImportUserCommentsUseCase", () => {
 		expect(findByAbbrevChapterVerse).not.toHaveBeenCalled();
 	});
 });
+
+describe("ImportUserCommentsUseCase and converted sources", () => {
+	const PLAIN = "A espera inventada ensina. (Ana Reis, Quietude, p. 3)";
+	const CONVERTED =
+		"A espera inventada ensina. [Fonte: Ana Reis, Quietude, p. 3]";
+
+	it.each([
+		["an export from before the conversion", CONVERTED, PLAIN],
+		["a converted export over an old comment", PLAIN, CONVERTED],
+	])("skips %s", async (_label, stored, row) => {
+		const { useCase, createMany } = setup({
+			existing: [fakeComment({ text: stored })],
+		});
+
+		const result = await useCase.execute("u-alice", [
+			{ bookReference: "Gn 1:1", text: row },
+		]);
+
+		expect(result).toEqual({ imported: 0, skipped: 1, failed: 0 });
+		expect(createMany).not.toHaveBeenCalled();
+	});
+
+	it("skips the same pair twice within one file", async () => {
+		const { useCase } = setup();
+
+		const result = await useCase.execute("u-alice", [
+			{ bookReference: "Gn 1:1", text: PLAIN },
+			{ bookReference: "Gn 1:1", text: CONVERTED },
+		]);
+
+		expect(result).toEqual({ imported: 1, skipped: 1, failed: 0 });
+	});
+
+	it("looks for the pair only on the same verse", async () => {
+		const { useCase } = setup({ existing: [fakeComment({ text: CONVERTED })] });
+
+		const result = await useCase.execute("u-alice", [
+			{ bookReference: "Gn 1:2", text: PLAIN },
+		]);
+
+		expect(result).toEqual({ imported: 1, skipped: 0, failed: 0 });
+	});
+
+	it("still imports a text that differs in punctuation when neither has a source", async () => {
+		const { useCase } = setup({
+			existing: [fakeComment({ text: "Uma frase, inventada." })],
+		});
+
+		const result = await useCase.execute("u-alice", [
+			{ bookReference: "Gn 1:1", text: "Uma frase inventada" },
+		]);
+
+		expect(result).toEqual({ imported: 1, skipped: 0, failed: 0 });
+	});
+});

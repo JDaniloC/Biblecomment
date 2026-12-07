@@ -3,7 +3,12 @@ import {
 	DeleteCommentUseCase,
 	CreateCommentUseCase,
 	ListCommunityCommentsUseCase,
+	UpdateCommentUseCase,
 } from "./CommentUseCases";
+import {
+	COMMENT_MAX_LENGTH,
+	COMMENT_TOO_LONG_MESSAGE,
+} from "@/lib/comment-sources";
 import type { ICommentRepository } from "@/domain/repositories/ICommentRepository";
 import type { IVerseRepository } from "@/domain/repositories/IVerseRepository";
 import type { ICommunityRepository } from "@/domain/repositories/ICommunityRepository";
@@ -305,5 +310,80 @@ describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 			}),
 		).rejects.toThrow("Unauthorized");
 		expect(create).not.toHaveBeenCalled();
+	});
+});
+
+describe("The comment limit does not count sources", () => {
+	const MARKER = "[Fonte: Obra Inventada, p. 3]";
+	const FULL = "a".repeat(COMMENT_MAX_LENGTH) + MARKER;
+	const OVER = "a".repeat(COMMENT_MAX_LENGTH + 1) + MARKER;
+
+	const verified = {
+		findByUsername: vi.fn().mockResolvedValue(fakeUser()),
+	} as unknown as IUserRepository;
+
+	const input = (text: string) => ({
+		verseId: "v1",
+		username: "stranger",
+		text,
+		tags: [],
+	});
+
+	it("creates a comment of 1000 characters plus a source", async () => {
+		const create = vi.fn().mockResolvedValue(fakeComment({ text: FULL }));
+		const uc = new CreateCommentUseCase(
+			{ create } as unknown as ICommentRepository,
+			makeVerseRepo(),
+			verified,
+		);
+
+		await uc.execute(input(FULL));
+
+		expect(create).toHaveBeenCalledWith(
+			expect.objectContaining({ text: FULL }),
+		);
+	});
+
+	it("refuses to create one of 1001 counted characters", async () => {
+		const create = vi.fn();
+		const uc = new CreateCommentUseCase(
+			{ create } as unknown as ICommentRepository,
+			makeVerseRepo(),
+			verified,
+		);
+
+		await expect(uc.execute(input(OVER))).rejects.toThrow(
+			COMMENT_TOO_LONG_MESSAGE,
+		);
+		expect(create).not.toHaveBeenCalled();
+	});
+
+	const updating = () => {
+		const update = vi.fn().mockResolvedValue(fakeComment());
+		const uc = new UpdateCommentUseCase({
+			findById: vi.fn().mockResolvedValue(fakeComment({ username: "alice" })),
+			update,
+		} as unknown as ICommentRepository);
+		return { uc, update };
+	};
+
+	it("updates to 1000 characters plus a source, and no further", async () => {
+		const { uc, update } = updating();
+
+		await uc.execute("c1", "alice", FULL, []);
+		await expect(uc.execute("c1", "alice", OVER, [])).rejects.toThrow(
+			COMMENT_TOO_LONG_MESSAGE,
+		);
+
+		expect(update).toHaveBeenCalledTimes(1);
+	});
+
+	it("tells a stranger they may not edit, whatever the length", async () => {
+		const { uc, update } = updating();
+
+		await expect(uc.execute("c1", "attacker", OVER, [])).rejects.toThrow(
+			"Unauthorized",
+		);
+		expect(update).not.toHaveBeenCalled();
 	});
 });
