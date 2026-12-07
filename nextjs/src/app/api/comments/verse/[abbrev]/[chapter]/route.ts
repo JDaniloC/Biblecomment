@@ -29,9 +29,8 @@ export async function POST(
 		const body = (await req.json()) as {
 			text?: string;
 			tags?: string[];
-			onTitle?: boolean;
 		};
-		const { text, tags = [], onTitle = true } = body;
+		const { text, tags = [] } = body;
 		if (!text) return badRequest("text é obrigatório");
 
 		await connectToDatabase();
