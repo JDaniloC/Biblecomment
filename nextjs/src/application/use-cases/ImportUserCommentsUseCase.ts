@@ -5,15 +5,39 @@ import { Comment } from "@/domain/entities/Comment";
 import { Verse } from "@/domain/entities/Verse";
 import { parseBookRef } from "@/lib/parse-book-ref";
 import { ImportCommentItemSchema } from "@/lib/schemas";
+import { hasSources, wordsOf } from "@/lib/comment-sources";
 import {
 	EmailNotVerifiedError,
 	isActiveAccount,
 	isEmailVerified,
 } from "@/lib/auth-guards";
 
+/**
+ * The comments seen so far. The same verse and the same text is a duplicate;
+ * so is the same verse and the same words when either side has a source, so
+ * that a file exported before sources were marked does not create twins.
+ */
+class SeenComments {
+	private readonly texts = new Set<string>();
+	/** Verse and words, with whether any of those comments has a source. */
+	private readonly words = new Map<string, boolean>();
+
+	has(verseId: string, text: string): boolean {
+		if (this.texts.has(`${verseId}::${text.trim()}`)) return true;
+		const sourced = this.words.get(`${verseId}::${wordsOf(text)}`);
+		return sourced !== undefined && (sourced || hasSources(text));
+	}
+
+	add(verseId: string, text: string): void {
+		this.texts.add(`${verseId}::${text.trim()}`);
+		const key = `${verseId}::${wordsOf(text)}`;
+		this.words.set(key, this.words.get(key) === true || hasSources(text));
+	}
+}
+
 export interface ImportResult {
 	imported: number;
-	/** Already present (same verse + same text). */
+	/** Already present (see SeenComments). */
 	skipped: number;
 	/**
 	 * Couldn't be created: malformed row, over a per-row limit (text, tags,
@@ -31,8 +55,8 @@ export interface ImportResult {
  * same order CreateCommentUseCase checks them in. The username comes from
  * that record, never from the session claim, so a rename is honoured.
  *
- * Idempotent — re-running with the same file is safe. Dedup key is
- * (verseId, normalized text) scoped to the username, so the user can
+ * Idempotent — re-running with the same file is safe. Duplicates are found
+ * per verse, scoped to the username (see SeenComments), so the user can
  * import after a delete-then-restore without producing twins.
  *
  * The input is untrusted: each row is validated on its own with the same
@@ -64,7 +88,8 @@ export class ImportUserCommentsUseCase {
 		if (items.length === 0) return { imported: 0, skipped: 0, failed: 0 };
 
 		const existing = await this.commentRepo.findByUsername(username);
-		const seen = new Set(existing.map((c) => `${c.verseId}::${c.text.trim()}`));
+		const seen = new SeenComments();
+		for (const comment of existing) seen.add(comment.verseId, comment.text);
 
 		// One lookup per distinct chapter instead of one per row.
 		const chapters = new Map<string, Promise<Verse[]>>();
@@ -110,12 +135,11 @@ export class ImportUserCommentsUseCase {
 				continue;
 			}
 
-			const key = `${verse._id}::${text}`;
-			if (seen.has(key)) {
+			if (seen.has(verse._id, text)) {
 				skipped++;
 				continue;
 			}
-			seen.add(key);
+			seen.add(verse._id, text);
 
 			toCreate.push({
 				verseId: verse._id,

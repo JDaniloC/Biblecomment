@@ -14,6 +14,18 @@ import {
 	isEmailVerified,
 	EmailNotVerifiedError,
 } from "@/lib/auth-guards";
+import {
+	COMMENT_MAX_LENGTH,
+	COMMENT_TOO_LONG_MESSAGE,
+	countedLength,
+} from "@/lib/comment-sources";
+
+/** Sources do not count; the minimum is asked for by the editors only. */
+function assertNotTooLong(text: string): void {
+	if (countedLength(text) > COMMENT_MAX_LENGTH) {
+		throw new Error(COMMENT_TOO_LONG_MESSAGE);
+	}
+}
 
 export class GetVerseCommentsUseCase {
 	constructor(private readonly commentRepo: ICommentRepository) {}
@@ -147,6 +159,7 @@ export class CreateCommentUseCase {
 		if (!isEmailVerified(user)) {
 			throw new EmailNotVerifiedError();
 		}
+		assertNotTooLong(input.text);
 
 		const verse = await this.verseRepo.findById(input.verseId);
 		if (!verse) throw new Error("Verse not found");
@@ -182,6 +195,7 @@ export class UpdateCommentUseCase {
 		const comment = await this.commentRepo.findById(id);
 		if (!comment) throw new Error("Comment not found");
 		if (comment.username !== username) throw new Error("Unauthorized");
+		assertNotTooLong(text);
 
 		const updated = await this.commentRepo.update(id, { text, tags });
 		if (!updated) throw new Error("Failed to update comment");

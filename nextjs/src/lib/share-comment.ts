@@ -4,6 +4,12 @@
  * import from both the client share button and the server OG route.
  */
 
+import {
+	COMMENT_MAX_LENGTH,
+	clipSources,
+	countedLength,
+} from "./comment-sources";
+
 export interface ShareableComment {
 	_id?: string;
 	text: string;
@@ -60,17 +66,19 @@ export function verseDeepLinkPath(verse: ShareVerseCoords): string {
 }
 
 /**
- * Trim and cap card text. Never exceeds `max` (the ellipsis is counted);
- * text exactly at the boundary is returned untouched (no ellipsis).
+ * Trim and cap card text. `max` is measured as the editors measure it, so the
+ * "[Fonte: …]" markers are not counted and one is never cut in half (the
+ * ellipsis is counted); text exactly at the boundary is returned untouched
+ * (no ellipsis).
  *
  * Default is 1000 — matches the platform's effective comment cap. The
  * card font auto-shrinks via [[pickCardFontSize]] so longer text still
  * fits without mid-word "decorrer d…" cutoffs.
  */
-export function clampForCard(text: string, max = 1000): string {
+export function clampForCard(text: string, max = COMMENT_MAX_LENGTH): string {
 	const trimmed = text.trim();
-	if (trimmed.length <= max) return trimmed;
-	return `${trimmed.slice(0, max - 1).trimEnd()}…`;
+	if (countedLength(trimmed) <= max) return trimmed;
+	return `${clipSources(trimmed, max - 1).trimEnd()}…`;
 }
 
 /**
@@ -88,13 +96,14 @@ export function pickCardFontSize(
 	format: "square" | "wide" = "square",
 ): number {
 	const wide = format === "wide";
-	// Tier boundaries are in characters; the rightmost tier handles the
-	// 1000-char cap from `clampForCard`.
+	// Tier boundaries are in characters; the rightmost tiers handle the cap
+	// from `clampForCard`, which sources can take well past 1000.
 	if (length <= 200) return wide ? 40 : 52;
 	if (length <= 320) return wide ? 34 : 44;
 	if (length <= 480) return wide ? 28 : 36;
 	if (length <= 700) return wide ? 24 : 30;
-	return wide ? 20 : 26;
+	if (length <= 1100) return wide ? 20 : 26;
+	return wide ? 17 : 21;
 }
 
 /** Formatted, copy-pasteable share text + link. */

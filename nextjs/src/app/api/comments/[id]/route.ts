@@ -28,6 +28,7 @@ import {
 import { EmailNotVerifiedError } from "@/lib/auth-guards";
 import { parseBody } from "@/lib/parse-body";
 import { CreateCommentSchema, UpdateCommentSchema } from "@/lib/schemas";
+import { COMMENT_TOO_LONG_MESSAGE } from "@/lib/comment-sources";
 
 type Params = { id: string };
 
@@ -95,6 +96,8 @@ export async function POST(
 			if (err.message === "Not a community member") return forbidden();
 			// Disabled or deleting account (CreateCommentUseCase's DB check).
 			if (err.message === "Unauthorized") return forbidden();
+			if (err.message === COMMENT_TOO_LONG_MESSAGE)
+				return badRequest(err.message);
 		}
 		return serverError(err);
 	}
@@ -157,6 +160,8 @@ export async function PATCH(
 			if (err.message === "Comment not found")
 				return notFound("Comentário não encontrado");
 			if (err.message === UNHIDE_ACCOUNT_DISABLED_ERROR) return forbidden();
+			if (err.message === COMMENT_TOO_LONG_MESSAGE)
+				return badRequest(err.message);
 		}
 		return serverError(err);
 	}

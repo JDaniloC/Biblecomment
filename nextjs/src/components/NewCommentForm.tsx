@@ -1,18 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useNotification } from "@/contexts/NotificationContext";
 import { commentsService } from "@/services/comments";
 import { TagIcon } from "@/components/TagIcon";
 import { TAG_META, TAG_ORDER, normalizeTags } from "@/lib/tag-meta";
 import type { CommentData } from "@/lib/comment-data";
 import { Button } from "@/components/Button";
+import { InsertSourceButton } from "@/components/InsertSourceButton";
+import {
+	COMMENT_MAX_LENGTH,
+	COMMENT_MIN_LENGTH,
+	commentLength,
+} from "@/lib/comment-sources";
 
 const TAGS = TAG_ORDER.map((key) => ({ key, meta: TAG_META[key] }));
-
-const MIN_LEN = 200;
-const MAX_LEN = 1000;
 
 interface NewCommentFormProps {
 	title: string;
@@ -49,7 +52,10 @@ export default function NewCommentForm(props: Props) {
 	});
 	const [submitting, setSubmitting] = useState(false);
 
-	const charValid = text.length >= MIN_LEN && text.length <= MAX_LEN;
+	const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+	const length = commentLength(text);
+	const charValid = !length.tooShort && !length.tooLong;
 
 	const handleTagToggle = useCallback((key: string) => {
 		setTags((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -70,7 +76,7 @@ export default function NewCommentForm(props: Props) {
 			if (!charValid) {
 				handleNotification(
 					"info",
-					`Reescreva o comentário entre ${MIN_LEN}-${MAX_LEN} caracteres!`,
+					`Reescreva o comentário entre ${COMMENT_MIN_LENGTH}-${COMMENT_MAX_LENGTH} caracteres!`,
 				);
 				return;
 			}
@@ -108,7 +114,9 @@ export default function NewCommentForm(props: Props) {
 	return (
 		<div className="p-5">
 			<div className="flex items-center justify-between mb-4">
-				<h2 className="text-lg font-semibold text-gray-800">{props.title}</h2>
+				<h2 className="text-lg font-semibold text-gray-800 dark:text-slate-100">
+					{props.title}
+				</h2>
 				<Button type="button" onClick={props.onClose} variant="muted">
 					<Image src="/assets/x.svg" alt="Fechar" width={20} height={20} />
 				</Button>
@@ -140,21 +148,25 @@ export default function NewCommentForm(props: Props) {
 						);
 					})}
 					<span className="ml-auto text-xs text-gray-400">
-						{text.length}/{text.length < MIN_LEN ? MIN_LEN : MAX_LEN}
+						{length.shown}/{length.target}
 					</span>
 				</div>
 
 				<label htmlFor="new-comment-text" className="sr-only">
 					Texto do comentário
 				</label>
-				<textarea
-					id="new-comment-text"
-					value={text}
-					onChange={handleTextChange}
-					placeholder="Descreva seu comentário"
-					rows={7}
-					className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm resize-y min-h-[150px] max-h-[60vh] focus:outline-none focus:ring-2 focus:ring-blue-400"
-				/>
+				<div>
+					<textarea
+						ref={textareaRef}
+						id="new-comment-text"
+						value={text}
+						onChange={handleTextChange}
+						placeholder="Descreva seu comentário"
+						rows={7}
+						className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm resize-y min-h-[150px] max-h-[60vh] focus:outline-none focus:ring-2 focus:ring-blue-400"
+					/>
+					<InsertSourceButton textareaRef={textareaRef} onInsert={setText} />
+				</div>
 
 				<Button
 					type="submit"
