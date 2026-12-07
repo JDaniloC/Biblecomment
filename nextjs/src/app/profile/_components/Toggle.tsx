@@ -28,7 +28,7 @@ export function Toggle({
 			disabled={disabled}
 			data-testid={dataTestid}
 			onClick={() => onChange(!checked)}
-			className={`shrink-0 w-9 h-5 rounded-[10px] border-none cursor-pointer relative transition-colors duration-200 p-0 mt-px disabled:opacity-60 disabled:cursor-not-allowed ${
+			className={`shrink-0 w-9 h-5 rounded-[10px] border-none relative transition-colors duration-200 p-0 mt-px disabled:opacity-60 disabled:cursor-not-allowed ${
 				checked ? "bg-brand" : "bg-slate-300 dark:bg-slate-600"
 			}`}
 		>

@@ -39,7 +39,7 @@ function Arrow({
 			aria-label={label}
 			data-testid={`chapter-arrow-${side}`}
 			style={side === "prev" ? { left: offset } : { right: offset }}
-			className="group fixed top-1/2 z-20 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 no-underline shadow-sm transition hover:border-brand hover:text-brand dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 lg:flex"
+			className="group fixed top-1/2 z-20 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 no-underline shadow-sm transition hover:border-brand hover:text-accent dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 lg:flex"
 		>
 			<svg
 				width="22"

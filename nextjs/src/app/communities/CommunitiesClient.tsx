@@ -11,6 +11,7 @@ import {
 	COMMUNITIES_TUTORIAL_NAME,
 } from "@/lib/tutorial-config";
 import type { Community } from "@/domain/entities/Community";
+import { Button, buttonClass } from "@/components/Button";
 
 interface ViewerSession {
 	name: string;
@@ -106,7 +107,11 @@ export default function CommunitiesClient({
 							href="/communities/new"
 							data-testid="community-create-link"
 							data-tour="communities-create"
-							className="bg-brand text-white font-semibold text-sm px-4 py-2 rounded-md hover:bg-brand/90 transition"
+							className={buttonClass({
+								variant: "primary",
+								size: "md",
+								className: "transition",
+							})}
 						>
 							Criar comunidade
 						</Link>
@@ -165,15 +170,17 @@ export default function CommunitiesClient({
 
 				{hasMore && (
 					<div className="flex justify-center mt-5">
-						<button
+						<Button
 							type="button"
 							onClick={loadMore}
 							disabled={loading}
 							data-testid="communities-load-more"
-							className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+							variant="secondary"
+							size="md"
+							className="border transition disabled:opacity-50"
 						>
 							{loading ? "Carregando…" : "Carregar mais"}
-						</button>
+						</Button>
 					</div>
 				)}
 			</main>

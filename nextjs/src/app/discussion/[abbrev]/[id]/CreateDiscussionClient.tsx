@@ -7,6 +7,7 @@ import { Book } from "@/domain/entities/Book";
 import { discussionsService } from "@/services/discussions";
 import { useNotification } from "@/contexts/NotificationContext";
 import { AppHeader } from "@/components/AppHeader";
+import { Button } from "@/components/Button";
 
 interface SessionUser {
 	name: string;
@@ -173,23 +174,25 @@ export default function CreateDiscussionClient({
 						{renderWithHighlight(sourceComment.text, quoteStart, quoteEnd)}
 					</p>
 					<div className="mt-3 flex flex-wrap items-center gap-2">
-						<button
+						<Button
 							type="button"
 							onClick={captureSelection}
 							data-testid="highlight-btn"
-							className="text-xs font-medium text-brand border border-brand/40 rounded-md px-2.5 py-1 hover:bg-brand-soft transition"
+							variant="outline-faint"
+							className="text-xs font-medium border rounded-md px-2.5 py-1 transition"
 						>
 							Destacar trecho selecionado
-						</button>
+						</Button>
 						{hasHighlight && (
-							<button
+							<Button
 								type="button"
 								onClick={clearSelection}
 								data-testid="clear-highlight-btn"
-								className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
+								variant="muted"
+								className="text-xs transition"
 							>
 								Limpar destaque
-							</button>
+							</Button>
 						)}
 						<span className="text-[11px] text-slate-400 dark:text-slate-500">
 							{hasHighlight
@@ -243,15 +246,17 @@ export default function CreateDiscussionClient({
 						</p>
 					</div>
 					<div className="flex justify-end">
-						<button
+						<Button
 							type="button"
 							onClick={handleSubmit}
 							disabled={submitting || !title.trim() || !body.trim()}
 							data-testid="submit-discussion"
-							className="bg-brand text-white font-semibold text-sm px-4 py-2 rounded-md hover:bg-brand/90 transition disabled:opacity-50"
+							variant="primary"
+							size="md"
+							className="transition disabled:opacity-50"
 						>
 							{submitting ? "Criando…" : "Criar discussão"}
-						</button>
+						</Button>
 					</div>
 				</section>
 			</main>

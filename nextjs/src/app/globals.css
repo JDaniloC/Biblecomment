@@ -6,6 +6,13 @@
 	/* #1075d3 instead of #137ddb so white-on-brand passes WCAG AA (4.73:1
      vs the previous 4.21:1). Visually near-identical; same hue, ~5% darker. */
 	--color-brand: #1075d3;
+	/* Hover of a brand fill: darker, so white text gains contrast. */
+	--color-brand-strong: #0b5fab;
+	/* Blue used as text (`accent`) and secondary grey (`muted`). Both are
+     redefined under .dark, and both hold 4.5:1 over the page, the grey
+     hover surfaces and the brand tint. `brand` stays for fills and borders. */
+	--color-accent: #0c68bd;
+	--color-muted: #5b6b83;
 	--color-brand-soft: rgba(16, 117, 211, 0.12);
 	--color-brand-light: rgba(16, 117, 211, 0.08);
 	--color-brand-tint: rgba(16, 117, 211, 0.07);
@@ -30,6 +37,8 @@
 .dark {
 	--background: #0f172a;
 	--foreground: #e2e8f0;
+	--color-accent: #60a5fa;
+	--color-muted: #90a1b9;
 }
 
 body {
@@ -48,6 +57,29 @@ body {
      `zoom` is used instead of transform so sticky/fixed and portals keep
      working. Default 1 = no visual change anywhere. */
 	zoom: var(--bc-text-scale, 1);
+}
+
+/* Tailwind v4 leaves buttons with the arrow cursor. The pointer is decided here,
+   once, for every enabled control: don't repeat `cursor-pointer` on buttons.
+   Living in `base`, any `cursor-*` utility still overrides it. */
+@layer base {
+	button:not(:disabled),
+	[role="button"]:not([aria-disabled="true"]),
+	select:not(:disabled),
+	summary,
+	input:where(
+			[type="checkbox"],
+			[type="radio"],
+			[type="file"],
+			[type="submit"],
+			[type="button"],
+			[type="reset"]
+		):not(:disabled),
+	label:has(
+		input:where([type="checkbox"], [type="radio"], [type="file"]):not(:disabled)
+	) {
+		cursor: pointer;
+	}
 }
 
 /* a11y: every focusable element must have a visible keyboard outline.

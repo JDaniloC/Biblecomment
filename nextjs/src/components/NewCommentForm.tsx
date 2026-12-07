@@ -7,6 +7,7 @@ import { commentsService } from "@/services/comments";
 import { TagIcon } from "@/components/TagIcon";
 import { TAG_META, TAG_ORDER, normalizeTags } from "@/lib/tag-meta";
 import type { CommentData } from "@/lib/comment-data";
+import { Button } from "@/components/Button";
 
 const TAGS = TAG_ORDER.map((key) => ({ key, meta: TAG_META[key] }));
 
@@ -108,13 +109,9 @@ export default function NewCommentForm(props: Props) {
 		<div className="p-5">
 			<div className="flex items-center justify-between mb-4">
 				<h2 className="text-lg font-semibold text-gray-800">{props.title}</h2>
-				<button
-					type="button"
-					onClick={props.onClose}
-					className="text-gray-400 hover:text-gray-600"
-				>
+				<Button type="button" onClick={props.onClose} variant="muted">
 					<Image src="/assets/x.svg" alt="Fechar" width={20} height={20} />
-				</button>
+				</Button>
 			</div>
 
 			<form onSubmit={handleSubmit} className="space-y-4">
@@ -159,13 +156,14 @@ export default function NewCommentForm(props: Props) {
 					className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm resize-y min-h-[150px] max-h-[60vh] focus:outline-none focus:ring-2 focus:ring-blue-400"
 				/>
 
-				<button
+				<Button
 					type="submit"
 					disabled={!charValid || submitting}
-					className="w-full bg-green-600 text-white py-2 rounded-lg font-medium hover:bg-green-700 disabled:opacity-50 transition"
+					variant="success"
+					className="w-full py-2 rounded-lg font-medium disabled:opacity-50 transition"
 				>
 					{submitting ? "Enviando..." : "Enviar"}
-				</button>
+				</Button>
 			</form>
 		</div>
 	);

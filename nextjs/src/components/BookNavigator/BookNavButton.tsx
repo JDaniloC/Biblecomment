@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useBookNav } from "@/contexts/BookNavContext";
 import { chapterFromPath } from "@/lib/bible-nav";
 import { useBooks } from "./useBooks";
+import { Button } from "@/components/Button";
 
 /** The header's way into the books (md up; phones use the tab bar). Says where you are. */
 export function BookNavButton() {
@@ -16,7 +17,7 @@ export function BookNavButton() {
 	const label = current && book ? `${book.name} ${current.chapter}` : "Livros";
 
 	return (
-		<button
+		<Button
 			type="button"
 			onClick={toggle}
 			aria-haspopup="dialog"
@@ -24,7 +25,8 @@ export function BookNavButton() {
 			title="Escolher livro e capítulo"
 			data-testid="header-books-button"
 			data-tour="livros-link"
-			className="hidden md:inline-flex h-9 flex-shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 transition-colors hover:border-brand hover:text-brand dark:border-slate-700 dark:text-slate-200"
+			variant="secondary-accent"
+			className="hidden md:inline-flex h-9 flex-shrink-0 items-center gap-2 rounded-lg border px-3 text-[13px] font-semibold transition-colors"
 		>
 			<svg
 				width="16"
@@ -45,6 +47,6 @@ export function BookNavButton() {
 			<span aria-hidden="true" className="text-[10px] text-slate-400">
 				▼
 			</span>
-		</button>
+		</Button>
 	);
 }

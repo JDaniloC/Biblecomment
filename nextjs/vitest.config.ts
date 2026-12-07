@@ -4,6 +4,10 @@ export default defineConfig({
 	resolve: {
 		tsconfigPaths: true,
 	},
+	// tsconfig keeps `jsx: preserve` for Next; tests need the JSX compiled.
+	oxc: {
+		jsx: { runtime: "automatic" },
+	},
 	test: {
 		environment: "node",
 		globals: false,

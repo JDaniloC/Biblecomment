@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { usersService } from "@/services/users";
+import { Button } from "@/components/Button";
 
 export default function ResetPasswordPage() {
 	return (
@@ -244,10 +245,12 @@ function ResetPasswordContent() {
 							</div>
 						</div>
 
-						<button
+						<Button
 							type="submit"
 							disabled={loading || !token}
-							className="w-full inline-flex items-center justify-center gap-2 bg-brand text-white py-2.5 rounded-lg font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition"
+							variant="primary"
+							size="block"
+							className="inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition"
 						>
 							{loading && (
 								<svg
@@ -275,7 +278,7 @@ function ResetPasswordContent() {
 								</svg>
 							)}
 							{loading ? "Redefinindo..." : "Redefinir senha"}
-						</button>
+						</Button>
 					</form>
 
 					<p className="mt-6 text-center text-sm text-stone-500 dark:text-stone-400">

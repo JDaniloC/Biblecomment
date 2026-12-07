@@ -6,6 +6,7 @@ import { notificationsService } from "@/services/notifications";
 import { PushToggle } from "@/components/PushToggle";
 import { syncAppBadge } from "@/lib/app-badge";
 import type { Notification } from "@/domain/entities/Notification";
+import { Button } from "@/components/Button";
 
 const POLL_INTERVAL_MS = 60_000;
 
@@ -116,13 +117,14 @@ export function NotificationsPanel({
 					Notificações
 				</span>
 				{unread > 0 && (
-					<button
+					<Button
 						type="button"
 						onClick={handleMarkAllRead}
-						className="text-[11px] text-brand hover:underline"
+						variant="link"
+						className="text-[11px]"
 					>
 						Marcar todas como lidas
-					</button>
+					</Button>
 				)}
 			</div>
 			<PushToggle />

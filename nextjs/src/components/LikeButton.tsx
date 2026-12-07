@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/Button";
+
 interface Props {
 	liked: boolean;
 	count: number;
@@ -24,18 +26,15 @@ export function LikeButton({
 	testId,
 }: Props) {
 	return (
-		<button
+		<Button
 			type="button"
 			onClick={onToggle}
 			disabled={disabled}
 			title={label}
 			data-testid={testId}
 			aria-pressed={liked}
-			className={`flex items-center gap-[5px] px-2 h-[26px] rounded-[5px] border-none bg-transparent cursor-pointer font-medium text-xs whitespace-nowrap transition disabled:opacity-50 ${
-				liked
-					? "text-brand"
-					: "text-slate-400 dark:text-slate-500 hover:text-brand"
-			}`}
+			variant={liked ? "accent" : "muted-accent"}
+			className="flex items-center gap-[5px] px-2 h-[26px] rounded-[5px] border-none bg-transparent font-medium text-xs whitespace-nowrap transition disabled:opacity-50"
 		>
 			<svg
 				width="13"
@@ -53,6 +52,6 @@ export function LikeButton({
 				{label} ·{" "}
 			</span>
 			{count}
-		</button>
+		</Button>
 	);
 }

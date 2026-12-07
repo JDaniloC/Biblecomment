@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import { useNotification } from "@/contexts/NotificationContext";
 import { formatVerseShare, type ShareableVerse } from "@/lib/share-verse";
+import { Button } from "@/components/Button";
 
 interface Props {
 	verse: ShareableVerse;
@@ -41,7 +42,7 @@ export function CopyVerseButton({
 	const accessibleLabel = label || "Copiar versículo com referência";
 
 	return (
-		<button
+		<Button
 			type="button"
 			onClick={(e) => {
 				e.stopPropagation();
@@ -49,7 +50,8 @@ export function CopyVerseButton({
 			}}
 			title={accessibleLabel}
 			aria-label={accessibleLabel}
-			className={`inline-flex items-center gap-1.5 text-xs text-gray-500 dark:text-slate-400 hover:text-brand dark:hover:text-brand transition px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-slate-800 ${className}`}
+			variant="muted-accent"
+			className={`inline-flex items-center gap-1.5 text-xs transition px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-slate-800 ${className}`}
 		>
 			<svg
 				width="14"
@@ -72,6 +74,6 @@ export function CopyVerseButton({
 			</svg>
 			{label && <span>{copied ? "Copiado!" : label}</span>}
 			{!label && copied && <span className="sr-only">Copiado!</span>}
-		</button>
+		</Button>
 	);
 }

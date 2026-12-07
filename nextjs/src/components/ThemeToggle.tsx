@@ -2,6 +2,7 @@
 
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/Button";
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
 	const { resolvedTheme, setTheme } = useTheme();
@@ -12,12 +13,14 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
 	const isDark = mounted && resolvedTheme === "dark";
 
 	return (
-		<button
+		<Button
 			type="button"
 			aria-label={isDark ? "Ativar modo claro" : "Ativar modo escuro"}
 			title={isDark ? "Modo claro" : "Modo escuro"}
 			onClick={() => setTheme(isDark ? "light" : "dark")}
-			className={`inline-flex items-center justify-center w-9 h-9 rounded-md text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors ${className}`}
+			variant="ghost"
+			size="icon"
+			className={`transition-colors ${className}`}
 		>
 			{!mounted ? (
 				<span className="w-4 h-4" />
@@ -49,6 +52,6 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
 					<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
 				</svg>
 			)}
-		</button>
+		</Button>
 	);
 }

@@ -122,7 +122,7 @@ export function MobileTabBar({ user }: { user: SessionUser | null }) {
 	// With the books panel open, its tab is the one that is "on".
 	function cls(id: TabId) {
 		const active = bookNav.isOpen ? id === "livros" : current === id;
-		return `${TAB_BASE} ${active ? "text-brand" : "text-slate-500 dark:text-slate-400"}`;
+		return `${TAB_BASE} ${active ? "text-accent" : "text-slate-500 dark:text-slate-400"}`;
 	}
 
 	return (
@@ -146,7 +146,7 @@ export function MobileTabBar({ user }: { user: SessionUser | null }) {
 					onClick={bookNav.toggle}
 					aria-haspopup="dialog"
 					aria-expanded={bookNav.isOpen}
-					className={`${cls("livros")} bg-transparent border-none cursor-pointer`}
+					className={`${cls("livros")} bg-transparent border-none`}
 					data-testid="tab-livros"
 				>
 					{ICON.livros}
@@ -172,7 +172,7 @@ export function MobileTabBar({ user }: { user: SessionUser | null }) {
 					<button
 						type="button"
 						onClick={() => setNotifOpen(true)}
-						className={`${cls("notificacoes")} relative bg-transparent border-none cursor-pointer`}
+						className={`${cls("notificacoes")} relative bg-transparent border-none`}
 						data-testid="tab-notificacoes"
 					>
 						{ICON.notificacoes}

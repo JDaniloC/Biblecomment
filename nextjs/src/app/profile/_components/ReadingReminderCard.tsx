@@ -10,6 +10,7 @@ import {
 } from "@/domain/entities/ReadingReminderPreference";
 import { Toggle } from "./Toggle";
 import { PushToggle } from "@/components/PushToggle";
+import { Button } from "@/components/Button";
 
 /** "07:30" for 7.5, "00:00" for 0, "23:30" for 23.5. */
 function formatHourLocal(h: number): string {
@@ -147,13 +148,15 @@ export function ReadingReminderCard() {
 				</div>
 			)}
 
-			<button
+			<Button
 				onClick={save}
 				disabled={loading || saving}
-				className="h-[35.5px] px-5 bg-brand text-white rounded-[7px] text-[13px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+				variant="primary"
+				size="form"
+				className="disabled:opacity-60 disabled:cursor-not-allowed"
 			>
 				{saving ? "Salvando…" : "Salvar lembrete"}
-			</button>
+			</Button>
 		</div>
 	);
 }

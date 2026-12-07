@@ -8,6 +8,7 @@ import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepo
 import { GetDiscussionsByCommentUseCase } from "@/application/use-cases/DiscussionUseCases";
 import { AppHeader } from "@/components/AppHeader";
 import { DiscussionCard } from "@/components/DiscussionCard";
+import { buttonClass } from "@/components/Button";
 
 type Params = { abbrev: string; commentId: string };
 
@@ -82,7 +83,11 @@ export default async function CommentDiscussionsPage({
 					<Link
 						href={`/discussion/${abbrev}/new?commentId=${comment._id}`}
 						data-testid="new-discussion"
-						className="bg-brand text-white font-semibold text-sm px-4 py-2 rounded-md hover:bg-brand/90 transition whitespace-nowrap"
+						className={buttonClass({
+							variant: "primary",
+							size: "md",
+							className: "transition whitespace-nowrap",
+						})}
 					>
 						+ Nova discussão
 					</Link>

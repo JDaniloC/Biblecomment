@@ -15,6 +15,7 @@ import { commentsService } from "@/services/comments";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { NotificationsBell } from "@/components/NotificationsBell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { Button, buttonClass } from "@/components/Button";
 
 interface SessionUser {
 	name: string;
@@ -409,12 +410,13 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 				<div className="flex-1" />
 				<NotificationsBell />
 				<ThemeToggle />
-				<button
+				<Button
 					onClick={() => signOut({ callbackUrl: "/login" })}
-					className="text-[13px] text-slate-400 dark:text-slate-500 bg-transparent border-none cursor-pointer hover:text-slate-600 dark:hover:text-slate-300"
+					variant="muted"
+					className="text-[13px] bg-transparent border-none"
 				>
 					Sair
-				</button>
+				</Button>
 			</header>
 
 			<main
@@ -439,7 +441,7 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 								onClick={() => setTab(t.id)}
 								className={
 									active
-										? "px-4 py-2.5 text-sm font-semibold border-b-2 border-brand text-brand whitespace-nowrap"
+										? "px-4 py-2.5 text-sm font-semibold border-b-2 border-brand text-accent whitespace-nowrap"
 										: "px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 whitespace-nowrap"
 								}
 							>
@@ -461,14 +463,15 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 							<h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">
 								Comentários reportados
 							</h1>
-							<button
+							<Button
 								type="button"
 								onClick={load}
-								className="text-xs text-brand hover:underline disabled:opacity-50"
+								variant="link"
+								className="text-xs disabled:opacity-50"
 								disabled={loading}
 							>
 								{loading ? "Atualizando…" : "Atualizar"}
-							</button>
+							</Button>
 						</div>
 
 						{loading ? (
@@ -516,22 +519,26 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 												Reportado por: {(c.reporters ?? []).join(", ")}
 											</span>
 											<div className="ml-auto flex gap-2">
-												<button
+												<Button
 													type="button"
 													onClick={() => handleClear(c._id)}
 													disabled={busyId === c._id}
-													className="text-[12px] px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+													variant="subtle"
+													size="compact"
+													className="border transition disabled:opacity-50"
 												>
 													Limpar reports
-												</button>
-												<button
+												</Button>
+												<Button
 													type="button"
 													onClick={() => handleDelete(c._id)}
 													disabled={busyId === c._id}
-													className="text-[12px] px-3 py-1.5 rounded-md bg-red-600 text-white hover:bg-red-700 transition disabled:opacity-50"
+													variant="danger"
+													size="compact"
+													className="transition disabled:opacity-50"
 												>
 													Deletar comentário
-												</button>
+												</Button>
 											</div>
 										</div>
 									</div>
@@ -554,16 +561,17 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 									</span>
 								)}
 							</h2>
-							<button
+							<Button
 								type="button"
 								onClick={() => resetAllComments(searchQuery)}
-								className="text-xs text-brand hover:underline disabled:opacity-50"
+								variant="link"
+								className="text-xs disabled:opacity-50"
 								disabled={allLoading}
 							>
 								{allLoading && allComments.length === 0
 									? "Atualizando…"
 									: "Atualizar"}
-							</button>
+							</Button>
 						</div>
 
 						<form
@@ -581,24 +589,28 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 								placeholder="Buscar por texto, usuário ou referência…"
 								className="flex-1 min-w-[200px] border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
 							/>
-							<button
+							<Button
 								type="submit"
-								className="text-sm font-semibold px-4 py-2 rounded-md bg-brand text-white hover:opacity-90 transition disabled:opacity-50"
+								variant="primary"
+								size="md"
+								className="transition disabled:opacity-50"
 								disabled={allLoading}
 							>
 								Buscar
-							</button>
+							</Button>
 							{searchQuery && (
-								<button
+								<Button
 									type="button"
 									onClick={() => {
 										setSearchInput("");
 										setSearchQuery("");
 									}}
-									className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+									variant="subtle"
+									size="md"
+									className="border transition"
 								>
 									Limpar
-								</button>
+								</Button>
 							)}
 						</form>
 
@@ -685,19 +697,17 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 											{c.text}
 										</p>
 										<div className="flex items-center gap-2 flex-wrap justify-end">
-											<button
+											<Button
 												type="button"
 												onClick={() => handleToggleVerified(c._id)}
 												disabled={busyId === c._id}
-												className={
-													c.verified
-														? "text-[12px] px-3 py-1.5 rounded-md border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition disabled:opacity-50"
-														: "text-[12px] px-3 py-1.5 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 transition disabled:opacity-50"
-												}
+												variant={c.verified ? "success-outline" : "success"}
+												size="compact"
+												className={`transition disabled:opacity-50${c.verified ? " border" : ""}`}
 											>
 												{c.verified ? "Desverificar" : "Verificar"}
-											</button>
-											<button
+											</Button>
+											<Button
 												type="button"
 												data-testid={`hide-toggle-${c._id}`}
 												onClick={() => handleToggleHidden(c)}
@@ -711,36 +721,38 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 														? "Reexiba reativando a conta do autor"
 														: undefined
 												}
-												className={
-													c.hiddenAt
-														? "text-[12px] px-3 py-1.5 rounded-md border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition disabled:opacity-50"
-														: "text-[12px] px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
-												}
+												variant={c.hiddenAt ? "warning-outline" : "subtle"}
+												size="compact"
+												className="border transition disabled:opacity-50"
 											>
 												{c.hiddenAt ? "Reexibir" : "Ocultar"}
-											</button>
-											<button
+											</Button>
+											<Button
 												type="button"
 												onClick={() => handleDeleteFromAll(c._id)}
 												disabled={busyId === c._id}
-												className="text-[12px] px-3 py-1.5 rounded-md bg-red-600 text-white hover:bg-red-700 transition disabled:opacity-50"
+												variant="danger"
+												size="compact"
+												className="transition disabled:opacity-50"
 											>
 												Deletar
-											</button>
+											</Button>
 										</div>
 									</div>
 								))}
 
 								{nextCursor && (
 									<div className="flex items-center justify-center mt-2">
-										<button
+										<Button
 											type="button"
 											onClick={loadMoreComments}
 											disabled={allLoading}
-											className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+											variant="secondary"
+											size="md"
+											className="border transition disabled:opacity-50"
 										>
 											{allLoading ? "Carregando…" : "Carregar mais"}
-										</button>
+										</Button>
 									</div>
 								)}
 							</div>
@@ -761,16 +773,17 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 									</span>
 								)}
 							</h2>
-							<button
+							<Button
 								type="button"
 								onClick={() => resetUsers(usersQuery)}
-								className="text-xs text-brand hover:underline disabled:opacity-50"
+								variant="link"
+								className="text-xs disabled:opacity-50"
 								disabled={usersLoading}
 							>
 								{usersLoading && users.length === 0
 									? "Atualizando…"
 									: "Atualizar"}
-							</button>
+							</Button>
 						</div>
 
 						<form
@@ -788,24 +801,28 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 								placeholder="Buscar por username, email ou nome…"
 								className="flex-1 min-w-[200px] border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
 							/>
-							<button
+							<Button
 								type="submit"
-								className="text-sm font-semibold px-4 py-2 rounded-md bg-brand text-white hover:opacity-90 transition disabled:opacity-50"
+								variant="primary"
+								size="md"
+								className="transition disabled:opacity-50"
 								disabled={usersLoading}
 							>
 								Buscar
-							</button>
+							</Button>
 							{usersQuery && (
-								<button
+								<Button
 									type="button"
 									onClick={() => {
 										setUsersInput("");
 										setUsersQuery("");
 									}}
-									className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+									variant="subtle"
+									size="md"
+									className="border transition"
 								>
 									Limpar
-								</button>
+								</Button>
 							)}
 						</form>
 
@@ -868,48 +885,50 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 										<div className="flex items-center gap-2 flex-wrap justify-end">
 											<Link
 												href={`/u/${u.username}`}
-												className="text-[12px] px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+												className={buttonClass({
+													variant: "subtle",
+													size: "compact",
+													className: "border transition",
+												})}
 											>
 												Ver perfil
 											</Link>
-											<button
+											<Button
 												type="button"
 												onClick={() => handleUserModeratorToggle(u)}
 												disabled={busyEmail === u.email}
-												className={
-													u.moderator
-														? "text-[12px] px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
-														: "text-[12px] px-3 py-1.5 rounded-md bg-brand text-white hover:opacity-90 transition disabled:opacity-50"
-												}
+												variant={u.moderator ? "subtle" : "primary"}
+												size="compact"
+												className={`transition disabled:opacity-50${u.moderator ? " border" : ""}`}
 											>
 												{u.moderator ? "Rebaixar" : "Promover"}
-											</button>
+											</Button>
 											{/* A moderator can't disable or delete their own account
                           from here — avoids locking yourself out. */}
 											{u.email !== user.email && (
 												<>
-													<button
+													<Button
 														type="button"
 														data-testid={`disable-toggle-${u.username}`}
 														onClick={() => handleToggleDisabled(u)}
 														disabled={busyEmail === u.email}
-														className={
-															u.disabled
-																? "text-[12px] px-3 py-1.5 rounded-md bg-amber-600 text-white hover:bg-amber-700 transition disabled:opacity-50"
-																: "text-[12px] px-3 py-1.5 rounded-md border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition disabled:opacity-50"
-														}
+														variant={u.disabled ? "warning" : "warning-outline"}
+														size="compact"
+														className={`transition disabled:opacity-50${u.disabled ? "" : " border"}`}
 													>
 														{u.disabled ? "Reativar" : "Desativar"}
-													</button>
-													<button
+													</Button>
+													<Button
 														type="button"
 														data-testid={`delete-user-${u.username}`}
 														onClick={() => handleDeleteUser(u)}
 														disabled={busyEmail === u.email}
-														className="text-[12px] px-3 py-1.5 rounded-md bg-red-600 text-white hover:bg-red-700 transition disabled:opacity-50"
+														variant="danger"
+														size="compact"
+														className="transition disabled:opacity-50"
 													>
 														Excluir
-													</button>
+													</Button>
 												</>
 											)}
 										</div>
@@ -918,14 +937,16 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 
 								{usersCursor && (
 									<div className="flex items-center justify-center mt-2">
-										<button
+										<Button
 											type="button"
 											onClick={loadMoreUsers}
 											disabled={usersLoading}
-											className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+											variant="secondary"
+											size="md"
+											className="border transition disabled:opacity-50"
 										>
 											{usersLoading ? "Carregando…" : "Carregar mais"}
-										</button>
+										</Button>
 									</div>
 								)}
 							</div>

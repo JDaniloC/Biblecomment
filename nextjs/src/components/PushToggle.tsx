@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/Button";
 
 type Status =
 	| "loading"
@@ -137,18 +138,15 @@ export function PushToggle() {
 			<span>
 				{on ? "Notificações push ativadas" : "Receber notificações push"}
 			</span>
-			<button
+			<Button
 				type="button"
 				disabled={status === "busy"}
 				onClick={on ? disable : enable}
-				className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold transition disabled:opacity-60 ${
-					on
-						? "border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-						: "bg-brand text-white hover:opacity-90"
-				}`}
+				variant={on ? "subtle" : "primary"}
+				className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold transition disabled:opacity-60${on ? " border" : ""}`}
 			>
 				{status === "busy" ? "…" : on ? "Desativar" : "Ativar"}
-			</button>
+			</Button>
 		</div>
 	);
 }

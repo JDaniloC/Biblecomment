@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { usersService } from "@/services/users";
+import { Button } from "@/components/Button";
 
 export default function ForgotPasswordPage() {
 	const [email, setEmail] = useState("");
@@ -154,10 +155,12 @@ export default function ForgotPasswordPage() {
 								</div>
 							</div>
 
-							<button
+							<Button
 								type="submit"
 								disabled={loading}
-								className="w-full inline-flex items-center justify-center gap-2 bg-brand text-white py-2.5 rounded-lg font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition"
+								variant="primary"
+								size="block"
+								className="inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition"
 							>
 								{loading && (
 									<svg
@@ -185,7 +188,7 @@ export default function ForgotPasswordPage() {
 									</svg>
 								)}
 								{loading ? "Enviando..." : "Enviar link de redefinição"}
-							</button>
+							</Button>
 						</form>
 					)}
 

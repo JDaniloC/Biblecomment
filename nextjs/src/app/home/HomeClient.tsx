@@ -15,6 +15,7 @@ import {
 	type FeedCursor,
 	type DiscussionFeedItem,
 } from "@/services/feed";
+import { Button, buttonClass } from "@/components/Button";
 
 interface Props {
 	books: Book[];
@@ -352,14 +353,16 @@ function FeedSection({
 						))}
 						{recentCursor && (
 							<div className="flex justify-center mt-2">
-								<button
+								<Button
 									type="button"
 									onClick={() => loadRecent(recentCursor)}
 									disabled={loading}
-									className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+									variant="secondary"
+									size="md"
+									className="border transition disabled:opacity-50"
 								>
 									{loading ? "Carregando…" : "Carregar mais"}
-								</button>
+								</Button>
 							</div>
 						)}
 						{!recentLoaded && loading && <Loading />}
@@ -376,14 +379,16 @@ function FeedSection({
 						))}
 						{followingCursor && (
 							<div className="flex justify-center mt-2">
-								<button
+								<Button
 									type="button"
 									onClick={() => loadFollowing(followingCursor)}
 									disabled={loading}
-									className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+									variant="secondary"
+									size="md"
+									className="border transition disabled:opacity-50"
 								>
 									{loading ? "Carregando…" : "Carregar mais"}
-								</button>
+								</Button>
 							</div>
 						)}
 						{!followingLoaded && loading && <Loading />}
@@ -452,7 +457,11 @@ function FeedAuthCta() {
 				<Link
 					href="/register"
 					rel="nofollow"
-					className="inline-flex items-center h-9 px-4 rounded-md bg-brand text-white text-sm font-semibold no-underline hover:opacity-90 transition"
+					className={buttonClass({
+						variant: "primary",
+						className:
+							"inline-flex items-center h-9 px-4 rounded-md text-sm font-semibold no-underline transition",
+					})}
 				>
 					Criar conta
 				</Link>
@@ -544,7 +553,7 @@ export default function HomeClient({
 									onClick={() => setFilter(t)}
 									className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
 										filter === t
-											? "bg-blue-600 text-white"
+											? "bg-brand text-white"
 											: "bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700"
 									}`}
 								>

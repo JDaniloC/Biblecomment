@@ -13,6 +13,7 @@ import {
 import type { Book } from "@/domain/entities/Book";
 import { useBooks } from "./useBooks";
 import { useTodayReading } from "./useTodayReading";
+import { Button } from "@/components/Button";
 
 const TESTAMENT_LABEL: Record<string, string> = {
 	VT: "Antigo Testamento",
@@ -82,7 +83,7 @@ function Panel({ pathname }: { pathname: string }) {
 					onClick={() => setExpanded(isOpenBook ? null : book.abbrev)}
 					className={`flex w-full items-center gap-2 rounded-md px-3 py-2.5 md:py-1.5 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-slate-800 ${
 						isCurrent
-							? "font-semibold text-brand"
+							? "font-semibold text-accent"
 							: "text-slate-700 dark:text-slate-200"
 					}`}
 				>
@@ -107,7 +108,7 @@ function Panel({ pathname }: { pathname: string }) {
 										className={`rounded-md border py-2 md:py-1.5 text-center text-sm no-underline transition ${
 											here
 												? "border-brand bg-brand font-semibold text-white"
-												: "border-slate-200 text-slate-600 hover:border-brand hover:text-brand dark:border-slate-700 dark:text-slate-300"
+												: "border-slate-200 text-slate-600 hover:border-brand hover:text-accent dark:border-slate-700 dark:text-slate-300"
 										}`}
 									>
 										{chapter}
@@ -141,14 +142,15 @@ function Panel({ pathname }: { pathname: string }) {
 					<h2 className="flex-1 text-base font-bold text-slate-800 dark:text-slate-100">
 						Livros
 					</h2>
-					<button
+					<Button
 						type="button"
 						onClick={close}
 						aria-label="Fechar livros"
-						className="h-9 w-9 rounded-md text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+						variant="ghost-muted"
+						className="h-9 w-9 rounded-md"
 					>
 						✕
-					</button>
+					</Button>
 				</div>
 				<div className="px-4 pb-3">
 					<label htmlFor="book-navigator-search" className="sr-only">

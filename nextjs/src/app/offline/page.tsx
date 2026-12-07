@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { buttonClass } from "@/components/Button";
 
 export const metadata: Metadata = {
 	title: "Sem conexão",
@@ -20,7 +21,10 @@ export default function OfflinePage() {
 				</p>
 				<Link
 					href="/"
-					className="inline-block bg-brand text-white px-5 py-2.5 rounded-md font-medium hover:opacity-90"
+					className={buttonClass({
+						variant: "primary",
+						className: "inline-block px-5 py-2.5 rounded-md font-medium",
+					})}
 				>
 					Tentar novamente
 				</Link>

@@ -6,6 +6,7 @@ import { ChapterReader } from "@/components/ChapterReader/ChapterReader";
 import { getChapter, type ChapterVerse } from "@/lib/offline/bibleStore";
 import { Verse } from "@/domain/entities/Verse";
 import { parseChapterPath } from "./parseChapterPath";
+import { buttonClass } from "@/components/Button";
 
 // Map the compact stored shape { n, t } back to the Verse shape ChapterReader
 // renders. No _id offline (comments aren't available), so selection/badges are
@@ -118,7 +119,10 @@ export default function LeituraOfflinePage() {
 							</p>
 							<Link
 								href="/"
-								className="text-sm px-4 py-2 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 transition text-gray-600 dark:text-slate-300"
+								className={buttonClass({
+									variant: "surface",
+									className: "text-sm px-4 py-2 border rounded-lg transition",
+								})}
 							>
 								Voltar para os livros
 							</Link>

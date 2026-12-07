@@ -67,6 +67,7 @@ import { TagBadges } from "@/components/TagBadges";
 import { parseBookRef } from "@/lib/parse-book-ref";
 import { AppHeader } from "@/components/AppHeader";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { Button, buttonClass } from "@/components/Button";
 
 type Tab = "overview" | "comments" | "favorites" | "badges" | "config";
 type TypeFilter = "Todos" | "Exegese" | "Devocional" | "Pessoal" | "Inspirado";
@@ -117,10 +118,11 @@ function SearchBar({
 					className="flex-1 text-[13px] text-slate-800 dark:text-slate-100 bg-transparent border-none outline-none"
 				/>
 				{value && (
-					<button
+					<Button
 						type="button"
 						onClick={() => onChange("")}
-						className="text-slate-400 dark:text-slate-500 bg-transparent border-none cursor-pointer flex items-center"
+						variant="muted"
+						className="bg-transparent border-none flex items-center"
 					>
 						<svg
 							width="12"
@@ -135,7 +137,7 @@ function SearchBar({
 							<line x1="18" y1="6" x2="6" y2="18" />
 							<line x1="6" y1="6" x2="18" y2="18" />
 						</svg>
-					</button>
+					</Button>
 				)}
 			</div>
 			<svg
@@ -200,22 +202,24 @@ function ProfileCommentCard({
 				{(onEdit || onDelete) && (
 					<div className="flex gap-1.5 ml-2">
 						{onEdit && (
-							<button
+							<Button
 								type="button"
 								onClick={() => onEdit(comment)}
-								className="text-[11px] text-slate-400 dark:text-slate-500 bg-transparent border-none cursor-pointer px-1 py-0.5 rounded hover:text-slate-600 dark:hover:text-slate-300 transition"
+								variant="muted"
+								className="text-[11px] bg-transparent border-none px-1 py-0.5 rounded transition"
 							>
 								Editar
-							</button>
+							</Button>
 						)}
 						{onDelete && (
-							<button
+							<Button
 								type="button"
 								onClick={() => onDelete(comment._id)}
-								className="text-[11px] text-red-400 dark:text-red-500 bg-transparent border-none cursor-pointer px-1 py-0.5 rounded hover:text-red-600 dark:hover:text-red-400 transition"
+								variant="muted-danger"
+								className="text-[11px] bg-transparent border-none px-1 py-0.5 rounded transition"
 							>
 								Excluir
-							</button>
+							</Button>
 						)}
 					</div>
 				)}
@@ -432,36 +436,39 @@ function EmailVerificationCard({
 						Confirmação pendente para <strong>{pendingEmail}</strong>.
 					</p>
 					<div className="flex gap-2">
-						<button
+						<Button
 							type="button"
 							onClick={sendVerify}
 							disabled={sending}
 							data-testid="email-verification-resend"
-							className="h-8 px-3 bg-brand text-white rounded-md text-xs font-semibold disabled:opacity-50"
+							variant="primary"
+							className="h-8 px-3 rounded-md text-xs font-semibold disabled:opacity-50"
 						>
 							Reenviar link
-						</button>
-						<button
+						</Button>
+						<Button
 							type="button"
 							onClick={cancelChange}
 							disabled={sending}
 							data-testid="email-verification-cancel"
-							className="h-8 px-3 bg-transparent border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-md text-xs font-semibold disabled:opacity-50"
+							variant="secondary-field"
+							className="h-8 px-3 bg-transparent border rounded-md text-xs font-semibold disabled:opacity-50"
 						>
 							Cancelar troca
-						</button>
+						</Button>
 					</div>
 				</div>
 			) : !emailVerified ? (
-				<button
+				<Button
 					type="button"
 					onClick={sendVerify}
 					disabled={sending}
 					data-testid="email-verification-send"
-					className="h-9 px-4 bg-brand text-white rounded-md text-[13px] font-semibold disabled:opacity-50 mb-4"
+					variant="primary"
+					className="h-9 px-4 rounded-md text-[13px] font-semibold disabled:opacity-50 mb-4"
 				>
 					{sending ? "Enviando…" : "Verificar agora"}
-				</button>
+				</Button>
 			) : null}
 
 			<div className="border-t border-slate-100 dark:border-slate-800 pt-4">
@@ -481,15 +488,16 @@ function EmailVerificationCard({
 						data-testid="email-verification-new-email"
 						className="flex-1 h-[38px] border border-slate-200 dark:border-slate-700 rounded-lg px-3 text-[13px] bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
 					/>
-					<button
+					<Button
 						type="button"
 						onClick={requestChange}
 						disabled={sending || !newEmail.trim()}
 						data-testid="email-verification-change-submit"
-						className="h-[38px] px-4 bg-brand text-white rounded-lg text-[13px] font-semibold disabled:opacity-40"
+						variant="primary"
+						className="h-[38px] px-4 rounded-lg text-[13px] font-semibold disabled:opacity-40"
 					>
 						Enviar
-					</button>
+					</Button>
 				</div>
 			</div>
 		</div>
@@ -628,13 +636,15 @@ function ChangePasswordCard({ onChanged }: { onChanged?: () => void }) {
 					/>
 				</div>
 			</div>
-			<button
+			<Button
 				type="submit"
 				disabled={submitting || !current || !next || !confirm}
-				className="mt-5 h-[35.5px] px-5 bg-brand text-white rounded-[7px] text-[13px] font-semibold whitespace-nowrap cursor-pointer hover:opacity-90 transition disabled:opacity-50"
+				variant="primary"
+				size="form"
+				className="mt-5 transition disabled:opacity-50"
 			>
 				{submitting ? "Atualizando…" : "Atualizar senha"}
-			</button>
+			</Button>
 		</form>
 	);
 }
@@ -730,14 +740,15 @@ function IdentityCard({
 						maxLength={80}
 						className="flex-1 h-[38.833px] border border-slate-200 dark:border-slate-700 rounded-lg px-3 text-[13px] text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 outline-none"
 					/>
-					<button
+					<Button
 						type="button"
 						onClick={saveName}
 						disabled={!nameChanged || !nameValid || savingName}
-						className="h-[38.833px] px-4 bg-brand text-white rounded-[7px] text-[13px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+						variant="primary"
+						className="h-[38.833px] px-4 rounded-[7px] text-[13px] font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
 					>
 						{savingName ? "…" : "Salvar"}
-					</button>
+					</Button>
 				</div>
 			</div>
 
@@ -762,14 +773,15 @@ function IdentityCard({
 							className="flex-1 h-[38.833px] pr-3 text-[13px] text-slate-800 dark:text-slate-100 bg-transparent outline-none"
 						/>
 					</div>
-					<button
+					<Button
 						type="button"
 						onClick={saveSlug}
 						disabled={!slugChanged || !slugIsValid || savingSlug}
-						className="h-[38.833px] px-4 bg-brand text-white rounded-[7px] text-[13px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+						variant="primary"
+						className="h-[38.833px] px-4 rounded-[7px] text-[13px] font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
 					>
 						{savingSlug ? "…" : "Salvar"}
-					</button>
+					</Button>
 				</div>
 				{slugChanged && !slugIsValid && (
 					<p className="text-xs text-red-500 dark:text-red-400 mt-1">
@@ -882,21 +894,28 @@ function MyDataCard({
 			<div className="flex flex-wrap gap-2">
 				<a
 					href="/api/users/me/export"
-					className="inline-block h-[35.5px] px-5 leading-[35.5px] bg-transparent text-brand border-[1.333px] border-brand rounded-[7px] text-[13px] font-semibold whitespace-nowrap cursor-pointer hover:bg-brand-wash transition"
+					className={buttonClass({
+						variant: "outline",
+						size: "form",
+						className:
+							"inline-block leading-[35.5px] bg-transparent border-[1.333px] transition",
+					})}
 				>
 					Exportar meus dados (JSON)
 				</a>
-				<button
+				<Button
 					type="button"
 					onClick={onPick}
 					disabled={importing || emailVerified !== true}
 					aria-describedby={
 						emailVerified === false ? "import-requires-verification" : undefined
 					}
-					className="h-[35.5px] px-5 bg-transparent text-brand border-[1.333px] border-brand rounded-[7px] text-[13px] font-semibold whitespace-nowrap cursor-pointer hover:bg-brand-wash transition disabled:opacity-50 disabled:cursor-not-allowed"
+					variant="outline"
+					size="form"
+					className="bg-transparent border-[1.333px] transition disabled:opacity-50 disabled:cursor-not-allowed"
 				>
 					{importing ? "Importando…" : "Importar comentários (JSON)"}
-				</button>
+				</Button>
 				<label htmlFor="profile-import-file" className="sr-only">
 					Selecionar arquivo de backup JSON
 				</label>
@@ -938,17 +957,18 @@ function TutorialRow({ tutorial }: { tutorial: TutorialDef }) {
 					{tutorial.description}
 				</div>
 			</div>
-			<button
+			<Button
 				type="button"
 				data-testid={`tutorial-replay-${tutorial.name}`}
 				onClick={() => {
 					reset();
 					router.push(tutorial.reviewPath);
 				}}
-				className="shrink-0 h-8 px-4 bg-transparent text-brand border-[1.333px] border-brand rounded-[7px] text-xs font-semibold whitespace-nowrap cursor-pointer hover:bg-brand-wash transition"
+				variant="outline"
+				className="shrink-0 h-8 px-4 bg-transparent border-[1.333px] rounded-[7px] text-xs font-semibold whitespace-nowrap transition"
 			>
 				Refazer
-			</button>
+			</Button>
 		</li>
 	);
 }
@@ -1475,9 +1495,9 @@ export default function ProfileClient({
 									aria-label={label}
 									title={label}
 									aria-current={active ? "page" : undefined}
-									className={`flex items-center justify-center md:justify-start gap-0 md:gap-2.5 h-[37.5px] w-[37.5px] md:h-[37.5px] md:w-full md:pl-3 md:pr-3 rounded-md border-none cursor-pointer transition-colors ${
+									className={`flex items-center justify-center md:justify-start gap-0 md:gap-2.5 h-[37.5px] w-[37.5px] md:h-[37.5px] md:w-full md:pl-3 md:pr-3 rounded-md border-none transition-colors ${
 										active
-											? "bg-brand-wash text-brand"
+											? "bg-brand-wash text-accent"
 											: "bg-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
 									}`}
 								>
@@ -1601,13 +1621,14 @@ export default function ProfileClient({
 										<h3 className="font-semibold text-xs text-slate-400 dark:text-slate-500 m-0 uppercase tracking-wider">
 											Comentários recentes
 										</h3>
-										<button
+										<Button
 											type="button"
 											onClick={() => setTab("comments")}
-											className="text-xs text-brand bg-transparent border-none cursor-pointer hover:underline"
+											variant="link"
+											className="text-xs bg-transparent border-none"
 										>
 											Ver todos
-										</button>
+										</Button>
 									</div>
 									<div className="flex flex-col gap-2.5">
 										{comments.slice(0, 3).map((c) => (
@@ -1679,7 +1700,7 @@ export default function ProfileClient({
 											className={`h-7 px-3.5 rounded-[20px] text-xs leading-[18px] transition-colors duration-150 ${
 												active
 													? "bg-brand text-white font-semibold"
-													: "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-normal"
+													: "bg-slate-100 dark:bg-slate-800 text-muted font-normal"
 											}`}
 										>
 											{f}
@@ -1801,12 +1822,13 @@ export default function ProfileClient({
 										))}
 									</select>
 								</div>
-								<button
+								<Button
 									onClick={handleUpdateAccount}
-									className="h-[35.5px] px-5 bg-brand text-white rounded-[7px] text-[13px] font-semibold whitespace-nowrap cursor-pointer"
+									variant="primary"
+									size="form"
 								>
 									Salvar alterações
-								</button>
+								</Button>
 							</div>
 
 							{/* ── Card: Lembrete diário de leitura ── */}
@@ -1890,12 +1912,13 @@ export default function ProfileClient({
 									{comments.length > 0 &&
 										` Total de comentários a serem anonimizados: ${comments.length}.`}
 								</p>
-								<button
+								<Button
 									onClick={handleDeleteAccount}
-									className="h-[36.167px] px-5 bg-transparent text-red-600 dark:text-red-400 border-[1.333px] border-red-600 dark:border-red-400 rounded-[7px] text-[13px] font-semibold whitespace-nowrap cursor-pointer"
+									variant="danger-bordered"
+									className="h-[36.167px] px-5 bg-transparent border-[1.333px] rounded-[7px] text-[13px] font-semibold whitespace-nowrap"
 								>
 									Excluir minha conta
-								</button>
+								</Button>
 							</div>
 						</div>
 					)}

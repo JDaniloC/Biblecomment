@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useConfirm } from "@/contexts/ConfirmContext";
 import { CommunityActiveSelector } from "@/components/CommunityActiveSelector";
+import { buttonClass } from "@/components/Button";
 
 interface SessionUser {
 	name?: string | null;
@@ -201,7 +202,11 @@ export function AuthMenu({ user, loginCallbackUrl }: Props) {
 						`/login?callbackUrl=${encodeURIComponent(loginCallbackUrl)}`,
 					);
 				}}
-				className="flex-shrink-0 inline-flex items-center h-9 px-3 rounded-md bg-brand text-white text-sm font-semibold no-underline whitespace-nowrap hover:opacity-90 transition"
+				className={buttonClass({
+					variant: "primary",
+					className:
+						"flex-shrink-0 inline-flex items-center h-9 px-3 rounded-md text-sm font-semibold no-underline whitespace-nowrap transition",
+				})}
 			>
 				Entrar
 			</Link>
@@ -217,7 +222,7 @@ export function AuthMenu({ user, loginCallbackUrl }: Props) {
 				onClick={() => setOpen((v) => !v)}
 				aria-label="Menu da conta"
 				aria-expanded={open}
-				className="w-9 h-9 rounded-full bg-brand border-2 border-brand flex items-center justify-center cursor-pointer"
+				className="w-9 h-9 rounded-full bg-brand border-2 border-brand flex items-center justify-center"
 			>
 				<span className="font-bold text-[13px] text-white leading-[13px]">
 					{initials}
@@ -328,7 +333,7 @@ export function AuthMenu({ user, loginCallbackUrl }: Props) {
 						<button
 							type="button"
 							onClick={handleSignOut}
-							className="w-full flex items-center gap-2.5 h-[35.5px] pl-4 bg-transparent border-none cursor-pointer text-left hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+							className="w-full flex items-center gap-2.5 h-[35.5px] pl-4 bg-transparent border-none text-left hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
 						>
 							<span className="text-red-600 dark:text-red-400 flex">
 								{ICONS.signout}

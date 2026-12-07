@@ -19,6 +19,7 @@ import {
 } from "@/lib/tutorial-config";
 import { DiscussionCard } from "@/components/DiscussionCard";
 import { formatRelativeDate } from "@/lib/relative-date";
+import { Button } from "@/components/Button";
 
 const TITLE_MAX = 140;
 const BODY_MAX = 1000;
@@ -98,13 +99,14 @@ function CollapsibleText({
 				{children}
 			</div>
 			{canCollapse && (
-				<button
+				<Button
 					type="button"
 					onClick={() => setExpanded((v) => !v)}
-					className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-brand transition"
+					variant="muted-accent"
+					className="mt-1 text-xs font-medium transition"
 				>
 					{expanded ? "Ver menos" : "Ver mais"}
-				</button>
+				</Button>
 			)}
 		</div>
 	);
@@ -419,13 +421,14 @@ export default function DiscussionDetailClient({
 								</h1>
 								{canEditDiscussion && (
 									<div className="flex items-center gap-1.5 shrink-0">
-										<button
+										<Button
 											type="button"
 											data-testid="discussion-edit"
 											onClick={startEditDiscussion}
 											aria-label="Editar discussão"
 											title="Editar"
-											className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 hover:bg-brand/10 hover:text-brand hover:scale-110 active:scale-95 transition"
+											variant="chip-accent"
+											className="inline-flex items-center justify-center w-8 h-8 rounded-full hover:scale-110 active:scale-95 transition"
 										>
 											<svg
 												width="15"
@@ -441,14 +444,15 @@ export default function DiscussionDetailClient({
 												<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
 												<path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
 											</svg>
-										</button>
-										<button
+										</Button>
+										<Button
 											type="button"
 											data-testid="discussion-delete"
 											onClick={handleDeleteDiscussion}
 											aria-label="Excluir discussão"
 											title="Excluir"
-											className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 hover:bg-red-500/10 hover:text-red-500 hover:scale-110 active:scale-95 transition"
+											variant="chip-danger"
+											className="inline-flex items-center justify-center w-8 h-8 rounded-full hover:scale-110 active:scale-95 transition"
 										>
 											<svg
 												width="15"
@@ -464,7 +468,7 @@ export default function DiscussionDetailClient({
 												<polyline points="3 6 5 6 21 6" />
 												<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
 											</svg>
-										</button>
+										</Button>
 									</div>
 								)}
 							</div>
@@ -523,25 +527,28 @@ export default function DiscussionDetailClient({
 								{editBody.length}/{BODY_MAX}
 							</p>
 							<div className="flex gap-2 justify-end">
-								<button
+								<Button
 									type="button"
 									onClick={cancelEditDiscussion}
 									disabled={savingDiscussion}
-									className="px-3 py-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition disabled:opacity-50"
+									variant="muted"
+									className="px-3 py-1.5 text-xs transition disabled:opacity-50"
 								>
 									Cancelar
-								</button>
-								<button
+								</Button>
+								<Button
 									type="button"
 									data-testid="discussion-edit-save"
 									onClick={saveDiscussion}
 									disabled={
 										savingDiscussion || !editTitle.trim() || !editBody.trim()
 									}
-									className="px-3 py-1.5 text-xs bg-brand text-white font-semibold rounded-md hover:bg-brand/90 disabled:opacity-50 transition"
+									variant="primary"
+									size="sm"
+									className="disabled:opacity-50 transition"
 								>
 									{savingDiscussion ? "Salvando…" : "Salvar"}
-								</button>
+								</Button>
 							</div>
 						</div>
 					)}
@@ -631,13 +638,14 @@ export default function DiscussionDetailClient({
 										)}
 									</span>
 									{canEdit && !isEditing && (
-										<button
+										<Button
 											type="button"
 											onClick={() => a._id && startEdit(a._id, a.text)}
-											className="text-[11px] text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition"
+											variant="muted"
+											className="text-[11px] transition"
 										>
 											Editar
-										</button>
+										</Button>
 									)}
 								</div>
 								{isEditing ? (
@@ -654,22 +662,25 @@ export default function DiscussionDetailClient({
 											{editAnswerText.length}/{ANSWER_MAX}
 										</p>
 										<div className="flex gap-2 justify-end">
-											<button
+											<Button
 												type="button"
 												onClick={cancelEdit}
 												disabled={savingEdit}
-												className="px-3 py-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition disabled:opacity-50"
+												variant="muted"
+												className="px-3 py-1.5 text-xs transition disabled:opacity-50"
 											>
 												Cancelar
-											</button>
-											<button
+											</Button>
+											<Button
 												type="button"
 												onClick={saveEdit}
 												disabled={savingEdit || !editAnswerText.trim()}
-												className="px-3 py-1.5 text-xs bg-brand text-white font-semibold rounded-md hover:bg-brand/90 disabled:opacity-50 transition"
+												variant="primary"
+												size="sm"
+												className="disabled:opacity-50 transition"
 											>
 												{savingEdit ? "Salvando…" : "Salvar"}
-											</button>
+											</Button>
 										</div>
 									</div>
 								) : (
@@ -711,14 +722,16 @@ export default function DiscussionDetailClient({
 					<p className="text-[11px] text-slate-400 dark:text-slate-500 text-right mb-3">
 						{answerText.length}/{ANSWER_MAX}
 					</p>
-					<button
+					<Button
 						onClick={handleAddAnswer}
 						disabled={submitting || !answerText.trim()}
 						data-testid="submit-answer"
-						className="bg-brand text-white font-semibold text-sm px-4 py-2 rounded-md hover:bg-brand/90 transition disabled:opacity-50"
+						variant="primary"
+						size="md"
+						className="transition disabled:opacity-50"
 					>
 						{submitting ? "Enviando..." : "Responder"}
-					</button>
+					</Button>
 				</div>
 			</main>
 

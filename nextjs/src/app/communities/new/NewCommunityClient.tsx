@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { useNotification } from "@/contexts/NotificationContext";
 import { createCommunityAction } from "@/app/actions/communities";
+import { Button, buttonClass } from "@/components/Button";
 
 interface ViewerSession {
 	name: string;
@@ -153,18 +154,24 @@ export default function NewCommunityClient({
 					<div className="flex justify-end gap-2">
 						<Link
 							href="/communities"
-							className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+							className={buttonClass({
+								variant: "secondary",
+								size: "md",
+								className: "border transition",
+							})}
 						>
 							Cancelar
 						</Link>
-						<button
+						<Button
 							type="submit"
 							disabled={submitting}
 							data-testid="community-submit"
-							className="text-sm font-semibold px-4 py-2 rounded-md bg-brand text-white hover:bg-brand/90 transition disabled:opacity-50"
+							variant="primary"
+							size="md"
+							className="transition disabled:opacity-50"
 						>
 							{submitting ? "Criando…" : "Criar"}
-						</button>
+						</Button>
 					</div>
 				</form>
 			</main>

@@ -7,6 +7,7 @@ import axios from "axios";
 import { AppHeader } from "@/components/AppHeader";
 import { PageTutorial } from "@/components/Tutorial/PageTutorial";
 import { SEARCH_TUTORIAL, SEARCH_TUTORIAL_NAME } from "@/lib/tutorial-config";
+import { Button } from "@/components/Button";
 
 interface SessionUser {
 	name: string;
@@ -40,8 +41,7 @@ interface UnifiedResponse {
 }
 
 type ResultRow =
-	| { kind: "verse"; data: VerseHit }
-	| { kind: "comment"; data: CommentHit };
+	{ kind: "verse"; data: VerseHit } | { kind: "comment"; data: CommentHit };
 
 export default function SearchClient({ user }: { user: SessionUser }) {
 	const router = useRouter();
@@ -66,9 +66,10 @@ export default function SearchClient({ user }: { user: SessionUser }) {
 				);
 				const merged: ResultRow[] = [
 					...data.verses.map((v): ResultRow => ({ kind: "verse", data: v })),
-					...data.comments.map(
-						(c): ResultRow => ({ kind: "comment", data: c }),
-					),
+					...data.comments.map((c): ResultRow => ({
+						kind: "comment",
+						data: c,
+					})),
 				];
 				setResults(merged);
 			} catch {
@@ -147,14 +148,15 @@ export default function SearchClient({ user }: { user: SessionUser }) {
 						className="w-full border border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 rounded-lg pl-10 pr-10 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-400"
 					/>
 					{query && (
-						<button
+						<Button
 							type="button"
 							onClick={() => {
 								setQuery("");
 								setResults([]);
 							}}
 							aria-label="Limpar busca"
-							className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300"
+							variant="muted"
+							className="absolute right-3 top-1/2 -translate-y-1/2"
 						>
 							<Image
 								src="/assets/x.svg"
@@ -163,7 +165,7 @@ export default function SearchClient({ user }: { user: SessionUser }) {
 								width={16}
 								height={16}
 							/>
-						</button>
+						</Button>
 					)}
 				</div>
 
