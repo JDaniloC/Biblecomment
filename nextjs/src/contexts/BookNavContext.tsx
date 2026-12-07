@@ -17,6 +17,14 @@ export function useBookNav(): BookNavContextValue {
   return ctx;
 }
 
+/**
+ * Renders its children only where there is a books panel to open, which is
+ * inside the root layout. For a page that Next can render without it.
+ */
+export function InsideBookNav({ children }: { children: React.ReactNode }) {
+  return useContext(BookNavContext) ? <>{children}</> : null;
+}
+
 export function BookNavProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const toggle = useCallback(() => setOpen((v) => !v), []);

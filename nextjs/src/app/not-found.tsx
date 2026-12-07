@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { AppHeader } from "@/components/AppHeader";
 import { buttonClass } from "@/components/Button";
+import { InsideBookNav } from "@/contexts/BookNavContext";
 
 /**
  * Branded 404 page. Rendered for any path that doesn't resolve to a route or
@@ -21,7 +22,12 @@ export default async function NotFound() {
 
 	return (
 		<div className="min-h-screen bg-gray-50 dark:bg-slate-950 flex flex-col">
-			<AppHeader user={viewer} />
+			{/* Next 15.5 can render this page without the root layout. With none
+			    of its providers the header would throw and turn the 404 into a
+			    500. */}
+			<InsideBookNav>
+				<AppHeader user={viewer} />
+			</InsideBookNav>
 
 			<main
 				id="main-content"
