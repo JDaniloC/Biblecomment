@@ -11,7 +11,10 @@ import { followService } from "@/services/follow";
 import { useNotification } from "@/contexts/NotificationContext";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { PageTutorial } from "@/components/Tutorial/PageTutorial";
-import { PUBLIC_PROFILE_TUTORIAL, PUBLIC_PROFILE_TUTORIAL_NAME } from "@/lib/tutorial-config";
+import {
+	PUBLIC_PROFILE_TUTORIAL,
+	PUBLIC_PROFILE_TUTORIAL_NAME,
+} from "@/lib/tutorial-config";
 
 interface ViewerSession {
 	name: string;
@@ -57,7 +60,10 @@ const PAGE_SIZE = 20;
 function memberSince(iso: string): string {
 	const dateObj = new Date(iso);
 	if (isNaN(dateObj.getTime())) return "";
-	return dateObj.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+	return dateObj.toLocaleDateString("pt-BR", {
+		month: "long",
+		year: "numeric",
+	});
 }
 
 function dateFormat(iso: string | null): string {

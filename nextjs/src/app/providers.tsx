@@ -8,17 +8,17 @@ import { AudioPlayerProvider } from "@/contexts/AudioPlayerContext";
 import { BookNavProvider } from "@/contexts/BookNavContext";
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
-  return (
-    <NextAuthSessionProvider>
-      <NextThemesProvider attribute="class" defaultTheme="system" enableSystem>
-        <NotificationProvider>
-          <ConfirmProvider>
-            <AudioPlayerProvider>
-              <BookNavProvider>{children}</BookNavProvider>
-            </AudioPlayerProvider>
-          </ConfirmProvider>
-        </NotificationProvider>
-      </NextThemesProvider>
-    </NextAuthSessionProvider>
-  );
+	return (
+		<NextAuthSessionProvider>
+			<NextThemesProvider attribute="class" defaultTheme="system" enableSystem>
+				<NotificationProvider>
+					<ConfirmProvider>
+						<AudioPlayerProvider>
+							<BookNavProvider>{children}</BookNavProvider>
+						</AudioPlayerProvider>
+					</ConfirmProvider>
+				</NotificationProvider>
+			</NextThemesProvider>
+		</NextAuthSessionProvider>
+	);
 }

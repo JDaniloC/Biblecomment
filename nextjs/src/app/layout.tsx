@@ -61,7 +61,9 @@ export const metadata: Metadata = {
 		type: "website",
 		locale: "pt_BR",
 		siteName: "Bible Comment",
-		images: [{ url: "/screenshots/home-desktop.png", width: 1920, height: 1080 }],
+		images: [
+			{ url: "/screenshots/home-desktop.png", width: 1920, height: 1080 },
+		],
 	},
 	twitter: {
 		card: "summary_large_image",

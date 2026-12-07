@@ -52,7 +52,9 @@ const NOT_HIDDEN = { hiddenAt: null } as const;
  * usernames — never N+1. Assigns `authorEmailVerified` on each comment.
  * Not exported; internal to this module.
  */
-async function attachAuthorVerification(comments: Comment[]): Promise<Comment[]> {
+async function attachAuthorVerification(
+	comments: Comment[],
+): Promise<Comment[]> {
 	if (comments.length === 0) return comments;
 	const usernames = Array.from(
 		new Set(comments.map((c) => c.username).filter(Boolean)),
@@ -252,7 +254,9 @@ export class MongoCommentRepository implements ICommentRepository {
 				...c,
 				// Keeping the original id makes a re-run skip the row (duplicate
 				// key) and keeps discussion.commentId links pointing at it.
-				...(isObjectIdHex(_id) ? { _id: new mongoose.Types.ObjectId(_id) } : {}),
+				...(isObjectIdHex(_id)
+					? { _id: new mongoose.Types.ObjectId(_id) }
+					: {}),
 				verseId: new mongoose.Types.ObjectId(c.verseId),
 			}));
 		return insertManyIgnoringDuplicates(CommentModel, docs);
@@ -314,7 +318,10 @@ export class MongoCommentRepository implements ICommentRepository {
 	async replaceModeratorRefs(from: string, to: string): Promise<number> {
 		await connectToDatabase();
 		const [verified, hidden] = await Promise.all([
-			CommentModel.updateMany({ verifiedBy: from }, { $set: { verifiedBy: to } }),
+			CommentModel.updateMany(
+				{ verifiedBy: from },
+				{ $set: { verifiedBy: to } },
+			),
 			CommentModel.updateMany({ hiddenBy: from }, { $set: { hiddenBy: to } }),
 		]);
 		return (verified.modifiedCount ?? 0) + (hidden.modifiedCount ?? 0);
@@ -641,7 +648,8 @@ export class MongoCommentRepository implements ICommentRepository {
 		]);
 		const byUsername: Record<string, string> = {};
 		for (const row of rows) {
-			if (row.last instanceof Date) byUsername[row._id] = row.last.toISOString();
+			if (row.last instanceof Date)
+				byUsername[row._id] = row.last.toISOString();
 		}
 		return byUsername;
 	}

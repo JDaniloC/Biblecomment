@@ -92,6 +92,7 @@ function dateFormat(str: string) {
 	}
 }
 
+// skipcq: JS-R1005 - splitting this component is a refactor of its own
 export default function ChapterClient({
 	book,
 	verses,
@@ -105,9 +106,15 @@ export default function ChapterClient({
 	const router = useRouter();
 	const { handleNotification } = useNotification();
 	const confirm = useConfirm();
-	const { state: audioState, seekToVerse, isChapterAvailable, isVerseAudioAvailable, playVerse } =
-		useAudioPlayer();
-	const audioOnThisChapter = audioState.abbrev === book.abbrev && audioState.chapter === chapter;
+	const {
+		state: audioState,
+		seekToVerse,
+		isChapterAvailable,
+		isVerseAudioAvailable,
+		playVerse,
+	} = useAudioPlayer();
+	const audioOnThisChapter =
+		audioState.abbrev === book.abbrev && audioState.chapter === chapter;
 	// True whenever *some* bottom audio bar (idle prompt or engaged mini
 	// player) can be showing — used to keep that bar from covering the
 	// chapter's own bottom content (prev/next links).
@@ -198,7 +205,9 @@ export default function ChapterClient({
 		return () => window.removeEventListener("bc:start-tour", handleStartTour);
 	}, []);
 
-	const showTutorial = manualTour || (Boolean(user) && (forceTour || tutorial.isCompleted === false));
+	const showTutorial =
+		manualTour ||
+		(Boolean(user) && (forceTour || tutorial.isCompleted === false));
 
 	// Until the book list arrives, stay inside this book; with it, the first and
 	// last chapters lead into the neighbouring books.
@@ -209,7 +218,9 @@ export default function ChapterClient({
 	const prevHref = prevRef ? chapterHref(prevRef) : null;
 	const nextHref = nextRef ? chapterHref(nextRef) : null;
 	const refLabel = (ref: ChapterRef, short: string) =>
-		ref.abbrev === book.abbrev ? `${short} ${ref.chapter}` : `${ref.name} ${ref.chapter}`;
+		ref.abbrev === book.abbrev
+			? `${short} ${ref.chapter}`
+			: `${ref.name} ${ref.chapter}`;
 	const bookNav = useBookNav();
 
 	// plan_community: when an active community is selected and there are
@@ -254,7 +265,7 @@ export default function ChapterClient({
 	// Escape closes the kebab actions menu. Outside-click is handled by the
 	// fixed backdrop button rendered behind the open menu.
 	useEffect(() => {
-		if (openMenuId === null) return;
+		if (openMenuId === null) return undefined;
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape") setOpenMenuId(null);
 		};
@@ -304,7 +315,8 @@ export default function ChapterClient({
 						community.active,
 					);
 					if (!cancelled) {
-						const prioritized = (res.prioritized ?? []) as unknown as CommentData[];
+						const prioritized = (res.prioritized ??
+							[]) as unknown as CommentData[];
 						const others = (res.others ?? []) as unknown as CommentData[];
 						setComments([...prioritized, ...others]);
 						setPrioritizedCount(prioritized.length);
@@ -667,10 +679,20 @@ export default function ChapterClient({
 			if (e.key === "Escape" && showSidebar && !bookNav.isOpen) {
 				e.preventDefault();
 				handleClose();
-			} else if (e.key === "ArrowRight" && nextHref && !showSidebar && !bookNav.isOpen) {
+			} else if (
+				e.key === "ArrowRight" &&
+				nextHref &&
+				!showSidebar &&
+				!bookNav.isOpen
+			) {
 				e.preventDefault();
 				router.push(nextHref);
-			} else if (e.key === "ArrowLeft" && prevHref && !showSidebar && !bookNav.isOpen) {
+			} else if (
+				e.key === "ArrowLeft" &&
+				prevHref &&
+				!showSidebar &&
+				!bookNav.isOpen
+			) {
 				e.preventDefault();
 				router.push(prevHref);
 			}
@@ -682,7 +704,7 @@ export default function ChapterClient({
 	// The comment panel is a focused full-screen task on mobile — hide the
 	// global bottom tab bar while it is open (see globals.css .bc-hide-tabbar).
 	useEffect(() => {
-		if (!showSidebar) return;
+		if (!showSidebar) return undefined;
 		document.body.classList.add("bc-hide-tabbar");
 		return () => {
 			document.body.classList.remove("bc-hide-tabbar");
@@ -699,7 +721,7 @@ export default function ChapterClient({
 	// skipped if we navigated away (pathname changed, e.g. tapping an
 	// in-panel @username link) so we don't hijack that navigation.
 	useEffect(() => {
-		if (!showSidebar || typeof window === "undefined") return;
+		if (!showSidebar || typeof window === "undefined") return undefined;
 		const openedAtPath = window.location.pathname;
 		let poppedByBack = false;
 		window.history.pushState({ bcPanel: true }, "");
@@ -762,8 +784,12 @@ export default function ChapterClient({
 				loginCallbackUrl={`/verses/${book.abbrev}/${chapter}`}
 				trailing={<FontSizeControl />}
 			/>
-			{!showSidebar && <ChapterListenBar abbrev={book.abbrev} chapter={chapter} />}
-			{!showSidebar && !bookNav.isOpen && <ChapterArrows prev={prevRef} next={nextRef} />}
+			{!showSidebar && (
+				<ChapterListenBar abbrev={book.abbrev} chapter={chapter} />
+			)}
+			{!showSidebar && !bookNav.isOpen && (
+				<ChapterArrows prev={prevRef} next={nextRef} />
+			)}
 
 			<div className="flex flex-1 relative min-h-0">
 				<main
@@ -826,7 +852,10 @@ export default function ChapterClient({
 							</button>
 						</div>
 
-						<div data-tour="mark-read-button" className="flex items-center justify-center mb-6">
+						<div
+							data-tour="mark-read-button"
+							className="flex items-center justify-center mb-6"
+						>
 							<MarkAsReadButton
 								abbrev={book.abbrev}
 								chapter={chapter}
@@ -894,14 +923,17 @@ export default function ChapterClient({
 							countMap={countMap}
 							selectedVerse={selectedVerse}
 							isTitleMode={isTitleMode}
-							nowReadingVerse={audioOnThisChapter ? audioState.currentVerse : null}
+							nowReadingVerse={
+								audioOnThisChapter ? audioState.currentVerse : null
+							}
 							onSelectVerse={(verse) => {
 								if (audioOnThisChapter && audioState.isPlaying) {
 									seekToVerse(verse.verseNumber);
 									// With the comments open they follow the verse too. openVersePanel
 									// closes the panel on its own verse, so skip it in that case.
-									const alreadyShown = selectedVerse?._id === verse._id && !isTitleMode;
-									if (showSidebar && !alreadyShown) void openVersePanel(verse);
+									const alreadyShown =
+										selectedVerse?._id === verse._id && !isTitleMode;
+									if (showSidebar && !alreadyShown) openVersePanel(verse);
 									return;
 								}
 								openVersePanel(verse);
@@ -949,20 +981,30 @@ export default function ChapterClient({
 									</span>
 								</div>
 							</div>
-							{selectedVerse && !isTitleMode && isVerseAudioAvailable(book.abbrev, chapter) && (
-								<button
-									type="button"
-									data-testid="verse-listen-button"
-									aria-label={`Ouvir ${sidebarTitle}`}
-									onClick={() => playVerse(book.abbrev, chapter, selectedVerse.verseNumber)}
-									className="flex items-center gap-[5px] h-[30.667px] px-[11px] border-[1.333px] border-brand rounded-md bg-transparent text-brand text-xs font-semibold cursor-pointer whitespace-nowrap"
-								>
-									<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-										<polygon points="6 4 20 12 6 20 6 4" />
-									</svg>
-									Ouvir
-								</button>
-							)}
+							{selectedVerse &&
+								!isTitleMode &&
+								isVerseAudioAvailable(book.abbrev, chapter) && (
+									<button
+										type="button"
+										data-testid="verse-listen-button"
+										aria-label={`Ouvir ${sidebarTitle}`}
+										onClick={() =>
+											playVerse(book.abbrev, chapter, selectedVerse.verseNumber)
+										}
+										className="flex items-center gap-[5px] h-[30.667px] px-[11px] border-[1.333px] border-brand rounded-md bg-transparent text-brand text-xs font-semibold cursor-pointer whitespace-nowrap"
+									>
+										<svg
+											width="11"
+											height="11"
+											viewBox="0 0 24 24"
+											fill="currentColor"
+											aria-hidden="true"
+										>
+											<polygon points="6 4 20 12 6 20 6 4" />
+										</svg>
+										Ouvir
+									</button>
+								)}
 							<button
 								type="button"
 								onClick={() => {
@@ -1487,9 +1529,11 @@ export default function ChapterClient({
 																	// Flip the menu upward when it wouldn't fit below the
 																	// trigger — e.g. the last comment in the sidebar, where
 																	// there's no room to scroll down to reach the items.
-																	const rect = e.currentTarget.getBoundingClientRect();
+																	const rect =
+																		e.currentTarget.getBoundingClientRect();
 																	const MENU_HEIGHT_ESTIMATE = 180;
-																	const spaceBelow = window.innerHeight - rect.bottom;
+																	const spaceBelow =
+																		window.innerHeight - rect.bottom;
 																	setMenuOpensUp(
 																		spaceBelow < MENU_HEIGHT_ESTIMATE &&
 																			rect.top > spaceBelow,

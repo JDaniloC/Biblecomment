@@ -75,7 +75,9 @@ export function DesktopHelpFab() {
 							<polygon points="10 8 16 12 10 16 10 8" />
 						</svg>
 						<span className="flex-1">
-							{isHelpPage ? "Tutorial da Central de Ajuda" : "Tutorial desta página"}
+							{isHelpPage
+								? "Tutorial da Central de Ajuda"
+								: "Tutorial desta página"}
 						</span>
 					</button>
 

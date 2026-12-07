@@ -9,7 +9,11 @@ import { ICommunityMembershipRepository } from "@/domain/repositories/ICommunity
 import { IUserRepository } from "@/domain/repositories/IUserRepository";
 import { IVerseRepository } from "@/domain/repositories/IVerseRepository";
 import { Comment } from "@/domain/entities/Comment";
-import { isActiveAccount, isEmailVerified, EmailNotVerifiedError } from "@/lib/auth-guards";
+import {
+	isActiveAccount,
+	isEmailVerified,
+	EmailNotVerifiedError,
+} from "@/lib/auth-guards";
 
 export class GetVerseCommentsUseCase {
 	constructor(private readonly commentRepo: ICommentRepository) {}
@@ -18,10 +22,10 @@ export class GetVerseCommentsUseCase {
 		verseId: string,
 		communities?: CommunityFilter,
 	): Promise<Comment[]> {
-		if (communities === undefined) {
-			return this.commentRepo.findByVerseId(verseId);
-		}
-		return this.commentRepo.findByVerseIdFiltered(verseId, communities);
+		const comments = await (communities === undefined
+			? this.commentRepo.findByVerseId(verseId)
+			: this.commentRepo.findByVerseIdFiltered(verseId, communities));
+		return comments;
 	}
 }
 
@@ -71,7 +75,8 @@ export class GetAllCommentsPaginatedUseCase {
 	constructor(private readonly commentRepo: ICommentRepository) {}
 
 	async execute(page: number, pageSize: number): Promise<Comment[]> {
-		return this.commentRepo.findAllPaginated(page, pageSize);
+		const comments = await this.commentRepo.findAllPaginated(page, pageSize);
+		return comments;
 	}
 }
 
@@ -103,11 +108,11 @@ export class GetUserFavoritesUseCase {
 		const byId = new Map(comments.map((c) => [c._id ?? "", c]));
 		const ordered: Comment[] = [];
 		for (const id of ids) {
-			const c = byId.get(id);
-			if (!c) continue; // comment was hard-deleted but the like row hasn't been pruned yet
-			if (c.hiddenAt) continue; // soft-hidden — drop from the public favorites list
+			const comment = byId.get(id);
+			if (!comment) continue; // comment was hard-deleted but the like row hasn't been pruned yet
+			if (comment.hiddenAt) continue; // soft-hidden — drop from the public favorites list
 			ordered.push({
-				...c,
+				...comment,
 				likeCount: counts.get(id) ?? 0,
 				likedByMe: true,
 			});
@@ -206,10 +211,14 @@ export class DeleteCommentUseCase {
 		// the delete (the source of truth for "is this comment alive" is the
 		// CommentModel doc, which we just removed).
 		if (this.likeRepo) {
-			await this.likeRepo.deleteAllByComment(id).catch(() => {});
+			await this.likeRepo.deleteAllByComment(id).catch(() => {
+				// Best-effort: see above.
+			});
 		}
 		if (this.reportRepo) {
-			await this.reportRepo.deleteAllByComment(id).catch(() => {});
+			await this.reportRepo.deleteAllByComment(id).catch(() => {
+				// Best-effort: see above.
+			});
 		}
 	}
 }
@@ -300,10 +309,10 @@ export class ListReportedCommentsUseCase {
 		const byId = new Map(comments.map((c) => [c._id ?? "", c]));
 		const ordered: Comment[] = [];
 		for (const a of aggregates) {
-			const c = byId.get(a.commentId);
-			if (!c) continue; // stale report rows for a hard-deleted comment
+			const comment = byId.get(a.commentId);
+			if (!comment) continue; // stale report rows for a hard-deleted comment
 			ordered.push({
-				...c,
+				...comment,
 				reportCount: a.reportCount,
 				reporters: a.reporters,
 			});
@@ -428,7 +437,8 @@ export class GetUserCommentsUseCase {
 	constructor(private readonly commentRepo: ICommentRepository) {}
 
 	async execute(username: string): Promise<Comment[]> {
-		return this.commentRepo.findByUsername(username);
+		const comments = await this.commentRepo.findByUsername(username);
+		return comments;
 	}
 }
 
@@ -436,6 +446,7 @@ export class GetAllCommentsUseCase {
 	constructor(private readonly commentRepo: ICommentRepository) {}
 
 	async execute(): Promise<Comment[]> {
-		return this.commentRepo.findAll();
+		const comments = await this.commentRepo.findAll();
+		return comments;
 	}
 }

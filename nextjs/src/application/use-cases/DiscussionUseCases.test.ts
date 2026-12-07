@@ -165,10 +165,18 @@ describe("CreateDiscussionUseCase", () => {
 				Promise.resolve({
 					username: "bob",
 					emailVerifiedAt: new Date(),
-					deletion: { requestedAt: new Date(), communityIds: [], discussionIds: [] },
+					deletion: {
+						requestedAt: new Date(),
+						communityIds: [],
+						discussionIds: [],
+					},
 				} as unknown as User),
 		} as unknown as IUserRepository;
-		const uc = new CreateDiscussionUseCase(repo, commentRepoStub([makeComment()]), users);
+		const uc = new CreateDiscussionUseCase(
+			repo,
+			commentRepoStub([makeComment()]),
+			users,
+		);
 
 		await expect(uc.execute({ ...base })).rejects.toThrow("Unauthorized");
 	});

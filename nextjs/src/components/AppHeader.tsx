@@ -153,7 +153,9 @@ export function AppHeader({ user, loginCallbackUrl, trailing }: Props) {
 				    don't crowd OmniSearch. */}
 				{trailing && (
 					<>
-						<div data-tour="chapter-tools" className="hidden lg:contents">{trailing}</div>
+						<div data-tour="chapter-tools" className="hidden lg:contents">
+							{trailing}
+						</div>
 						<MobileToolsMenu>{trailing}</MobileToolsMenu>
 					</>
 				)}
@@ -256,7 +258,12 @@ function MobileSearchTrigger() {
 			    DOM order, and Modal auto-focuses the first focusable element —
 			    the input should be the one that gets focus, so people can start
 			    typing immediately. Backdrop tap / Escape still close it. */}
-			<Modal show={open} onClose={() => setOpen(false)} ariaLabel="Buscar" size="sm">
+			<Modal
+				show={open}
+				onClose={() => setOpen(false)}
+				ariaLabel="Buscar"
+				size="sm"
+			>
 				<div data-testid="header-search-modal">
 					<OmniSearch variant="inline" />
 				</div>

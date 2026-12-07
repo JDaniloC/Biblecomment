@@ -148,26 +148,28 @@ self.addEventListener("fetch", (event) => {
 							.open(RUNTIME_CACHE)
 							.then((cache) => cache.match(url.pathname + "?offline=1"))
 							.then((snap) => {
-									// snapshot (has comments) wins; else the precached
-									// /leitura-offline shell renders this chapter from the
-									// IndexedDB dataset (address bar stays on the real
-									// /verses/:abbrev/:number, so the shell reads the target
-									// from location.pathname); else the generic offline page.
-									if (snap) return snap;
-									return caches
-										.match("/leitura-offline")
-										.then((shell) => shell || offlineFallback());
-								});
+								// snapshot (has comments) wins; else the precached
+								// /leitura-offline shell renders this chapter from the
+								// IndexedDB dataset (address bar stays on the real
+								// /verses/:abbrev/:number, so the shell reads the target
+								// from location.pathname); else the generic offline page.
+								if (snap) return snap;
+								return caches
+									.match("/leitura-offline")
+									.then((shell) => shell || offlineFallback());
+							});
 					}
 					// Non-chapter navigation offline: serve an exact cached copy
 					// if we have one, else the precached PUBLIC home (navigable
 					// book grid), else the generic offline page. Never serve a
 					// personalized page (/home, /profile) — only public `/`.
-					return caches.match(request).then(
-						(exact) =>
-							exact ||
-							caches.match("/").then((home) => home || offlineFallback()),
-					);
+					return caches
+						.match(request)
+						.then(
+							(exact) =>
+								exact ||
+								caches.match("/").then((home) => home || offlineFallback()),
+						);
 				}),
 		);
 		return;

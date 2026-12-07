@@ -10,14 +10,13 @@ import { useConfirm } from "@/contexts/ConfirmContext";
 import type { Community } from "@/domain/entities/Community";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { PageTutorial } from "@/components/Tutorial/PageTutorial";
-import { COMMUNITY_DETAIL_TUTORIAL, COMMUNITY_DETAIL_TUTORIAL_NAME } from "@/lib/tutorial-config";
+import {
+	COMMUNITY_DETAIL_TUTORIAL,
+	COMMUNITY_DETAIL_TUTORIAL_NAME,
+} from "@/lib/tutorial-config";
 
 type CommunityTab =
-	| "comentarios"
-	| "membros"
-	| "seguidores"
-	| "solicitacoes"
-	| "configuracoes";
+	"comentarios" | "membros" | "seguidores" | "solicitacoes" | "configuracoes";
 
 // Tab label is the user-facing string; the id key stays a-z slug for
 // stable data-testid / aria-labelledby selectors.
@@ -145,6 +144,7 @@ function isStaleRequestError(err: unknown): boolean {
 	return (err as { response?: { status?: number } })?.response?.status === 404;
 }
 
+// skipcq: JS-R1005 - splitting this component is a refactor of its own
 export default function CommunityDetailClient({
 	community,
 	isMember: initialIsMember,
@@ -173,7 +173,7 @@ export default function CommunityDetailClient({
 	// Resolve the viewer's real status/role (the initial isMember prop is
 	// legacy — it doesn't distinguish pending vs approved, nor expose role).
 	useEffect(() => {
-		if (!viewer) return;
+		if (!viewer) return undefined;
 		let cancelled = false;
 		communityService
 			.myStatus(community.slug)
@@ -183,7 +183,9 @@ export default function CommunityDetailClient({
 					setRole(r.role);
 				}
 			})
-			.catch(() => { /* ignore */ });
+			.catch(() => {
+				/* ignore */
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -196,14 +198,16 @@ export default function CommunityDetailClient({
 	const [followBusy, setFollowBusy] = useState(false);
 	const [followerCount, setFollowerCount] = useState(community.followerCount);
 	useEffect(() => {
-		if (!viewer) return;
+		if (!viewer) return undefined;
 		let cancelled = false;
 		communityService
 			.myFollowStatus(community.slug)
 			.then((r) => {
 				if (!cancelled) setFollowing(r.following);
 			})
-			.catch(() => { /* ignore */ });
+			.catch(() => {
+				/* ignore */
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -328,14 +332,16 @@ export default function CommunityDetailClient({
 	// Moderator viewers get the pending list.
 	useEffect(() => {
 		const isModerator = role === "moderator" || isCreator;
-		if (!isModerator || !viewer) return;
+		if (!isModerator || !viewer) return undefined;
 		let cancelled = false;
 		communityService
 			.listRequests(community.slug)
 			.then((reqs) => {
 				if (!cancelled) setPending(reqs);
 			})
-			.catch(() => { /* ignore */ });
+			.catch(() => {
+				/* ignore */
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -362,7 +368,7 @@ export default function CommunityDetailClient({
 	useEffect(() => {
 		if (!didMount.current) {
 			didMount.current = true;
-			return;
+			return undefined;
 		}
 		let cancelled = false;
 		const qs = new URLSearchParams({ page: "1" });
@@ -375,7 +381,9 @@ export default function CommunityDetailClient({
 				setCommentsTotal(json.total);
 				setCommentsPage(1);
 			})
-			.catch(() => { /* ignore */ });
+			.catch(() => {
+				/* ignore */
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -553,7 +561,10 @@ export default function CommunityDetailClient({
 					← Comunidades
 				</Link>
 
-				<header data-tour="community-header" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-5">
+				<header
+					data-tour="community-header"
+					className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-5"
+				>
 					<div className="flex flex-wrap items-start justify-between gap-3">
 						<div className="min-w-0">
 							<h1
@@ -764,7 +775,10 @@ export default function CommunityDetailClient({
 												>
 													@{c.username}
 												</Link>
-												<VerifiedBadge verified={c.authorEmailVerified} size="xs" />
+												<VerifiedBadge
+													verified={c.authorEmailVerified}
+													size="xs"
+												/>
 											</span>
 											<span className="text-xs text-slate-400 dark:text-slate-500 flex-shrink-0">
 												{formatDate(c.createdAt)}

@@ -50,7 +50,8 @@ export function ChapterReader({
 						Boolean(verse._id) &&
 						selectedVerse?._id === verse._id &&
 						!isTitleMode;
-					const isNowReading = verse.verseNumber === nowReadingVerse && !isTitleMode;
+					const isNowReading =
+						verse.verseNumber === nowReadingVerse && !isTitleMode;
 					return (
 						<li
 							key={verse._id ?? `${verse.verseNumber}`}
@@ -64,7 +65,8 @@ export function ChapterReader({
 								onClick={() => onSelectVerse?.(verse)}
 								className={`flex items-start gap-2 md:gap-3 w-full text-left rounded-r-[4px] transition border-l-4 border-solid pt-3 pr-2.5 pl-1.5 md:pl-3 md:pt-2 md:pb-2 hover:bg-[rgba(19,125,219,0.07)] dark:hover:bg-[rgba(19,125,219,0.16)] active:bg-[rgba(19,125,219,0.12)] dark:active:bg-[rgba(19,125,219,0.22)] min-h-[44px] ${count > 0 ? "pb-7 md:pb-2" : "pb-3"}`}
 								style={{
-									borderLeftColor: isNowReading || isSelected ? "#137ddb" : "transparent",
+									borderLeftColor:
+										isNowReading || isSelected ? "#137ddb" : "transparent",
 									background: isNowReading
 										? "rgba(19,125,219,0.12)"
 										: isSelected
@@ -74,7 +76,9 @@ export function ChapterReader({
 							>
 								<span
 									className="font-sans font-bold text-[14px] md:text-[13px] w-5 md:w-5 flex-shrink-0 text-right mt-[2px] transition"
-									style={{ color: isNowReading || isSelected ? "#137ddb" : "#94a3b8" }}
+									style={{
+										color: isNowReading || isSelected ? "#137ddb" : "#94a3b8",
+									}}
 								>
 									{verse.verseNumber}
 								</span>

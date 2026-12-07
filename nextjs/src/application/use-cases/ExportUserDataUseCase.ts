@@ -112,7 +112,9 @@ export class ExportUserDataUseCase {
 		const likedDiscussions = discussionLikes.filter(
 			(l) => l.targetType === "discussion",
 		);
-		const likedAnswers = discussionLikes.filter((l) => l.targetType === "answer");
+		const likedAnswers = discussionLikes.filter(
+			(l) => l.targetType === "answer",
+		);
 		const discussionIds = unique([
 			...answers.map((a) => a.discussionId),
 			...likedDiscussions.map((l) => l.targetId),
@@ -126,12 +128,16 @@ export class ExportUserDataUseCase {
 			...communityFollows.map((f) => f.communityId),
 		]);
 		const otherUserIds = unique(
-			follows.map((f) => (f.followerId === userId ? f.followingId : f.followerId)),
+			follows.map((f) =>
+				f.followerId === userId ? f.followingId : f.followerId,
+			),
 		);
 
 		const [refDiscussions, refComments, refCommunities, otherUsers] =
 			await Promise.all([
-				discussionIds.length > 0 ? r.discussion.findManyByIds(discussionIds) : [],
+				discussionIds.length > 0
+					? r.discussion.findManyByIds(discussionIds)
+					: [],
 				commentIds.length > 0 ? r.comment.findManyByIds(commentIds) : [],
 				communityIds.length > 0 ? r.community.findManyByIds(communityIds) : [],
 				otherUserIds.length > 0 ? r.user.findManyByIds(otherUserIds) : [],
@@ -163,9 +169,10 @@ export class ExportUserDataUseCase {
 				dedupeBy(commentsBySlug.flat(), (c) => c._id ?? ""),
 				(c) => c.createdAt,
 			).map(toExportComment),
-			ownedDiscussions: sortByDateDesc(ownedDiscussions, (d) => d.createdAt).map(
-				toExportDiscussion,
-			),
+			ownedDiscussions: sortByDateDesc(
+				ownedDiscussions,
+				(d) => d.createdAt,
+			).map(toExportDiscussion),
 			answersAuthored: sortByDateDesc(answers, (a) => a.createdAt).map((a) => {
 				const d = discussionsById.get(a.discussionId);
 				return {
@@ -231,15 +238,17 @@ export class ExportUserDataUseCase {
 						joinedAt: iso(m.joinedAt),
 					};
 				}),
-				follows: sortByDateDesc(communityFollows, (f) => f.followedAt).map((f) => {
-					const c = communitiesById.get(f.communityId);
-					return {
-						communityId: f.communityId,
-						slug: c?.slug ?? null,
-						name: c?.name ?? null,
-						followedAt: iso(f.followedAt),
-					};
-				}),
+				follows: sortByDateDesc(communityFollows, (f) => f.followedAt).map(
+					(f) => {
+						const community = communitiesById.get(f.communityId);
+						return {
+							communityId: f.communityId,
+							slug: community?.slug ?? null,
+							name: community?.name ?? null,
+							followedAt: iso(f.followedAt),
+						};
+					},
+				),
 			},
 			social: { following, followers },
 			reading: {
@@ -250,9 +259,15 @@ export class ExportUserDataUseCase {
 							a.abbrev.localeCompare(b.abbrev) ||
 							a.chapter - b.chapter,
 					)
-					.map((c) => ({ book: c.abbrev, chapter: c.chapter, readAt: iso(c.readAt) })),
+					.map((c) => ({
+						book: c.abbrev,
+						chapter: c.chapter,
+						readAt: iso(c.readAt),
+					})),
 				activeDays: unique(activeDays).sort(),
-				reminder: toExportReminder(remindersBySlug.find((p) => p != null) ?? null),
+				reminder: toExportReminder(
+					remindersBySlug.find((p) => p != null) ?? null,
+				),
 			},
 			pushSubscriptions: sortByDateDesc(
 				dedupeBy(pushBySlug.flat(), (s) => s.endpoint),
@@ -392,7 +407,10 @@ function time(d: Date | null | undefined): number {
 	return Number.isNaN(t) ? 0 : t;
 }
 
-function sortByDateDesc<T>(items: T[], date: (item: T) => Date | undefined): T[] {
+function sortByDateDesc<T>(
+	items: T[],
+	date: (item: T) => Date | undefined,
+): T[] {
 	return [...items].sort((a, b) => time(date(b)) - time(date(a)));
 }
 
@@ -412,6 +430,8 @@ function dedupeBy<T>(items: T[], key: (item: T) => string): T[] {
 
 function byId<T extends { _id?: string }>(items: T[]): Map<string, T> {
 	return new Map(
-		items.filter((x): x is T & { _id: string } => !!x._id).map((x) => [x._id, x]),
+		items
+			.filter((x): x is T & { _id: string } => Boolean(x._id))
+			.map((x) => [x._id, x]),
 	);
 }

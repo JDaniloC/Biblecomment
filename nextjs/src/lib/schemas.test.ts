@@ -81,19 +81,30 @@ describe("comment limits", () => {
 	it.each([
 		["CreateCommentSchema", CreateCommentSchema],
 		["UpdateCommentSchema", UpdateCommentSchema],
-	])("%s still rejects 5001 characters, 21 tags or a 51-character tag", (_name, schema) => {
-		expect(schema.safeParse({ text: "a".repeat(5001) }).success).toBe(false);
-		expect(schema.safeParse({ text: "ok", tags: tags(21) }).success).toBe(false);
-		expect(schema.safeParse({ text: "ok", tags: ["t".repeat(51)] }).success).toBe(false);
-	});
+	])(
+		"%s still rejects 5001 characters, 21 tags or a 51-character tag",
+		(_name, schema) => {
+			expect(schema.safeParse({ text: "a".repeat(5001) }).success).toBe(false);
+			expect(schema.safeParse({ text: "ok", tags: tags(21) }).success).toBe(
+				false,
+			);
+			expect(
+				schema.safeParse({ text: "ok", tags: ["t".repeat(51)] }).success,
+			).toBe(false);
+		},
+	);
 });
 
 describe("ImportCommentsPayloadSchema", () => {
 	it(`accepts up to ${IMPORT_COMMENTS_MAX} rows and rejects one more`, () => {
 		const rows = (n: number) => Array.from({ length: n }, () => ({}));
 
-		expect(ImportCommentsPayloadSchema.safeParse({ comments: rows(5000) }).success).toBe(true);
-		expect(ImportCommentsPayloadSchema.safeParse({ comments: rows(5001) }).success).toBe(false);
+		expect(
+			ImportCommentsPayloadSchema.safeParse({ comments: rows(5000) }).success,
+		).toBe(true);
+		expect(
+			ImportCommentsPayloadSchema.safeParse({ comments: rows(5001) }).success,
+		).toBe(false);
 	});
 
 	it("checks only the shape: rows are validated one by one later", () => {
@@ -149,7 +160,11 @@ describe("ImportCommentItemSchema", () => {
 		});
 
 		expect(result.success).toBe(true);
-		expect(result.data).toEqual({ bookReference: "Gn 1:1", text: "Comentário", tags: [] });
+		expect(result.data).toEqual({
+			bookReference: "Gn 1:1",
+			text: "Comentário",
+			tags: [],
+		});
 	});
 
 	it("measures the text limit after trimming, and returns the trimmed text", () => {
@@ -160,35 +175,59 @@ describe("ImportCommentItemSchema", () => {
 		expect(padded.success).toBe(true);
 		expect(padded.data?.text).toBe("a".repeat(5000));
 
-		expect(ImportCommentItemSchema.safeParse({ ...row, text: "a".repeat(5001) }).success).toBe(
-			false,
-		);
+		expect(
+			ImportCommentItemSchema.safeParse({ ...row, text: "a".repeat(5001) })
+				.success,
+		).toBe(false);
 	});
 
 	it("rejects text that is empty after trimming", () => {
-		expect(ImportCommentItemSchema.safeParse({ ...row, text: " \n\t " }).success).toBe(false);
+		expect(
+			ImportCommentItemSchema.safeParse({ ...row, text: " \n\t " }).success,
+		).toBe(false);
 	});
 
 	it("trims the reference and bounds it to 200 characters", () => {
-		expect(ImportCommentItemSchema.safeParse({ ...row, bookReference: "  Gn 1:1 " }).data).toMatchObject(
-			{ bookReference: "Gn 1:1" },
-		);
-		expect(ImportCommentItemSchema.safeParse({ ...row, bookReference: "   " }).success).toBe(false);
 		expect(
-			ImportCommentItemSchema.safeParse({ ...row, bookReference: "G".repeat(201) }).success,
+			ImportCommentItemSchema.safeParse({ ...row, bookReference: "  Gn 1:1 " })
+				.data,
+		).toMatchObject({ bookReference: "Gn 1:1" });
+		expect(
+			ImportCommentItemSchema.safeParse({ ...row, bookReference: "   " })
+				.success,
+		).toBe(false);
+		expect(
+			ImportCommentItemSchema.safeParse({
+				...row,
+				bookReference: "G".repeat(201),
+			}).success,
 		).toBe(false);
 	});
 
 	it("applies the tag limits of comment creation", () => {
-		expect(ImportCommentItemSchema.safeParse({ ...row, tags: tags(20) }).success).toBe(true);
-		expect(ImportCommentItemSchema.safeParse({ ...row, tags: tags(21) }).success).toBe(false);
-		expect(ImportCommentItemSchema.safeParse({ ...row, tags: ["t".repeat(50)] }).success).toBe(true);
-		expect(ImportCommentItemSchema.safeParse({ ...row, tags: ["t".repeat(51)] }).success).toBe(false);
+		expect(
+			ImportCommentItemSchema.safeParse({ ...row, tags: tags(20) }).success,
+		).toBe(true);
+		expect(
+			ImportCommentItemSchema.safeParse({ ...row, tags: tags(21) }).success,
+		).toBe(false);
+		expect(
+			ImportCommentItemSchema.safeParse({ ...row, tags: ["t".repeat(50)] })
+				.success,
+		).toBe(true);
+		expect(
+			ImportCommentItemSchema.safeParse({ ...row, tags: ["t".repeat(51)] })
+				.success,
+		).toBe(false);
 	});
 
 	it("rejects rows of the wrong type", () => {
-		expect(ImportCommentItemSchema.safeParse({ ...row, onTitle: "yes" }).success).toBe(false);
-		expect(ImportCommentItemSchema.safeParse({ ...row, text: 42 }).success).toBe(false);
+		expect(
+			ImportCommentItemSchema.safeParse({ ...row, onTitle: "yes" }).success,
+		).toBe(false);
+		expect(
+			ImportCommentItemSchema.safeParse({ ...row, text: 42 }).success,
+		).toBe(false);
 		expect(ImportCommentItemSchema.safeParse(null).success).toBe(false);
 	});
 });
@@ -198,7 +237,9 @@ describe("BackupUsersSchema", () => {
 
 	it("takes the GET's bare array or the { users } wrapper, and always yields the wrapper", () => {
 		expect(BackupUsersSchema.parse([user])).toEqual({ users: [user] });
-		expect(BackupUsersSchema.parse({ users: [user] })).toEqual({ users: [user] });
+		expect(BackupUsersSchema.parse({ users: [user] })).toEqual({
+			users: [user],
+		});
 		expect(BackupUsersSchema.parse({})).toEqual({ users: [] });
 	});
 
@@ -207,7 +248,9 @@ describe("BackupUsersSchema", () => {
 
 		expect(BackupUsersSchema.safeParse(rows(500)).success).toBe(true);
 		expect(BackupUsersSchema.safeParse(rows(501)).success).toBe(false);
-		expect(BackupUsersSchema.safeParse({ users: rows(501) }).success).toBe(false);
+		expect(BackupUsersSchema.safeParse({ users: rows(501) }).success).toBe(
+			false,
+		);
 	});
 
 	it("treats JSON null as absent instead of coercing it (no 1970 dates)", () => {
@@ -259,14 +302,21 @@ describe("BackupUsersSchema", () => {
 	});
 
 	it("checks only the shape: a bad e-mail is left to the per-row check", () => {
-		expect(BackupUsersSchema.safeParse([{ email: "not-an-email", username: "x" }]).success).toBe(
-			true,
-		);
+		expect(
+			BackupUsersSchema.safeParse([{ email: "not-an-email", username: "x" }])
+				.success,
+		).toBe(true);
 	});
 
 	it("drops fields a restore must never take from the file", () => {
 		const [row] = BackupUsersSchema.parse([
-			{ ...user, password: "$2b$12$x", moderator: true, sessionVersion: 7, pendingEmail: "p@x.com" },
+			{
+				...user,
+				password: "$2b$12$x",
+				moderator: true,
+				sessionVersion: 7,
+				pendingEmail: "p@x.com",
+			},
 		]).users;
 
 		expect(row).not.toHaveProperty("password");
@@ -276,8 +326,12 @@ describe("BackupUsersSchema", () => {
 	});
 
 	it("rejects rows without an e-mail or username", () => {
-		expect(BackupUsersSchema.safeParse([{ username: "alice" }]).success).toBe(false);
-		expect(BackupUsersSchema.safeParse([{ email: "a@example.com" }]).success).toBe(false);
+		expect(BackupUsersSchema.safeParse([{ username: "alice" }]).success).toBe(
+			false,
+		);
+		expect(
+			BackupUsersSchema.safeParse([{ email: "a@example.com" }]).success,
+		).toBe(false);
 	});
 });
 
@@ -294,20 +348,25 @@ describe("BackupCommentsSchema", () => {
 		const expected = { comments: [{ ...comment, tags: [] }] };
 
 		expect(BackupCommentsSchema.parse([comment])).toEqual(expected);
-		expect(BackupCommentsSchema.parse({ comments: [comment] })).toEqual(expected);
+		expect(BackupCommentsSchema.parse({ comments: [comment] })).toEqual(
+			expected,
+		);
 		expect(BackupCommentsSchema.parse({})).toEqual({ comments: [] });
 	});
 
 	it("reuses the comment limits", () => {
-		expect(BackupCommentsSchema.safeParse([{ ...comment, text: "a".repeat(5000) }]).success).toBe(
-			true,
-		);
-		expect(BackupCommentsSchema.safeParse([{ ...comment, text: "a".repeat(5001) }]).success).toBe(
-			false,
-		);
-		expect(BackupCommentsSchema.safeParse([{ ...comment, tags: ["t".repeat(51)] }]).success).toBe(
-			false,
-		);
+		expect(
+			BackupCommentsSchema.safeParse([{ ...comment, text: "a".repeat(5000) }])
+				.success,
+		).toBe(true);
+		expect(
+			BackupCommentsSchema.safeParse([{ ...comment, text: "a".repeat(5001) }])
+				.success,
+		).toBe(false);
+		expect(
+			BackupCommentsSchema.safeParse([{ ...comment, tags: ["t".repeat(51)] }])
+				.success,
+		).toBe(false);
 	});
 
 	it("keeps the original id, dates and moderation state, with null as absent", () => {
@@ -341,7 +400,8 @@ describe("BackupCommentsSchema", () => {
 
 	it("rejects an unknown hidden reason", () => {
 		expect(
-			BackupCommentsSchema.safeParse([{ ...comment, hiddenReason: "spam" }]).success,
+			BackupCommentsSchema.safeParse([{ ...comment, hiddenReason: "spam" }])
+				.success,
 		).toBe(false);
 	});
 });
@@ -355,10 +415,14 @@ describe("BackupDiscussionsSchema", () => {
 	};
 
 	it("takes the bare array or the { discussions } wrapper, defaulting the snapshots", () => {
-		const expected = { discussions: [{ ...discussion, verseText: "", commentText: "" }] };
+		const expected = {
+			discussions: [{ ...discussion, verseText: "", commentText: "" }],
+		};
 
 		expect(BackupDiscussionsSchema.parse([discussion])).toEqual(expected);
-		expect(BackupDiscussionsSchema.parse({ discussions: [discussion] })).toEqual(expected);
+		expect(
+			BackupDiscussionsSchema.parse({ discussions: [discussion] }),
+		).toEqual(expected);
 		expect(BackupDiscussionsSchema.parse({})).toEqual({ discussions: [] });
 	});
 
@@ -384,7 +448,13 @@ describe("BackupDiscussionsSchema", () => {
 		});
 
 		const [legacy] = BackupDiscussionsSchema.parse([
-			{ ...discussion, title: null, quoteStart: null, quoteEnd: null, createdAt: null },
+			{
+				...discussion,
+				title: null,
+				quoteStart: null,
+				quoteEnd: null,
+				createdAt: null,
+			},
 		]).discussions;
 		expect(legacy.title).toBeUndefined();
 		expect(legacy.quoteStart).toBeUndefined();
@@ -393,36 +463,56 @@ describe("BackupDiscussionsSchema", () => {
 	});
 
 	it("rejects a negative excerpt offset or an over-long title", () => {
-		expect(BackupDiscussionsSchema.safeParse([{ ...discussion, quoteStart: -1 }]).success).toBe(
-			false,
-		);
 		expect(
-			BackupDiscussionsSchema.safeParse([{ ...discussion, title: "t".repeat(141) }]).success,
+			BackupDiscussionsSchema.safeParse([{ ...discussion, quoteStart: -1 }])
+				.success,
+		).toBe(false);
+		expect(
+			BackupDiscussionsSchema.safeParse([
+				{ ...discussion, title: "t".repeat(141) },
+			]).success,
 		).toBe(false);
 	});
 });
 
 describe("BackupErasuresSchema", () => {
-	const erasure = { userId: "64b000000000000000000001", erasedAt: "2026-01-01T00:00:00.000Z" };
-	const parsed = { userId: erasure.userId, erasedAt: new Date(erasure.erasedAt) };
+	const erasure = {
+		userId: "64b000000000000000000001",
+		erasedAt: "2026-01-01T00:00:00.000Z",
+	};
+	const parsed = {
+		userId: erasure.userId,
+		erasedAt: new Date(erasure.erasedAt),
+	};
 
 	it("takes the bare array or the { erasures } wrapper, coercing the date", () => {
-		expect(BackupErasuresSchema.parse([erasure])).toEqual({ erasures: [parsed] });
-		expect(BackupErasuresSchema.parse({ erasures: [erasure] })).toEqual({ erasures: [parsed] });
+		expect(BackupErasuresSchema.parse([erasure])).toEqual({
+			erasures: [parsed],
+		});
+		expect(BackupErasuresSchema.parse({ erasures: [erasure] })).toEqual({
+			erasures: [parsed],
+		});
 		expect(BackupErasuresSchema.parse({})).toEqual({ erasures: [] });
 	});
 
 	it("accepts only ObjectId user ids", () => {
-		expect(BackupErasuresSchema.safeParse([{ ...erasure, userId: "u1" }]).success).toBe(false);
 		expect(
-			BackupErasuresSchema.safeParse([{ ...erasure, userId: "64B000000000000000000001" }]).success,
+			BackupErasuresSchema.safeParse([{ ...erasure, userId: "u1" }]).success,
+		).toBe(false);
+		expect(
+			BackupErasuresSchema.safeParse([
+				{ ...erasure, userId: "64B000000000000000000001" },
+			]).success,
 		).toBe(true);
 	});
 
 	it("rejects a missing or invalid date", () => {
-		expect(BackupErasuresSchema.safeParse([{ userId: erasure.userId }]).success).toBe(false);
 		expect(
-			BackupErasuresSchema.safeParse([{ ...erasure, erasedAt: "not a date" }]).success,
+			BackupErasuresSchema.safeParse([{ userId: erasure.userId }]).success,
+		).toBe(false);
+		expect(
+			BackupErasuresSchema.safeParse([{ ...erasure, erasedAt: "not a date" }])
+				.success,
 		).toBe(false);
 	});
 

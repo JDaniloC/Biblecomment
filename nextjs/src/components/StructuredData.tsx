@@ -14,9 +14,10 @@
 import { jsonLd } from "@/lib/json-ld";
 
 export function StructuredData() {
-	const base = (
-		process.env.NEXTAUTH_URL ?? "http://localhost:3000"
-	).replace(/\/+$/, "");
+	const base = (process.env.NEXTAUTH_URL ?? "http://localhost:3000").replace(
+		/\/+$/,
+		"",
+	);
 
 	const graph = {
 		"@context": "https://schema.org",

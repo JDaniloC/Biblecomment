@@ -22,22 +22,40 @@ describe("Admin moderation — tabs + user listing", () => {
 	});
 
 	it("renders three tabs and Reports is selected by default", () => {
-		cy.get("[data-testid='tab-reports']").should("have.attr", "aria-selected", "true");
-		cy.get("[data-testid='tab-comments']").should("have.attr", "aria-selected", "false");
-		cy.get("[data-testid='tab-users']").should("have.attr", "aria-selected", "false");
+		cy.get("[data-testid='tab-reports']").should(
+			"have.attr",
+			"aria-selected",
+			"true",
+		);
+		cy.get("[data-testid='tab-comments']").should(
+			"have.attr",
+			"aria-selected",
+			"false",
+		);
+		cy.get("[data-testid='tab-users']").should(
+			"have.attr",
+			"aria-selected",
+			"false",
+		);
 		cy.contains("h1", "Comentários reportados").should("be.visible");
 	});
 
 	it("switches tabs and persists the active tab in the URL", () => {
 		cy.get("[data-testid='tab-users']").click();
-		cy.get("[data-testid='tab-users']").should("have.attr", "aria-selected", "true");
+		cy.get("[data-testid='tab-users']").should(
+			"have.attr",
+			"aria-selected",
+			"true",
+		);
 		cy.contains("h2", "Usuários cadastrados").should("be.visible");
 		cy.location("search").should("include", "tab=users");
 	});
 
 	it("lists every seeded user on the Usuários tab", () => {
 		cy.get("[data-testid='tab-users']").click();
-		cy.get("[data-testid='admin-user-alice']").should("be.visible").and("contain.text", "alice@");
+		cy.get("[data-testid='admin-user-alice']")
+			.should("be.visible")
+			.and("contain.text", "alice@");
 		cy.get("[data-testid='admin-user-bob']").should("be.visible");
 		cy.get("[data-testid='admin-user-mod']")
 			.should("be.visible")
@@ -52,7 +70,10 @@ describe("Admin moderation — tabs + user listing", () => {
 		// Confirm in the dialog — scope to the alertdialog so we don't match
 		// the row's own "Promover" button (the centered modal overlaps it).
 		cy.get('[role="alertdialog"]').contains("button", "Promover").click();
-		cy.get("[data-testid='admin-user-alice']").should("contain.text", "Moderador");
+		cy.get("[data-testid='admin-user-alice']").should(
+			"contain.text",
+			"Moderador",
+		);
 	});
 
 	it("disables a user inline and surfaces the Desativado badge", () => {

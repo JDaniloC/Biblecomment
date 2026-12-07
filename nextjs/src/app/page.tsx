@@ -160,9 +160,9 @@ export default async function RootPage() {
 							30.000+ versículos · Comentários · Reflexões
 						</p>
 						<p className="text-stone-500 dark:text-stone-400 text-sm md:text-base max-w-xl mx-auto pt-2">
-							O Bible Comment é um espaço para o ensino e a propagação da Bíblia,
-							a Palavra de Deus — uma bíblia comentada pela comunidade, com
-							comentário bíblico, exegese e estudos bíblicos compartilhados.
+							O Bible Comment é um espaço para o ensino e a propagação da
+							Bíblia, a Palavra de Deus — uma bíblia comentada pela comunidade,
+							com comentário bíblico, exegese e estudos bíblicos compartilhados.
 						</p>
 					</div>
 					<div data-tour="landing-search">
@@ -234,7 +234,11 @@ export default async function RootPage() {
 				)}
 
 				{/* Sobre */}
-				<section id="sobre" data-tour="landing-about" className="px-4 pb-12 md:pb-16 scroll-mt-16">
+				<section
+					id="sobre"
+					data-tour="landing-about"
+					className="px-4 pb-12 md:pb-16 scroll-mt-16"
+				>
 					<div className="max-w-5xl mx-auto">
 						<div className="flex items-center gap-2 mb-6">
 							<div className="h-px flex-1 bg-stone-200 dark:bg-slate-700" />
@@ -285,7 +289,11 @@ export default async function RootPage() {
 				</section>
 
 				{/* Tipos de comentário */}
-				<section id="tipos" data-tour="landing-types" className="px-4 pb-12 md:pb-16 scroll-mt-16">
+				<section
+					id="tipos"
+					data-tour="landing-types"
+					className="px-4 pb-12 md:pb-16 scroll-mt-16"
+				>
 					<div className="max-w-5xl mx-auto">
 						<div className="flex items-center gap-2 mb-6">
 							<div className="h-px flex-1 bg-stone-200 dark:bg-slate-700" />
@@ -324,7 +332,11 @@ export default async function RootPage() {
 				</section>
 
 				{/* Como participar (ações) */}
-				<section id="acoes" data-tour="landing-actions" className="px-4 pb-12 md:pb-16 scroll-mt-16">
+				<section
+					id="acoes"
+					data-tour="landing-actions"
+					className="px-4 pb-12 md:pb-16 scroll-mt-16"
+				>
 					<div className="max-w-5xl mx-auto">
 						<div className="flex items-center gap-2 mb-6">
 							<div className="h-px flex-1 bg-stone-200 dark:bg-slate-700" />
@@ -356,7 +368,11 @@ export default async function RootPage() {
 				</section>
 
 				{/* Books */}
-				<section id="livros" data-tour="landing-books" className="px-4 pb-16 scroll-mt-16">
+				<section
+					id="livros"
+					data-tour="landing-books"
+					className="px-4 pb-16 scroll-mt-16"
+				>
 					<div className="max-w-5xl mx-auto">
 						<div className="flex items-center gap-2 mb-6">
 							<div className="h-px flex-1 bg-stone-200 dark:bg-slate-700" />

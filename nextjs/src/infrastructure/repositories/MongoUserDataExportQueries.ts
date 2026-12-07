@@ -75,7 +75,9 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 		}));
 	}
 
-	async notificationsByRecipients(recipients: string[]): Promise<Notification[]> {
+	async notificationsByRecipients(
+		recipients: string[],
+	): Promise<Notification[]> {
 		if (recipients.length === 0) return [];
 		await connectToDatabase();
 		const docs = await NotificationModel.find(

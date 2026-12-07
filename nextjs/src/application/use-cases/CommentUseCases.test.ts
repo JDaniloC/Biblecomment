@@ -30,7 +30,7 @@ describe("DeleteCommentUseCase", () => {
 		const findById = vi
 			.fn()
 			.mockResolvedValue(fakeComment({ username: "alice" }));
-		const del = vi.fn().mockResolvedValue(undefined);
+		const del = vi.fn(() => Promise.resolve());
 		const repo = { findById, delete: del } as unknown as ICommentRepository;
 		const useCase = new DeleteCommentUseCase(repo);
 
@@ -43,7 +43,7 @@ describe("DeleteCommentUseCase", () => {
 		const findById = vi
 			.fn()
 			.mockResolvedValue(fakeComment({ username: "alice" }));
-		const del = vi.fn().mockResolvedValue(undefined);
+		const del = vi.fn(() => Promise.resolve());
 		const repo = { findById, delete: del } as unknown as ICommentRepository;
 		const useCase = new DeleteCommentUseCase(repo);
 
@@ -68,7 +68,7 @@ describe("DeleteCommentUseCase", () => {
 
 	it("cascades likes + reports cleanup when those repos are passed", async () => {
 		const findById = vi.fn().mockResolvedValue(fakeComment());
-		const del = vi.fn().mockResolvedValue(undefined);
+		const del = vi.fn(() => Promise.resolve());
 		const repo = { findById, delete: del } as unknown as ICommentRepository;
 		const likeCascade = vi.fn().mockResolvedValue(0);
 		const reportCascade = vi.fn().mockResolvedValue(0);
@@ -151,6 +151,7 @@ describe("ListCommunityCommentsUseCase (plan_community: by approved members)", (
 			["alice", "bob"],
 			1,
 			20,
+			// skipcq: JS-W1042 - the call passes a fourth argument, and it is checked
 			undefined,
 		);
 		expect(result.total).toBe(1);
@@ -226,8 +227,8 @@ function makeVerseRepo() {
 
 describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 	it("a non-member can comment and no communitySlug is written", async () => {
-		const create = vi.fn(async (input: Partial<Comment>) =>
-			fakeComment({ ...input, _id: "new" }),
+		const create = vi.fn((input: Partial<Comment>) =>
+			Promise.resolve(fakeComment({ ...input, _id: "new" })),
 		);
 		const commentRepo = { create } as unknown as ICommentRepository;
 		const verseRepo = makeVerseRepo();
@@ -235,12 +236,8 @@ describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 			findByUsername: vi.fn().mockResolvedValue(fakeUser()),
 		} as unknown as IUserRepository;
 
-		const uc = new CreateCommentUseCase(
-			commentRepo,
-			verseRepo,
-			userRepo,
-		);
-		const c = await uc.execute({
+		const uc = new CreateCommentUseCase(commentRepo, verseRepo, userRepo);
+		const created = await uc.execute({
 			verseId: "v1",
 			username: "stranger",
 			text: "olá",
@@ -249,7 +246,7 @@ describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 
 		const arg = create.mock.calls[0][0] as Partial<Comment>;
 		expect(arg.communitySlug).toBeUndefined();
-		expect(c.communitySlug).toBeUndefined();
+		expect(created.communitySlug).toBeUndefined();
 		expect(arg.username).toBe("stranger");
 	});
 
@@ -263,11 +260,7 @@ describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 				.mockResolvedValue(fakeUser({ emailVerifiedAt: undefined })),
 		} as unknown as IUserRepository;
 
-		const uc = new CreateCommentUseCase(
-			commentRepo,
-			verseRepo,
-			userRepo,
-		);
+		const uc = new CreateCommentUseCase(commentRepo, verseRepo, userRepo);
 
 		await expect(
 			uc.execute({
@@ -282,7 +275,16 @@ describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 	});
 
 	it.each([
-		["being deleted", { deletion: { requestedAt: new Date(), communityIds: [], discussionIds: [] } }],
+		[
+			"being deleted",
+			{
+				deletion: {
+					requestedAt: new Date(),
+					communityIds: [],
+					discussionIds: [],
+				},
+			},
+		],
 		["disabled", { disabledAt: new Date() }],
 	])("rejects a verified account that is %s", async (_label, state) => {
 		const create = vi.fn();
@@ -295,7 +297,12 @@ describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 		);
 
 		await expect(
-			uc.execute({ verseId: "v1", username: "stranger", text: "olá", tags: [] }),
+			uc.execute({
+				verseId: "v1",
+				username: "stranger",
+				text: "olá",
+				tags: [],
+			}),
 		).rejects.toThrow("Unauthorized");
 		expect(create).not.toHaveBeenCalled();
 	});

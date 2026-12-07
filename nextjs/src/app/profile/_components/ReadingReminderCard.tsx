@@ -80,8 +80,8 @@ export function ReadingReminderCard() {
 				Lembrete diário de leitura
 			</div>
 			<p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-				Receba uma notificação no horário que escolher com o capítulo de hoje
-				do plano Reavivados Por Sua Palavra.
+				Receba uma notificação no horário que escolher com o capítulo de hoje do
+				plano Reavivados Por Sua Palavra.
 			</p>
 
 			<div className="flex items-start gap-3.5 mb-4">
@@ -104,7 +104,10 @@ export function ReadingReminderCard() {
 			</div>
 
 			{enabled && (
-				<div className="flex flex-col gap-1.5 mb-5" data-testid="reading-reminder-hour-row">
+				<div
+					className="flex flex-col gap-1.5 mb-5"
+					data-testid="reading-reminder-hour-row"
+				>
 					<label
 						htmlFor="reminder-hour"
 						className="font-semibold text-[13px] text-slate-800 dark:text-slate-100"
@@ -137,8 +140,8 @@ export function ReadingReminderCard() {
 						Permissão de notificações
 					</div>
 					<p className="text-xs text-slate-500 dark:text-slate-400 mb-2.5">
-						O lembrete chega como notificação. Ative a permissão abaixo —
-						sem ela, nada será enviado.
+						O lembrete chega como notificação. Ative a permissão abaixo — sem
+						ela, nada será enviado.
 					</p>
 					<PushToggle />
 				</div>

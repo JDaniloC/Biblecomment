@@ -13,7 +13,10 @@ import { AppHeader } from "@/components/AppHeader";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { LikeButton } from "@/components/LikeButton";
 import { PageTutorial } from "@/components/Tutorial/PageTutorial";
-import { DISCUSSION_DETAIL_TUTORIAL, DISCUSSION_DETAIL_TUTORIAL_NAME } from "@/lib/tutorial-config";
+import {
+	DISCUSSION_DETAIL_TUTORIAL,
+	DISCUSSION_DETAIL_TUTORIAL_NAME,
+} from "@/lib/tutorial-config";
 import { DiscussionCard } from "@/components/DiscussionCard";
 import { formatRelativeDate } from "@/lib/relative-date";
 
@@ -400,7 +403,10 @@ export default function DiscussionDetailClient({
 			</div>
 
 			<main id="main-content" className="max-w-3xl mx-auto px-4 py-6">
-				<article data-tour="discussion-header" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-6">
+				<article
+					data-tour="discussion-header"
+					className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-6"
+				>
 					{/* 1. Title + author + edit/delete controls. */}
 					{!editingDiscussion && (
 						<>

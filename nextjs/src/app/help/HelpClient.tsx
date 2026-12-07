@@ -54,10 +54,22 @@ const TUTORIAL_CARDS = [
 ];
 
 const SHORTCUTS = [
-	{ key: "← / →", desc: "Avançar ou voltar capítulos na tela de leitura bíblica" },
-	{ key: "Esc", desc: "Fechar o painel lateral de comentários, modais ou tours" },
-	{ key: "A+ / A−", desc: "Aumentar ou diminuir o tamanho da fonte e zoom do app" },
-	{ key: "?", desc: "Abrir o menu flutuante de ajuda e tutoriais no canto inferior direito" },
+	{
+		key: "← / →",
+		desc: "Avançar ou voltar capítulos na tela de leitura bíblica",
+	},
+	{
+		key: "Esc",
+		desc: "Fechar o painel lateral de comentários, modais ou tours",
+	},
+	{
+		key: "A+ / A−",
+		desc: "Aumentar ou diminuir o tamanho da fonte e zoom do app",
+	},
+	{
+		key: "?",
+		desc: "Abrir o menu flutuante de ajuda e tutoriais no canto inferior direito",
+	},
 ];
 
 const COMMENT_TYPES = [
@@ -132,7 +144,9 @@ export function HelpClient() {
 		if (!searchQuery.trim()) return FAQ_ITEMS;
 		const queryTerm = searchQuery.toLowerCase();
 		return FAQ_ITEMS.filter(
-			(item) => item.q.toLowerCase().includes(queryTerm) || item.a.toLowerCase().includes(queryTerm),
+			(item) =>
+				item.q.toLowerCase().includes(queryTerm) ||
+				item.a.toLowerCase().includes(queryTerm),
 		);
 	}, [searchQuery]);
 
@@ -211,11 +225,15 @@ export function HelpClient() {
 						Como podemos ajudar você hoje?
 					</h2>
 					<p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-xl mx-auto">
-						Explore como funciona a leitura versículo por versículo, atalhos de teclado, criação de comunidades e tutoriais passo a passo.
+						Explore como funciona a leitura versículo por versículo, atalhos de
+						teclado, criação de comunidades e tutoriais passo a passo.
 					</p>
 
 					{/* Search input */}
-					<div data-tour="help-search" className="relative max-w-xl mx-auto pt-2">
+					<div
+						data-tour="help-search"
+						className="relative max-w-xl mx-auto pt-2"
+					>
 						<svg
 							width="18"
 							height="18"
@@ -252,7 +270,10 @@ export function HelpClient() {
 				</div>
 			</section>
 
-			<main id="main-content" className="max-w-5xl mx-auto px-4 py-8 space-y-12">
+			<main
+				id="main-content"
+				className="max-w-5xl mx-auto px-4 py-8 space-y-12"
+			>
 				{/* 1. Hub de Tutoriais Guiados */}
 				<section data-tour="help-interactive-tours" className="space-y-4">
 					<div className="flex items-center justify-between gap-3">
@@ -262,7 +283,8 @@ export function HelpClient() {
 								<span>Tutoriais Interativos Guiados</span>
 							</h3>
 							<p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-								Abra qualquer tour interativo para ser conduzido elemento por elemento na tela correspondente.
+								Abra qualquer tour interativo para ser conduzido elemento por
+								elemento na tela correspondente.
 							</p>
 						</div>
 					</div>
@@ -305,16 +327,25 @@ export function HelpClient() {
 					<div className="grid sm:grid-cols-2 gap-4">
 						<div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 rounded-2xl p-5 flex flex-col gap-2">
 							<span className="text-2xl">🕊️</span>
-							<h4 className="font-semibold text-stone-800 dark:text-stone-100 text-sm">O que é a plataforma?</h4>
+							<h4 className="font-semibold text-stone-800 dark:text-stone-100 text-sm">
+								O que é a plataforma?
+							</h4>
 							<p className="text-stone-600 dark:text-stone-300 text-sm leading-relaxed">
-								Um projeto sem fins lucrativos dedicado ao ensino e à propagação da Bíblia Sagrada por meio do compartilhamento de comentários, exegeses e aprendizados espirituais.
+								Um projeto sem fins lucrativos dedicado ao ensino e à propagação
+								da Bíblia Sagrada por meio do compartilhamento de comentários,
+								exegeses e aprendizados espirituais.
 							</p>
 						</div>
 						<div className="bg-violet-50 dark:bg-violet-950/30 border border-violet-100 dark:border-violet-900/40 rounded-2xl p-5 flex flex-col gap-2">
 							<span className="text-2xl">📚</span>
-							<h4 className="font-semibold text-stone-800 dark:text-stone-100 text-sm">Como funciona o estudo?</h4>
+							<h4 className="font-semibold text-stone-800 dark:text-stone-100 text-sm">
+								Como funciona o estudo?
+							</h4>
 							<p className="text-stone-600 dark:text-stone-300 text-sm leading-relaxed">
-								Leia um capítulo por dia — como propõe o projeto mundial &quot;Reavivados por Sua Palavra&quot; — e compartilhe insights e reflexões na comunidade. A leitura principal deve ser feita na sua Bíblia física pessoal.
+								Leia um capítulo por dia — como propõe o projeto mundial
+								&quot;Reavivados por Sua Palavra&quot; — e compartilhe insights
+								e reflexões na comunidade. A leitura principal deve ser feita na
+								sua Bíblia física pessoal.
 							</p>
 						</div>
 					</div>
@@ -324,10 +355,13 @@ export function HelpClient() {
 				<section className="space-y-4">
 					<div className="flex items-center gap-2">
 						<span>💬</span>
-						<h3 className="text-lg font-bold">Os 4 Tipos de Comentário Bíblico</h3>
+						<h3 className="text-lg font-bold">
+							Os 4 Tipos de Comentário Bíblico
+						</h3>
 					</div>
 					<p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-						Ao comentar um versículo ou capítulo, marque uma etiqueta para que outros leitores entendam a lente de análise:
+						Ao comentar um versículo ou capítulo, marque uma etiqueta para que
+						outros leitores entendam a lente de análise:
 					</p>
 					<div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
 						{COMMENT_TYPES.map((t) => (
@@ -351,28 +385,34 @@ export function HelpClient() {
 				<section className="space-y-4">
 					<div className="flex items-center gap-2">
 						<span>🎧</span>
-						<h3 className="text-lg font-bold">Recursos do Leitor & Áudio Narrado</h3>
+						<h3 className="text-lg font-bold">
+							Recursos do Leitor & Áudio Narrado
+						</h3>
 					</div>
 					<div className="grid sm:grid-cols-3 gap-4">
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">
 							<span className="text-2xl">🎧</span>
 							<h4 className="font-semibold text-sm">Áudio Narrado</h4>
 							<p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-								Ouça o capítulo narrado versículo a versículo pela barra de áudio na parte de baixo da tela.
+								Ouça o capítulo narrado versículo a versículo pela barra de
+								áudio na parte de baixo da tela.
 							</p>
 						</div>
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">
 							<span className="text-2xl">🔍</span>
 							<h4 className="font-semibold text-sm">Tamanho do Texto (Zoom)</h4>
 							<p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-								Ajuste a escala visual do leitor através dos botões A− e A+ para uma leitura confortável em qualquer tamanho de monitor.
+								Ajuste a escala visual do leitor através dos botões A− e A+ para
+								uma leitura confortável em qualquer tamanho de monitor.
 							</p>
 						</div>
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">
 							<span className="text-2xl">✓</span>
 							<h4 className="font-semibold text-sm">Marcar como Lido</h4>
 							<p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-								Clique no botão &quot;Marcar como lido&quot; no topo ou final do capítulo para computar seu progresso na Bíblia e manter sua sequência diária ativa.
+								Clique no botão &quot;Marcar como lido&quot; no topo ou final do
+								capítulo para computar seu progresso na Bíblia e manter sua
+								sequência diária ativa.
 							</p>
 						</div>
 					</div>
@@ -382,21 +422,27 @@ export function HelpClient() {
 				<section className="space-y-4">
 					<div className="flex items-center gap-2">
 						<span>🤝</span>
-						<h3 className="text-lg font-bold">Comunidades & Leitura Priorizada</h3>
+						<h3 className="text-lg font-bold">
+							Comunidades & Leitura Priorizada
+						</h3>
 					</div>
 					<div className="grid sm:grid-cols-2 gap-4">
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">
 							<span className="text-2xl">🏛️</span>
 							<h4 className="font-semibold text-sm">Criar e Conduzir Grupos</h4>
 							<p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-								Você pode criar até 3 comunidades para sua igreja local, grupo de jovens ou círculo teológico, moderando a entrada de novos membros.
+								Você pode criar até 3 comunidades para sua igreja local, grupo
+								de jovens ou círculo teológico, moderando a entrada de novos
+								membros.
 							</p>
 						</div>
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">
 							<span className="text-2xl">⭐</span>
 							<h4 className="font-semibold text-sm">Comentários Priorizados</h4>
 							<p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-								Selecione a comunidade ativa no menu da sua foto: ao ler a Bíblia, os comentários dos membros daquele grupo aparecem no topo de cada versículo!
+								Selecione a comunidade ativa no menu da sua foto: ao ler a
+								Bíblia, os comentários dos membros daquele grupo aparecem no
+								topo de cada versículo!
 							</p>
 						</div>
 					</div>
@@ -413,12 +459,17 @@ export function HelpClient() {
 							<thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700 text-xs text-slate-500 uppercase tracking-wider">
 								<tr>
 									<th className="py-3 px-4 w-40 font-semibold">Tecla</th>
-									<th className="py-3 px-4 font-semibold">Ação no Aplicativo</th>
+									<th className="py-3 px-4 font-semibold">
+										Ação no Aplicativo
+									</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-slate-100 dark:divide-slate-800">
 								{SHORTCUTS.map((s) => (
-									<tr key={s.key} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+									<tr
+										key={s.key}
+										className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30"
+									>
 										<td className="py-3 px-4">
 											<kbd className="inline-block px-2.5 py-1 text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-md shadow-xs text-slate-800 dark:text-slate-100">
 												{s.key}
@@ -438,28 +489,36 @@ export function HelpClient() {
 				<section className="space-y-4">
 					<div className="flex items-center gap-2">
 						<span>👤</span>
-						<h3 className="text-lg font-bold">Conta, Medalhas & Privacidade (LGPD)</h3>
+						<h3 className="text-lg font-bold">
+							Conta, Medalhas & Privacidade (LGPD)
+						</h3>
 					</div>
 					<div className="grid sm:grid-cols-3 gap-4">
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">
 							<span className="text-2xl">🔥</span>
-							<h4 className="font-semibold text-sm">Sequência Diária (Streak)</h4>
+							<h4 className="font-semibold text-sm">
+								Sequência Diária (Streak)
+							</h4>
 							<p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-								Leia, comente ou marque capítulos diariamente para manter o fogo da sua sequência aceso e construir o hábito diário de comunhão.
+								Leia, comente ou marque capítulos diariamente para manter o fogo
+								da sua sequência aceso e construir o hábito diário de comunhão.
 							</p>
 						</div>
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">
 							<span className="text-2xl">🏅</span>
 							<h4 className="font-semibold text-sm">Medalhas e Conquistas</h4>
 							<p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-								Desbloqueie insígnias teológicas especiais ao concluir livros bíblicos, receber curtidas e participar ativamente dos debates.
+								Desbloqueie insígnias teológicas especiais ao concluir livros
+								bíblicos, receber curtidas e participar ativamente dos debates.
 							</p>
 						</div>
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">
 							<span className="text-2xl">🛡️</span>
 							<h4 className="font-semibold text-sm">Privacidade & LGPD</h4>
 							<p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-								Seus dados pertencem a você. Exporte todas as suas anotações em JSON ou exclua sua conta a qualquer momento nas configurações do perfil.
+								Seus dados pertencem a você. Exporte todas as suas anotações em
+								JSON ou exclua sua conta a qualquer momento nas configurações do
+								perfil.
 							</p>
 						</div>
 					</div>
@@ -485,7 +544,9 @@ export function HelpClient() {
 										className="w-full text-left p-4 sm:p-5 flex items-center justify-between gap-3 font-semibold text-sm hover:text-brand transition cursor-pointer"
 									>
 										<span>{item.q}</span>
-										<span className="text-slate-400 text-lg">{open ? "−" : "+"}</span>
+										<span className="text-slate-400 text-lg">
+											{open ? "−" : "+"}
+										</span>
 									</button>
 									{open && (
 										<div className="px-4 pb-4 sm:px-5 sm:pb-5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800 pt-3">
@@ -504,10 +565,16 @@ export function HelpClient() {
 				<div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-400 dark:text-stone-500">
 					<div>BibleComment &mdash; A Program for His Glory</div>
 					<div className="flex items-center gap-4">
-						<Link href="/home" className="hover:text-brand transition no-underline">
+						<Link
+							href="/home"
+							className="hover:text-brand transition no-underline"
+						>
 							Início
 						</Link>
-						<Link href="/privacy" className="hover:text-brand transition no-underline">
+						<Link
+							href="/privacy"
+							className="hover:text-brand transition no-underline"
+						>
 							Privacidade
 						</Link>
 						<a
