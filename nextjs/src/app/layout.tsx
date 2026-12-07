@@ -123,8 +123,7 @@ export default function RootLayout({
 				{/* Anti-FOUC: apply the saved reading settings before first paint,
             instead of flashing the default look until the page hydrates. */}
 				<script
-					// skipcq: JS-0440 - constant script, no user input
-					dangerouslySetInnerHTML={{ __html: READING_INIT_SCRIPT }}
+					dangerouslySetInnerHTML={{ __html: READING_INIT_SCRIPT }} // skipcq: JS-0440 - constant script, no user input
 				/>
 				{/* Also before first paint: a closed or expired terms notice. */}
 				<script

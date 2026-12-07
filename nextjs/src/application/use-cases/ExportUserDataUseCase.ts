@@ -69,8 +69,8 @@ export class ExportUserDataUseCase {
 	) {}
 
 	async execute(userId: string): Promise<UserDataExport | null> {
-		const r = this.repos;
-		const user = await r.user.findById(userId);
+		const { repos } = this;
+		const user = await repos.user.findById(userId);
 		if (!user || !isActiveAccount(user)) return null;
 		const slugs = unique([user.username, user.renameFrom]);
 
@@ -91,22 +91,22 @@ export class ExportUserDataUseCase {
 			activeDays,
 			remindersBySlug,
 		] = await Promise.all([
-			Promise.all(slugs.map((s) => r.comment.findByUsername(s))),
-			r.queries.discussionsByUsernames(slugs),
-			r.discussionAnswer.findByUser(userId),
-			r.queries.notificationsByRecipients(slugs),
-			Promise.all(slugs.map((s) => r.pushSubscription.findByUsername(s))),
-			r.queries.commentLikesByUser(userId),
-			r.queries.commentReportsByUser(userId),
-			r.queries.discussionLikesByUser(userId),
-			r.communityMembership.listForUser(userId),
-			r.communityFollow.listForUser(userId),
-			r.community.listCreatedBy(userId),
-			r.queries.followsForUser(userId),
-			r.chapterRead.findAllForUser(userId),
-			r.readingSession.findDays(userId),
+			Promise.all(slugs.map((s) => repos.comment.findByUsername(s))),
+			repos.queries.discussionsByUsernames(slugs),
+			repos.discussionAnswer.findByUser(userId),
+			repos.queries.notificationsByRecipients(slugs),
+			Promise.all(slugs.map((s) => repos.pushSubscription.findByUsername(s))),
+			repos.queries.commentLikesByUser(userId),
+			repos.queries.commentReportsByUser(userId),
+			repos.queries.discussionLikesByUser(userId),
+			repos.communityMembership.listForUser(userId),
+			repos.communityFollow.listForUser(userId),
+			repos.community.listCreatedBy(userId),
+			repos.queries.followsForUser(userId),
+			repos.chapterRead.findAllForUser(userId),
+			repos.readingSession.findDays(userId),
 			// Current slug first: it wins over a row left under the old one.
-			Promise.all(slugs.map((s) => r.readingReminder.findByUsername(s))),
+			Promise.all(slugs.map((s) => repos.readingReminder.findByUsername(s))),
 		]);
 
 		const likedDiscussions = discussionLikes.filter(
@@ -144,12 +144,16 @@ export class ExportUserDataUseCase {
 			otherUsers,
 			verifiedTexts,
 		] = await Promise.all([
-			discussionIds.length > 0 ? r.discussion.findManyByIds(discussionIds) : [],
-			commentIds.length > 0 ? r.comment.findManyByIds(commentIds) : [],
-			communityIds.length > 0 ? r.community.findManyByIds(communityIds) : [],
-			otherUserIds.length > 0 ? r.user.findManyByIds(otherUserIds) : [],
+			discussionIds.length > 0
+				? repos.discussion.findManyByIds(discussionIds)
+				: [],
+			commentIds.length > 0 ? repos.comment.findManyByIds(commentIds) : [],
+			communityIds.length > 0
+				? repos.community.findManyByIds(communityIds)
+				: [],
+			otherUserIds.length > 0 ? repos.user.findManyByIds(otherUserIds) : [],
 			ownComments.length > 0
-				? r.queries.verifiedTextsByCommentIds(
+				? repos.queries.verifiedTextsByCommentIds(
 						ownComments.map((c) => c._id ?? ""),
 					)
 				: new Map<string, string>(),
@@ -162,14 +166,14 @@ export class ExportUserDataUseCase {
 
 		const following: ExportedFollow[] = [];
 		const followers: ExportedFollow[] = [];
-		for (const f of sortByDateDesc(follows, (x) => x.createdAt)) {
-			if (f.followerId === userId) {
-				const other = usersById.get(f.followingId);
-				if (other) following.push(toExportFollow(other, f.createdAt));
+		for (const follow of sortByDateDesc(follows, (x) => x.createdAt)) {
+			if (follow.followerId === userId) {
+				const other = usersById.get(follow.followingId);
+				if (other) following.push(toExportFollow(other, follow.createdAt));
 			}
-			if (f.followingId === userId) {
-				const other = usersById.get(f.followerId);
-				if (other) followers.push(toExportFollow(other, f.createdAt));
+			if (follow.followingId === userId) {
+				const other = usersById.get(follow.followerId);
+				if (other) followers.push(toExportFollow(other, follow.createdAt));
 			}
 		}
 
@@ -185,12 +189,12 @@ export class ExportUserDataUseCase {
 				(d) => d.createdAt,
 			).map(toExportDiscussion),
 			answersAuthored: sortByDateDesc(answers, (a) => a.createdAt).map((a) => {
-				const d = discussionsById.get(a.discussionId);
+				const discussion = discussionsById.get(a.discussionId);
 				return {
 					answerId: a._id ?? "",
 					discussionId: a.discussionId,
-					verseReference: d?.verseReference ?? null,
-					discussionTitle: d?.title || null,
+					verseReference: discussion?.verseReference ?? null,
+					discussionTitle: discussion?.title || null,
 					text: a.text,
 					createdAt: iso(a.createdAt),
 					updatedAt: iso(a.updatedAt),
@@ -207,11 +211,11 @@ export class ExportUserDataUseCase {
 				})),
 				discussions: sortByDateDesc(likedDiscussions, (l) => l.createdAt).map(
 					(l) => {
-						const d = discussionsById.get(l.targetId);
+						const discussion = discussionsById.get(l.targetId);
 						return {
 							discussionId: l.targetId,
-							verseReference: d?.verseReference ?? null,
-							title: d?.title || null,
+							verseReference: discussion?.verseReference ?? null,
+							title: discussion?.title || null,
 							likedAt: iso(l.createdAt),
 						};
 					},
@@ -239,11 +243,11 @@ export class ExportUserDataUseCase {
 					}),
 				),
 				memberships: sortByDateDesc(memberships, (m) => m.joinedAt).map((m) => {
-					const c = communitiesById.get(m.communityId);
+					const community = communitiesById.get(m.communityId);
 					return {
 						communityId: m.communityId,
-						slug: c?.slug ?? null,
-						name: c?.name ?? null,
+						slug: community?.slug ?? null,
+						name: community?.name ?? null,
 						status: m.status,
 						role: m.role,
 						joinedAt: iso(m.joinedAt),
@@ -413,13 +417,13 @@ function originOf(endpoint: string): string | null {
 
 function iso(d: Date | string | null | undefined): string | null {
 	if (d == null) return null;
-	const t = new Date(d);
-	return Number.isNaN(t.getTime()) ? null : t.toISOString();
+	const parsed = new Date(d);
+	return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
 }
 
 function time(d: Date | null | undefined): number {
-	const t = d ? new Date(d).getTime() : Number.NaN;
-	return Number.isNaN(t) ? 0 : t;
+	const millis = d ? new Date(d).getTime() : Number.NaN;
+	return Number.isNaN(millis) ? 0 : millis;
 }
 
 function sortByDateDesc<T>(
@@ -436,9 +440,9 @@ function unique<T>(items: Array<T | null | undefined>): T[] {
 function dedupeBy<T>(items: T[], key: (item: T) => string): T[] {
 	const seen = new Set<string>();
 	return items.filter((item) => {
-		const k = key(item);
-		if (seen.has(k)) return false;
-		seen.add(k);
+		const itemKey = key(item);
+		if (seen.has(itemKey)) return false;
+		seen.add(itemKey);
 		return true;
 	});
 }

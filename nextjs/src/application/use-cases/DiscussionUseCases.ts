@@ -36,7 +36,7 @@ async function enrichDiscussionsForList(
 	const usernames = [...new Set(discussions.map((d) => d.username))];
 	const users = await deps.userRepo.findByUsernames(usernames);
 	const verifiedMap = new Map(
-		users.map((u) => [u.username, !!u.emailVerifiedAt]),
+		users.map((u) => [u.username, Boolean(u.emailVerifiedAt)]),
 	);
 	return discussions.map((d) => ({
 		...d,
@@ -137,7 +137,7 @@ export class GetDiscussionByIdUseCase {
 			const usernames = [...new Set(answers.map((a) => a.username))];
 			const users = await this.userRepo.findByUsernames(usernames);
 			const verifiedMap = new Map(
-				users.map((u) => [u.username, !!u.emailVerifiedAt]),
+				users.map((u) => [u.username, Boolean(u.emailVerifiedAt)]),
 			);
 			answers = answers.map((a) => ({
 				...a,
@@ -413,19 +413,25 @@ export class DeleteDiscussionUseCase {
 		// Cascade answers for the dead discussion. Best-effort — failure here
 		// doesn't undo the discussion delete (the parent row is already gone).
 		if (this.answerRepo) {
-			await this.answerRepo.deleteByDiscussion(id).catch(() => {});
+			await this.answerRepo.deleteByDiscussion(id).catch(() => {
+				// Best-effort: see above.
+			});
 		}
 
 		// Strip orphan likes for the discussion and each of its answers. These
 		// don't feed any other doc's counter, but leaving them is incorrect.
 		if (this.likeRepo) {
-			await this.likeRepo.deleteByTarget("discussion", id).catch(() => {});
+			await this.likeRepo.deleteByTarget("discussion", id).catch(() => {
+				// Best-effort: see above.
+			});
 			await Promise.all(
 				answers
 					.map((a) => a._id)
 					.filter((aid): aid is string => Boolean(aid))
 					.map((aid) =>
-						this.likeRepo?.deleteByTarget("answer", aid).catch(() => {}),
+						this.likeRepo?.deleteByTarget("answer", aid).catch(() => {
+							// Best-effort: see above.
+						}),
 					),
 			);
 		}
@@ -436,7 +442,8 @@ export class GetAllDiscussionsUseCase {
 	constructor(private readonly discussionRepo: IDiscussionRepository) {}
 
 	async execute(): Promise<Discussion[]> {
-		return this.discussionRepo.findAll();
+		const discussions = await this.discussionRepo.findAll();
+		return discussions;
 	}
 }
 

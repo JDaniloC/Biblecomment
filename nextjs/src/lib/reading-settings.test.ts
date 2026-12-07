@@ -38,7 +38,7 @@ function fakeRoot() {
 			attributes[name] = value;
 		},
 		removeAttribute: (name: string) => {
-			delete attributes[name];
+			Reflect.deleteProperty(attributes, name);
 		},
 		style: {
 			setProperty: (name: string, value: string) => {
@@ -218,7 +218,7 @@ describe("the script that runs before the first paint", () => {
 	});
 
 	it("is plain enough for old browsers", () => {
-		expect(READING_INIT_SCRIPT).not.toMatch(/=>|\blet\b|\bconst\b|`/);
+		expect(READING_INIT_SCRIPT).not.toMatch(/[=]>|\blet\b|\bconst\b|`/);
 	});
 });
 

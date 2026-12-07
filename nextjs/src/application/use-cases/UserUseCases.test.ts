@@ -214,22 +214,25 @@ describe("DeleteUserUseCase", () => {
 	 * and recording mocks for every other collection the cascade touches.
 	 */
 	function makeHarness(users: User[] = [fakeUser()]) {
-		const byId = new Map(users.map((u) => [u._id!, { ...u }]));
+		const byId = new Map(users.map((u) => [u._id ?? "", { ...u }]));
 		const order: string[] = [];
 		const track =
 			<T>(name: string, value?: T) =>
-			async () => {
+			() => {
 				order.push(name);
-				return value;
+				return Promise.resolve(value);
 			};
 
 		const user = {
-			findByEmail: vi.fn(
-				async (email: string) =>
+			findByEmail: vi.fn((email: string) =>
+				Promise.resolve(
 					[...byId.values()].find((u) => u.email === email) ?? null,
+				),
 			),
-			findManyByIds: vi.fn(async (ids: string[]) =>
-				ids.map((id) => byId.get(id)).filter((u): u is User => !!u),
+			findManyByIds: vi.fn((ids: string[]) =>
+				Promise.resolve(
+					ids.map((id) => byId.get(id)).filter((u): u is User => Boolean(u)),
+				),
 			),
 			beginDeletion: vi.fn(
 				(
@@ -237,14 +240,14 @@ describe("DeleteUserUseCase", () => {
 					snap: { communityIds: string[]; discussionIds: string[] },
 				) => {
 					order.push("beginDeletion");
-					const u = byId.get(id);
-					if (!u) return Promise.resolve(null);
-					const prev = u.deletion ?? {
+					const account = byId.get(id);
+					if (!account) return Promise.resolve(null);
+					const prev = account.deletion ?? {
 						requestedAt: new Date(),
 						communityIds: [],
 						discussionIds: [],
 					};
-					u.deletion = {
+					account.deletion = {
 						requestedAt: prev.requestedAt,
 						communityIds: [
 							...new Set([...prev.communityIds, ...snap.communityIds]),
@@ -253,12 +256,12 @@ describe("DeleteUserUseCase", () => {
 							...new Set([...prev.discussionIds, ...snap.discussionIds]),
 						],
 					};
-					return Promise.resolve(u.deletion);
+					return Promise.resolve(account.deletion);
 				},
 			),
-			deleteById: vi.fn(async (id: string) => {
+			deleteById: vi.fn((id: string) => {
 				order.push("deleteById");
-				return byId.delete(id);
+				return Promise.resolve(byId.delete(id));
 			}),
 			replaceDisabledBy: vi.fn(track("replaceDisabledBy", 0)),
 		};
@@ -270,15 +273,16 @@ describe("DeleteUserUseCase", () => {
 		// Remaining discussion likes after the user's are gone, per discussion.
 		const remainingLikes = new Map<string, number>();
 		const discussionLike = {
-			findLikedDiscussionIds: vi.fn(async () => [] as string[]),
+			findLikedDiscussionIds: vi.fn(() => Promise.resolve([] as string[])),
 			deleteAllByUser: vi.fn(track("discussionLike.deleteAllByUser", 0)),
-			countByTargets: vi.fn(
-				async (_type: string, ids: string[]) =>
+			countByTargets: vi.fn((_type: string, ids: string[]) =>
+				Promise.resolve(
 					new Map(
 						ids
 							.filter((id) => remainingLikes.has(id))
-							.map((id) => [id, remainingLikes.get(id)!]),
+							.map((id) => [id, remainingLikes.get(id) ?? 0]),
 					),
+				),
 			),
 		};
 
@@ -297,7 +301,7 @@ describe("DeleteUserUseCase", () => {
 			} as unknown as ICommentReportRepository,
 			discussion: {
 				anonymizeByUsername: vi.fn(track("discussion.anonymizeByUsername", 0)),
-				setLikeCounts: vi.fn(track("discussion.setLikeCounts", undefined)),
+				setLikeCounts: vi.fn(track("discussion.setLikeCounts")),
 			} as unknown as IDiscussionRepository,
 			discussionLike: discussionLike as unknown as IDiscussionLikeRepository,
 			discussionAnswer: {
@@ -305,7 +309,7 @@ describe("DeleteUserUseCase", () => {
 			} as unknown as IDiscussionAnswerRepository,
 			notification: {
 				deleteForUser: vi.fn(track("notification.deleteForUser", 0)),
-				create: vi.fn(async (n: unknown) => n),
+				create: vi.fn((n: unknown) => Promise.resolve(n)),
 			} as unknown as INotificationRepository,
 			community,
 			communityMembership,
@@ -334,7 +338,7 @@ describe("DeleteUserUseCase", () => {
 				deleteByUserId: vi.fn(track("passwordResetToken.deleteByUserId")),
 			} as unknown as IPasswordResetTokenRepository,
 			erasures: {
-				record: vi.fn(track("erasures.record", undefined)),
+				record: vi.fn(track("erasures.record")),
 			} as unknown as IAccountErasureRepository,
 		};
 
@@ -353,7 +357,7 @@ describe("DeleteUserUseCase", () => {
 		}
 		const seedCreator =
 			communityMembership.seedCreator.bind(communityMembership);
-		communityMembership.seedCreator = async (u, c) => {
+		communityMembership.seedCreator = (u, c) => {
 			order.push("communityMembership.seedCreator");
 			return seedCreator(u, c);
 		};
@@ -373,7 +377,7 @@ describe("DeleteUserUseCase", () => {
 
 	/** Create a community in the harness and seed its join rows + counters. */
 	async function seedCommunity(
-		h: Harness,
+		harness: Harness,
 		slug: string,
 		createdBy: string,
 		members: Array<{
@@ -383,24 +387,31 @@ describe("DeleteUserUseCase", () => {
 			follows?: boolean;
 		}>,
 	) {
-		const c = await h.repos.community.create({
+		const created = await harness.repos.community.create({
 			slug,
 			name: slug,
 			description: "",
 			createdBy,
 		});
-		for (const m of members) {
-			h.repos.communityMembership._rows.set(`${m.userId}::${c._id}`, {
-				status: m.status ?? "approved",
-				role: m.role ?? "member",
-			});
-			if (m.follows) await h.repos.communityFollow.follow(m.userId, c._id!);
+		const communityId = created._id ?? "";
+		for (const member of members) {
+			harness.repos.communityMembership._rows.set(
+				`${member.userId}::${communityId}`,
+				{
+					status: member.status ?? "approved",
+					role: member.role ?? "member",
+				},
+			);
+			if (member.follows)
+				await harness.repos.communityFollow.follow(member.userId, communityId);
 		}
-		await h.repos.community.setCounters(c._id!, {
-			memberCount: await h.repos.communityMembership.countApproved(c._id!),
-			followerCount: await h.repos.communityFollow.countByCommunity(c._id!),
+		await harness.repos.community.setCounters(communityId, {
+			memberCount:
+				await harness.repos.communityMembership.countApproved(communityId),
+			followerCount:
+				await harness.repos.communityFollow.countByCommunity(communityId),
 		});
-		return c._id!;
+		return communityId;
 	}
 
 	const alice = () =>
@@ -428,69 +439,81 @@ describe("DeleteUserUseCase", () => {
 	});
 
 	it("allows a regular user to delete only themselves", async () => {
-		const h = makeHarness([alice()]);
+		const harness = makeHarness([alice()]);
 
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
-		expect(h.user.deleteById).toHaveBeenCalledWith("u1");
+		expect(harness.user.deleteById).toHaveBeenCalledWith("u1");
 	});
 
 	it("throws Unauthorized when a non-moderator targets another user", async () => {
-		const h = makeHarness([alice(), bob()]);
+		const harness = makeHarness([alice(), bob()]);
 
 		await expect(
-			h.useCase.execute("bob@example.com", "alice@example.com", false),
+			harness.useCase.execute("bob@example.com", "alice@example.com", false),
 		).rejects.toThrow("Unauthorized");
-		expect(h.user.beginDeletion).not.toHaveBeenCalled();
-		expect(h.user.deleteById).not.toHaveBeenCalled();
+		expect(harness.user.beginDeletion).not.toHaveBeenCalled();
+		expect(harness.user.deleteById).not.toHaveBeenCalled();
 	});
 
 	it("throws User not found for an unknown account", async () => {
-		const h = makeHarness([]);
+		const harness = makeHarness([]);
 
 		await expect(
-			h.useCase.execute("ghost@example.com", "ghost@example.com", false),
+			harness.useCase.execute("ghost@example.com", "ghost@example.com", false),
 		).rejects.toThrow("User not found");
-		expect(h.user.deleteById).not.toHaveBeenCalled();
+		expect(harness.user.deleteById).not.toHaveBeenCalled();
 	});
 
 	it("removes or anonymizes every record keyed to the user (LGPD cascade)", async () => {
-		const h = makeHarness([alice()]);
-		const r = h.repos;
+		const harness = makeHarness([alice()]);
+		const repos = harness.repos;
 
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
-		expect(r.comment.anonymizeByUsername).toHaveBeenCalledWith(
+		expect(repos.comment.anonymizeByUsername).toHaveBeenCalledWith(
 			"alice",
 			ANONYMIZED_USERNAME,
 		);
-		expect(r.comment.replaceModeratorRefs).toHaveBeenCalledWith(
+		expect(repos.comment.replaceModeratorRefs).toHaveBeenCalledWith(
 			"alice",
 			ANONYMIZED_USERNAME,
 		);
-		expect(r.discussion.anonymizeByUsername).toHaveBeenCalledWith(
+		expect(repos.discussion.anonymizeByUsername).toHaveBeenCalledWith(
 			"alice",
 			ANONYMIZED_USERNAME,
 		);
-		expect(r.discussionAnswer.detachUser).toHaveBeenCalledWith("u1", {
+		expect(repos.discussionAnswer.detachUser).toHaveBeenCalledWith("u1", {
 			username: ANONYMIZED_USERNAME,
 			userId: DELETED_USER_ID,
 		});
-		expect(r.user.replaceDisabledBy).toHaveBeenCalledWith(
+		expect(repos.user.replaceDisabledBy).toHaveBeenCalledWith(
 			"alice",
 			ANONYMIZED_USERNAME,
 		);
-		expect(r.notification.deleteForUser).toHaveBeenCalledWith("alice");
-		expect(r.commentLike.deleteAllByUser).toHaveBeenCalledWith("u1");
-		expect(r.commentReport.deleteAllByUser).toHaveBeenCalledWith("u1");
-		expect(r.discussionLike.deleteAllByUser).toHaveBeenCalledWith("u1");
-		expect(r.follow.removeAllForUser).toHaveBeenCalledWith("u1");
-		expect(r.chapterRead.deleteAllByUser).toHaveBeenCalledWith("u1");
-		expect(r.readingSession.deleteAllByUser).toHaveBeenCalledWith("u1");
-		expect(r.emailVerificationToken.deleteByUserId).toHaveBeenCalledWith("u1");
-		expect(r.passwordResetToken.deleteByUserId).toHaveBeenCalledWith("u1");
-		expect(r.readingReminder.deleteByUsername).toHaveBeenCalledWith("alice");
-		expect(r.pushSubscription.deleteAllByUsername).toHaveBeenCalledWith(
+		expect(repos.notification.deleteForUser).toHaveBeenCalledWith("alice");
+		expect(repos.commentLike.deleteAllByUser).toHaveBeenCalledWith("u1");
+		expect(repos.commentReport.deleteAllByUser).toHaveBeenCalledWith("u1");
+		expect(repos.discussionLike.deleteAllByUser).toHaveBeenCalledWith("u1");
+		expect(repos.follow.removeAllForUser).toHaveBeenCalledWith("u1");
+		expect(repos.chapterRead.deleteAllByUser).toHaveBeenCalledWith("u1");
+		expect(repos.readingSession.deleteAllByUser).toHaveBeenCalledWith("u1");
+		expect(repos.emailVerificationToken.deleteByUserId).toHaveBeenCalledWith(
+			"u1",
+		);
+		expect(repos.passwordResetToken.deleteByUserId).toHaveBeenCalledWith("u1");
+		expect(repos.readingReminder.deleteByUsername).toHaveBeenCalledWith(
+			"alice",
+		);
+		expect(repos.pushSubscription.deleteAllByUsername).toHaveBeenCalledWith(
 			"alice",
 		);
 	});
@@ -560,48 +583,56 @@ describe("DeleteUserUseCase", () => {
 	});
 
 	it("marks the deletion (and drops sessions) before touching any record and deletes the user last", async () => {
-		const h = makeHarness([alice(), bob()]);
-		await seedCommunity(h, "owned", "u1", [
+		const harness = makeHarness([alice(), bob()]);
+		await seedCommunity(harness, "owned", "u1", [
 			{ userId: "u1", role: "moderator" },
 			{ userId: "u2" },
 		]);
-		h.order.length = 0; // ignore the seeding writes
+		harness.order.length = 0; // ignore the seeding writes
 
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
-		expect(h.order.slice(0, 2)).toEqual(["beginDeletion", "onMarked:u1"]);
-		expect(h.order).toContain("community.setCreatedBy");
-		expect(h.order).toContain("communityMembership.seedCreator");
-		expect(h.order[h.order.length - 1]).toBe("deleteById");
-		expect(h.order.length).toBeGreaterThan(10);
+		expect(harness.order.slice(0, 2)).toEqual(["beginDeletion", "onMarked:u1"]);
+		expect(harness.order).toContain("community.setCreatedBy");
+		expect(harness.order).toContain("communityMembership.seedCreator");
+		expect(harness.order[harness.order.length - 1]).toBe("deleteById");
+		expect(harness.order.length).toBeGreaterThan(10);
 	});
 
 	it("records the erasure tombstone (id + requestedAt) once marked, before anything is removed", async () => {
-		const h = makeHarness([alice(), bob()]);
-		await seedCommunity(h, "owned", "u1", [
+		const harness = makeHarness([alice(), bob()]);
+		await seedCommunity(harness, "owned", "u1", [
 			{ userId: "u1", role: "moderator" },
 			{ userId: "u2" },
 		]);
-		h.order.length = 0;
+		harness.order.length = 0;
 
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
-		const snapshot = await h.user.beginDeletion.mock.results[1].value;
-		expect(h.repos.erasures.record).toHaveBeenCalledTimes(1);
-		expect(h.repos.erasures.record).toHaveBeenCalledWith(
+		const snapshot = await harness.user.beginDeletion.mock.results[1].value;
+		expect(harness.repos.erasures.record).toHaveBeenCalledTimes(1);
+		expect(harness.repos.erasures.record).toHaveBeenCalledWith(
 			"u1",
 			snapshot?.requestedAt,
 		);
-		const at = h.order.indexOf("erasures.record");
+		const at = harness.order.indexOf("erasures.record");
 		// Only the marking (and the snapshot merge) precede it: no hand-over,
 		// removal or anonymization ran before the tombstone was stored.
-		expect(h.order.slice(0, at)).toEqual([
+		expect(harness.order.slice(0, at)).toEqual([
 			"beginDeletion",
 			"onMarked:u1",
 			"beginDeletion",
 		]);
-		expect(at).toBeLessThan(h.order.indexOf("community.setCreatedBy"));
-		expect(at).toBeLessThan(h.order.indexOf("deleteById"));
+		expect(at).toBeLessThan(harness.order.indexOf("community.setCreatedBy"));
+		expect(at).toBeLessThan(harness.order.indexOf("deleteById"));
 	});
 
 	it("a retried deletion records the tombstone again under the original requestedAt", async () => {
@@ -626,124 +657,157 @@ describe("DeleteUserUseCase", () => {
 	});
 
 	it("keeps the account (DeletionIncompleteError) when the tombstone can't be written, and a retry finishes", async () => {
-		const h = makeHarness([alice()]);
-		vi.mocked(h.repos.erasures.record).mockRejectedValueOnce(
+		const harness = makeHarness([alice()]);
+		vi.mocked(harness.repos.erasures.record).mockRejectedValueOnce(
 			new Error("Atlas timeout"),
 		);
 
-		const failure = await h.useCase
+		const failure = await harness.useCase
 			.execute("alice@example.com", "alice@example.com", false)
 			.catch((e: unknown) => e);
 
 		expect(failure).toBeInstanceOf(DeletionIncompleteError);
 		expect((failure as Error).cause).toEqual(new Error("Atlas timeout"));
-		expect(h.users.get("u1")?.deletion).toBeDefined();
-		expect(h.user.deleteById).not.toHaveBeenCalled();
-		expect(h.repos.commentLike.deleteAllByUser).not.toHaveBeenCalled();
-		expect(h.repos.comment.anonymizeByUsername).not.toHaveBeenCalled();
+		expect(harness.users.get("u1")?.deletion).toBeDefined();
+		expect(harness.user.deleteById).not.toHaveBeenCalled();
+		expect(harness.repos.commentLike.deleteAllByUser).not.toHaveBeenCalled();
+		expect(harness.repos.comment.anonymizeByUsername).not.toHaveBeenCalled();
 
 		// The account-maintenance cron's retry writes it and completes.
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
-		expect(h.repos.erasures.record).toHaveBeenCalledTimes(2);
-		expect(h.users.has("u1")).toBe(false);
+		expect(harness.repos.erasures.record).toHaveBeenCalledTimes(2);
+		expect(harness.users.has("u1")).toBe(false);
 	});
 
 	it("recomputes community counters: approved and follow rows drop, pending ones leave memberCount alone", async () => {
-		const h = makeHarness([alice(), bob()]);
+		const harness = makeHarness([alice(), bob()]);
 		const owner = "u-owner";
-		const approvedIn = await seedCommunity(h, "approved-in", owner, [
+		const approvedIn = await seedCommunity(harness, "approved-in", owner, [
 			{ userId: owner, role: "moderator", follows: true },
 			{ userId: "u1", follows: true },
 			{ userId: "u2" },
 		]);
-		const pendingIn = await seedCommunity(h, "pending-in", owner, [
+		const pendingIn = await seedCommunity(harness, "pending-in", owner, [
 			{ userId: owner, role: "moderator" },
 			{ userId: "u1", status: "pending" },
 		]);
-		const followsOnly = await seedCommunity(h, "follows-only", owner, [
+		const followsOnly = await seedCommunity(harness, "follows-only", owner, [
 			{ userId: owner, role: "moderator", follows: true },
 		]);
-		await h.repos.communityFollow.follow("u1", followsOnly);
-		await h.repos.community.setCounters(followsOnly, {
+		await harness.repos.communityFollow.follow("u1", followsOnly);
+		await harness.repos.community.setCounters(followsOnly, {
 			memberCount: 1,
 			followerCount: 2,
 		});
 
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
-		const get = (id: string) => h.repos.community._items.get(id)!;
+		const get = (id: string) => harness.repos.community._items.get(id);
 		expect(get(approvedIn)).toMatchObject({ memberCount: 2, followerCount: 1 });
 		expect(get(pendingIn)).toMatchObject({ memberCount: 1, followerCount: 0 });
 		expect(get(followsOnly)).toMatchObject({
 			memberCount: 1,
 			followerCount: 1,
 		});
-		expect(await h.repos.communityMembership.listForUser("u1")).toEqual([]);
-		expect(await h.repos.communityFollow.followedCommunityIds("u1")).toEqual(
+		expect(await harness.repos.communityMembership.listForUser("u1")).toEqual(
 			[],
 		);
+		expect(
+			await harness.repos.communityFollow.followedCommunityIds("u1"),
+		).toEqual([]);
 	});
 
 	it("hands a created community to the senior approved moderator over older members", async () => {
-		const h = makeHarness([alice(), bob(), carol()]);
-		const id = await seedCommunity(h, "owned", "u1", [
+		const harness = makeHarness([alice(), bob(), carol()]);
+		const id = await seedCommunity(harness, "owned", "u1", [
 			{ userId: "u1", role: "moderator", follows: true },
 			{ userId: "u3" }, // carol: approved member, joined first
 			{ userId: "u2", role: "moderator" }, // bob: approved moderator
 		]);
 
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
-		const c = h.repos.community._items.get(id)!;
-		expect(c.createdBy).toBe("u2");
-		expect(c.memberCount).toBe(2);
-		expect(await h.repos.communityMembership.isModerator("u2", id)).toBe(true);
-		expect(h.repos.notification.create).toHaveBeenCalledWith(
+		const community = harness.repos.community._items.get(id);
+		expect(community?.createdBy).toBe("u2");
+		expect(community?.memberCount).toBe(2);
+		expect(await harness.repos.communityMembership.isModerator("u2", id)).toBe(
+			true,
+		);
+		expect(harness.repos.notification.create).toHaveBeenCalledWith(
 			expect.objectContaining({ recipient: "bob", resourceId: id }),
 		);
 	});
 
 	it("hands over to an approved member when there's no other moderator, skipping deleted accounts", async () => {
-		const h = makeHarness([alice(), carol()]);
-		const id = await seedCommunity(h, "owned", "u1", [
+		const harness = makeHarness([alice(), carol()]);
+		const id = await seedCommunity(harness, "owned", "u1", [
 			{ userId: "u1", role: "moderator" },
 			{ userId: "u-gone", role: "moderator" }, // account no longer exists
 			{ userId: "u3" },
 		]);
 
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
-		expect(h.repos.community._items.get(id)!.createdBy).toBe("u3");
-		expect(await h.repos.communityMembership.isModerator("u3", id)).toBe(true);
+		expect(harness.repos.community._items.get(id)?.createdBy).toBe("u3");
+		expect(await harness.repos.communityMembership.isModerator("u3", id)).toBe(
+			true,
+		);
 	});
 
 	it("deletes a created community nobody else can take over, with its pending requests and follows", async () => {
-		const h = makeHarness([alice(), bob()]);
-		const id = await seedCommunity(h, "solo", "u1", [
+		const harness = makeHarness([alice(), bob()]);
+		const id = await seedCommunity(harness, "solo", "u1", [
 			{ userId: "u1", role: "moderator", follows: true },
 			{ userId: "u2", status: "pending", follows: true },
 		]);
 
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
-		expect(h.repos.community._items.has(id)).toBe(false);
-		expect(h.repos.communityMembership._rows.size).toBe(0);
-		expect(await h.repos.communityFollow.countByCommunity(id)).toBe(0);
+		expect(harness.repos.community._items.has(id)).toBe(false);
+		expect(harness.repos.communityMembership._rows.size).toBe(0);
+		expect(await harness.repos.communityFollow.countByCommunity(id)).toBe(0);
 	});
 
 	it("recomputes the likeCount of every discussion the user had liked", async () => {
-		const h = makeHarness([alice()]);
-		h.discussionLike.findLikedDiscussionIds.mockResolvedValue(["d1", "d2"]);
-		h.remainingLikes.set("d1", 3);
-
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
-
-		expect(h.discussionLike.countByTargets).toHaveBeenCalledWith("discussion", [
+		const harness = makeHarness([alice()]);
+		harness.discussionLike.findLikedDiscussionIds.mockResolvedValue([
 			"d1",
 			"d2",
 		]);
-		expect(h.repos.discussion.setLikeCounts).toHaveBeenCalledWith(
+		harness.remainingLikes.set("d1", 3);
+
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
+
+		expect(harness.discussionLike.countByTargets).toHaveBeenCalledWith(
+			"discussion",
+			["d1", "d2"],
+		);
+		expect(harness.repos.discussion.setLikeCounts).toHaveBeenCalledWith(
 			new Map([
 				["d1", 3],
 				["d2", 0],
@@ -768,32 +832,36 @@ describe("DeleteUserUseCase", () => {
 				discussionIds: [],
 			},
 		});
-		const h = makeHarness([alice(), disabledMod, carol(), deletingMod]);
-		const id = await seedCommunity(h, "owned", "u1", [
+		const harness = makeHarness([alice(), disabledMod, carol(), deletingMod]);
+		const id = await seedCommunity(harness, "owned", "u1", [
 			{ userId: "u1", role: "moderator" },
 			{ userId: "u2", role: "moderator" },
 			{ userId: "u4", role: "moderator" },
 			{ userId: "u3" },
 		]);
 
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
-		expect(h.repos.community._items.get(id)!.createdBy).toBe("u3");
+		expect(harness.repos.community._items.get(id)?.createdBy).toBe("u3");
 	});
 
 	it("finishes on retry after a partial failure without double-counting", async () => {
-		const h = makeHarness([alice(), bob()]);
-		const id = await seedCommunity(h, "shared", "u2", [
+		const harness = makeHarness([alice(), bob()]);
+		const id = await seedCommunity(harness, "shared", "u2", [
 			{ userId: "u2", role: "moderator", follows: true },
 			{ userId: "u1", follows: true },
 		]);
-		h.discussionLike.findLikedDiscussionIds.mockResolvedValueOnce(["d1"]);
-		h.remainingLikes.set("d1", 4);
-		vi.mocked(h.repos.comment.anonymizeByUsername).mockRejectedValueOnce(
+		harness.discussionLike.findLikedDiscussionIds.mockResolvedValueOnce(["d1"]);
+		harness.remainingLikes.set("d1", 4);
+		vi.mocked(harness.repos.comment.anonymizeByUsername).mockRejectedValueOnce(
 			new Error("Atlas timeout"),
 		);
 
-		const failure = await h.useCase
+		const failure = await harness.useCase
 			.execute("alice@example.com", "alice@example.com", false)
 			.catch((e: unknown) => e);
 		expect(failure).toBeInstanceOf(DeletionIncompleteError);
@@ -801,31 +869,39 @@ describe("DeleteUserUseCase", () => {
 		expect((failure as Error).cause).toEqual(new Error("Atlas timeout"));
 		// The account survives, flagged, with the snapshot to finish from —
 		// even though alice's membership and follow rows are already gone.
-		expect(h.users.get("u1")?.deletion?.communityIds).toEqual([id]);
-		expect(await h.repos.communityMembership.listForUser("u1")).toEqual([]);
+		expect(harness.users.get("u1")?.deletion?.communityIds).toEqual([id]);
+		expect(await harness.repos.communityMembership.listForUser("u1")).toEqual(
+			[],
+		);
 
 		// The retry no longer sees those rows (or the like) but still repairs
 		// the counters from the stored snapshot, exactly once.
-		await h.useCase.execute("alice@example.com", "alice@example.com", false);
+		await harness.useCase.execute(
+			"alice@example.com",
+			"alice@example.com",
+			false,
+		);
 
-		expect(h.repos.community._items.get(id)).toMatchObject({
+		expect(harness.repos.community._items.get(id)).toMatchObject({
 			memberCount: 1,
 			followerCount: 1,
 		});
-		expect(h.repos.discussion.setLikeCounts).toHaveBeenLastCalledWith(
+		expect(harness.repos.discussion.setLikeCounts).toHaveBeenLastCalledWith(
 			new Map([["d1", 4]]),
 		);
-		expect(h.users.has("u1")).toBe(false);
+		expect(harness.users.has("u1")).toBe(false);
 	});
 });
 
 describe("FinishPendingDeletionsUseCase", () => {
 	it("resumes deletions past the grace period, oldest first, and keeps going after a failure", async () => {
 		const now = new Date("2026-10-15T12:00:00Z");
-		const findPendingDeletions = vi.fn(async () => [
-			fakeUser({ _id: "u1", email: "a@example.com" }),
-			fakeUser({ _id: "u2", email: "b@example.com" }),
-		]);
+		const findPendingDeletions = vi.fn(() =>
+			Promise.resolve([
+				fakeUser({ _id: "u1", email: "a@example.com" }),
+				fakeUser({ _id: "u2", email: "b@example.com" }),
+			]),
+		);
 		const execute = vi.fn((_req: string, target: string) =>
 			target === "a@example.com"
 				? Promise.reject(new DeletionIncompleteError("u1", new Error("x")))
@@ -872,10 +948,11 @@ describe("FinishPendingRenamesUseCase", () => {
 				}),
 			]),
 		);
-		const execute = vi.fn(async (email: string) => {
-			if (email === "b@example.com") throw new Error("Atlas timeout");
-			return fakeUser();
-		});
+		const execute = vi.fn((email: string) =>
+			email === "b@example.com"
+				? Promise.reject(new Error("Atlas timeout"))
+				: Promise.resolve(fakeUser()),
+		);
 
 		const result = await new FinishPendingRenamesUseCase(
 			{ findPendingRenames } as unknown as IUserRepository,
@@ -941,9 +1018,9 @@ describe("UpdateUsernameUseCase", () => {
 		const order: string[] = [];
 		const track =
 			<T>(name: string, value?: T) =>
-			async () => {
+			() => {
 				order.push(name);
-				return value;
+				return Promise.resolve(value);
 			};
 		const findByEmail = vi
 			.fn()
@@ -951,7 +1028,7 @@ describe("UpdateUsernameUseCase", () => {
 		const isUsernameHeld = vi.fn((slug: string) =>
 			Promise.resolve(opts.takenSlug === slug),
 		);
-		const clearRenameFrom = vi.fn(track("clearRenameFrom", undefined));
+		const clearRenameFrom = vi.fn(track("clearRenameFrom"));
 		const beginRename = vi.fn((_id: string, from: string, to: string) => {
 			order.push("beginRename");
 			return Promise.resolve(
@@ -1027,55 +1104,61 @@ describe("UpdateUsernameUseCase", () => {
 	}
 
 	it("renames the user and cascades to every username-keyed record", async () => {
-		const h = setup();
+		const harness = setup();
 
-		const result = await h.useCase.execute("alice@example.com", "alice-2");
+		const result = await harness.useCase.execute(
+			"alice@example.com",
+			"alice-2",
+		);
 
 		// Compare-and-set claim that keeps the old slug held (renameFrom).
-		expect(h.beginRename).toHaveBeenCalledWith("u1", "alice", "alice-2");
-		expect(h.commentRename).toHaveBeenCalledWith("alice", "alice-2");
-		expect(h.moderatorRefsRename).toHaveBeenCalledWith("alice", "alice-2");
-		expect(h.reportRename).toHaveBeenCalledWith("alice", "alice-2");
-		expect(h.discussionRename).toHaveBeenCalledWith("alice", "alice-2");
-		expect(h.answerRename).toHaveBeenCalledWith("u1", "alice-2");
-		expect(h.notifRename).toHaveBeenCalledWith("alice", "alice-2");
+		expect(harness.beginRename).toHaveBeenCalledWith("u1", "alice", "alice-2");
+		expect(harness.commentRename).toHaveBeenCalledWith("alice", "alice-2");
+		expect(harness.moderatorRefsRename).toHaveBeenCalledWith(
+			"alice",
+			"alice-2",
+		);
+		expect(harness.reportRename).toHaveBeenCalledWith("alice", "alice-2");
+		expect(harness.discussionRename).toHaveBeenCalledWith("alice", "alice-2");
+		expect(harness.answerRename).toHaveBeenCalledWith("u1", "alice-2");
+		expect(harness.notifRename).toHaveBeenCalledWith("alice", "alice-2");
 		// Devices and reminders are keyed by username: without these the user
 		// goes silent, and the next owner of "alice" would get them.
-		expect(h.pushRename).toHaveBeenCalledWith("alice", "alice-2");
-		expect(h.reminderRename).toHaveBeenCalledWith("alice", "alice-2");
-		expect(h.disabledByRename).toHaveBeenCalledWith("alice", "alice-2");
-		expect(h.clearRenameFrom).toHaveBeenCalledWith("u1");
+		expect(harness.pushRename).toHaveBeenCalledWith("alice", "alice-2");
+		expect(harness.reminderRename).toHaveBeenCalledWith("alice", "alice-2");
+		expect(harness.disabledByRename).toHaveBeenCalledWith("alice", "alice-2");
+		expect(harness.clearRenameFrom).toHaveBeenCalledWith("u1");
 		expect(result.username).toBe("alice-2");
 		expect(result.renameFrom).toBeUndefined();
 	});
 
 	it("purges stale records under the new slug before claiming it, never after", async () => {
-		const h = setup();
+		const harness = setup();
 
-		await h.useCase.execute("alice@example.com", "alice-2");
+		await harness.useCase.execute("alice@example.com", "alice-2");
 
-		expect(h.pushPurge).toHaveBeenCalledWith("alice-2");
-		expect(h.reminderPurge).toHaveBeenCalledWith("alice-2");
-		expect(h.notifPurge).toHaveBeenCalledWith("alice-2");
-		const claim = h.order.indexOf("beginRename");
+		expect(harness.pushPurge).toHaveBeenCalledWith("alice-2");
+		expect(harness.reminderPurge).toHaveBeenCalledWith("alice-2");
+		expect(harness.notifPurge).toHaveBeenCalledWith("alice-2");
+		const claim = harness.order.indexOf("beginRename");
 		for (const purge of [
 			"pushSubscription.deleteAllByUsername",
 			"readingReminder.deleteByUsername",
 			"notification.deleteForUser",
 		]) {
-			expect(h.order.indexOf(purge)).toBeLessThan(claim);
+			expect(harness.order.indexOf(purge)).toBeLessThan(claim);
 		}
-		expect(h.order[h.order.length - 1]).toBe("clearRenameFrom");
+		expect(harness.order[harness.order.length - 1]).toBe("clearRenameFrom");
 	});
 
 	it("releases the old slug only after the cascade succeeded", async () => {
-		const h = setup();
-		h.notifRename.mockRejectedValueOnce(new Error("Atlas timeout"));
+		const harness = setup();
+		harness.notifRename.mockRejectedValueOnce(new Error("Atlas timeout"));
 
 		await expect(
-			h.useCase.execute("alice@example.com", "alice-2"),
+			harness.useCase.execute("alice@example.com", "alice-2"),
 		).rejects.toThrow("Atlas timeout");
-		expect(h.clearRenameFrom).not.toHaveBeenCalled();
+		expect(harness.clearRenameFrom).not.toHaveBeenCalled();
 	});
 
 	it("a retry with the same target finishes the pending cascade without purging the user's own rows", async () => {
@@ -1124,13 +1207,13 @@ describe("UpdateUsernameUseCase", () => {
 	});
 
 	it("fails without cascading when another rename changed the account first", async () => {
-		const h = setup({ conflict: true });
+		const harness = setup({ conflict: true });
 
 		await expect(
-			h.useCase.execute("alice@example.com", "alice-2"),
+			harness.useCase.execute("alice@example.com", "alice-2"),
 		).rejects.toThrow("Rename conflict");
-		expect(h.commentRename).not.toHaveBeenCalled();
-		expect(h.clearRenameFrom).not.toHaveBeenCalled();
+		expect(harness.commentRename).not.toHaveBeenCalled();
+		expect(harness.clearRenameFrom).not.toHaveBeenCalled();
 	});
 
 	it("refuses an account that is being deleted", async () => {
@@ -1151,39 +1234,39 @@ describe("UpdateUsernameUseCase", () => {
 	});
 
 	it("rejects an invalid slug format", async () => {
-		const h = setup();
+		const harness = setup();
 
 		await expect(
-			h.useCase.execute("alice@example.com", "Has Space"),
+			harness.useCase.execute("alice@example.com", "Has Space"),
 		).rejects.toThrow("Invalid username format");
-		expect(h.beginRename).not.toHaveBeenCalled();
+		expect(harness.beginRename).not.toHaveBeenCalled();
 	});
 
 	it("rejects when the new slug is already taken", async () => {
-		const h = setup({ takenSlug: "bob" });
+		const harness = setup({ takenSlug: "bob" });
 
-		await expect(h.useCase.execute("alice@example.com", "bob")).rejects.toThrow(
-			"Username already taken",
-		);
-		expect(h.beginRename).not.toHaveBeenCalled();
-		expect(h.pushPurge).not.toHaveBeenCalled();
+		await expect(
+			harness.useCase.execute("alice@example.com", "bob"),
+		).rejects.toThrow("Username already taken");
+		expect(harness.beginRename).not.toHaveBeenCalled();
+		expect(harness.pushPurge).not.toHaveBeenCalled();
 	});
 
 	it("is a noop when the slug is unchanged", async () => {
-		const h = setup();
+		const harness = setup();
 
-		const result = await h.useCase.execute("alice@example.com", "alice");
+		const result = await harness.useCase.execute("alice@example.com", "alice");
 
-		expect(h.beginRename).not.toHaveBeenCalled();
-		expect(h.commentRename).not.toHaveBeenCalled();
+		expect(harness.beginRename).not.toHaveBeenCalled();
+		expect(harness.commentRename).not.toHaveBeenCalled();
 		expect(result.username).toBe("alice");
 	});
 
 	it("throws when the user doesn't exist", async () => {
-		const h = setup({ user: null });
+		const harness = setup({ user: null });
 
 		await expect(
-			h.useCase.execute("ghost@example.com", "valid"),
+			harness.useCase.execute("ghost@example.com", "valid"),
 		).rejects.toThrow("User not found");
 	});
 });
