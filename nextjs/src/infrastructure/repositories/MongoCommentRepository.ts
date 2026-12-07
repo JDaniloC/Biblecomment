@@ -574,6 +574,39 @@ export class MongoCommentRepository implements ICommentRepository {
 	}
 
 	/**
+	 * What the print page may show of these verses, newest first. Besides the
+	 * hidden comments it drops every author whose account is disabled, because a
+	 * moderator can un-hide one comment of such an account. Print-only, so it
+	 * lives here rather than on ICommentRepository.
+	 */
+	// skipcq: JS-0105
+	async findPrintableByVerseIds(verseIds: string[]): Promise<Comment[]> {
+		const oids = verseIds
+			.filter((id) => mongoose.Types.ObjectId.isValid(id))
+			.map((id) => new mongoose.Types.ObjectId(id));
+		if (oids.length === 0) return [];
+		await connectToDatabase();
+		const docs = await CommentModel.find({
+			verseId: { $in: oids },
+			...NOT_HIDDEN,
+		}).sort({ createdAt: -1, _id: -1 });
+		const comments = docs.map(toEntity);
+		const authors = Array.from(new Set(comments.map((c) => c.username)));
+		// renameFrom too: an unfinished rename leaves comments under the old name.
+		const disabled = await UserModel.find(
+			{
+				$or: [{ username: { $in: authors } }, { renameFrom: { $in: authors } }],
+				disabledAt: { $ne: null },
+			},
+			{ username: 1, renameFrom: 1 },
+		);
+		const blocked = new Set(
+			disabled.flatMap((u) => [u.username, u.renameFrom]),
+		);
+		return comments.filter((c) => !blocked.has(c.username));
+	}
+
+	/**
 	 * Sitemap <lastmod> for /verses/{abbrev}/{chapter}: ISO date of the newest
 	 * comment write per chapter, keyed `${abbrev}/${chapter}`; chapters
 	 * without comments are absent. Comments only link to a chapter through

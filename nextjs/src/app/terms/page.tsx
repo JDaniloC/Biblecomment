@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 const DPO_EMAIL = "contato@biblecomment.com.br";
-const EFFECTIVE_DATE = "28 de abril de 2026";
+const EFFECTIVE_DATE = "7 de dezembro de 2026";
 
 export default function TermsPage() {
 	return (
@@ -109,6 +109,12 @@ export default function TermsPage() {
 					textos são anonimizados (atribuídos a &ldquo;[usuário
 					removido]&rdquo;) mas permanecem visíveis para preservar o contexto
 					das discussões.
+				</p>
+				<p className="mt-3 text-stone-700 dark:text-stone-300 leading-relaxed">
+					Você pode imprimir ou salvar em PDF os comentários publicados no Bible
+					Comment para estudo pessoal e uso na igreja, desde que cite o autor de
+					cada um e não haja fim comercial. Ao publicar um comentário, você
+					autoriza esse uso.
 				</p>
 
 				<h2 className="mt-8 text-xl font-semibold text-stone-800 dark:text-stone-100">
