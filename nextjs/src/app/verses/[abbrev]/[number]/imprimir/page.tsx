@@ -12,6 +12,7 @@ import { MongoCommunityMembershipRepository } from "@/infrastructure/repositorie
 import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCommunityRepository";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import { MongoVerseRepository } from "@/infrastructure/repositories/MongoVerseRepository";
+import { BRAND_NAME } from "@/lib/brand";
 import { buildPrintableChapter, printHref } from "@/lib/print-chapter";
 import { PrintActions } from "./PrintActions";
 import { PrintDocument } from "./PrintDocument";
@@ -33,9 +34,10 @@ export async function generateMetadata({
 	const { abbrev, number } = await params;
 	const book = await new MongoBookRepository().findByAbbrev(abbrev);
 	return {
-		// The browser suggests this as the name of the PDF file.
+		// The browser suggests this as the name of the PDF file and may print it
+		// above the sheet, so the name is written as on the sheet.
 		title: book
-			? { absolute: `Comentários de ${book.name} ${number} - Bible Comment` }
+			? { absolute: `Comentários de ${book.name} ${number} - ${BRAND_NAME}` }
 			: undefined,
 		robots: { index: false, follow: true },
 	};

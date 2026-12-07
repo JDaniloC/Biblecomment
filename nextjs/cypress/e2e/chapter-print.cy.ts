@@ -158,7 +158,8 @@ describe("The print page", () => {
 		cy.visit("/verses/gn/1");
 		cy.get(PRINT_LINK).click();
 		cy.location("pathname").should("eq", PRINT_PATH);
-		cy.title().should("eq", "Comentários de Gênesis 1 - Bible Comment");
+		// Browsers print it above the sheet: the name is written as on the sheet.
+		cy.title().should("eq", "Comentários de Gênesis 1 - BibleComment");
 		// Search engines read the response. (After a click, Next may keep the
 		// chapter page's tag in <head> for a while, so the DOM is not asked.)
 		cy.request(PRINT_PATH)
@@ -178,9 +179,9 @@ describe("The print page", () => {
 		comments().should("deep.equal", [OVERVIEW, ON_VERSE_1, ON_VERSE_3]);
 		cy.get(`${SHEET} article p:first-child`).then(($meta) => {
 			expect($meta.toArray().map((p) => p.textContent)).to.deep.equal([
-				"Gênesis 1 · alice · 05/03/2026 · Devocional",
-				"Gênesis 1:1 · bob · 05/03/2026 · Exegese",
-				"Gênesis 1:3 · bob · 05/03/2026 · Comentário",
+				"alice Devocional Gênesis 1, 05/03/2026",
+				"bob Exegese Gênesis 1:1, 05/03/2026",
+				"bob Comentário Gênesis 1:3, 05/03/2026",
 			]);
 		});
 		cy.get(`${SHEET} blockquote`)
@@ -207,6 +208,71 @@ describe("The print page", () => {
 			.and("not.include", HIDDEN_WITH_ACCOUNT)
 			.and("not.include", OF_DISABLED_ACCOUNT)
 			.and("not.include", bookFixture.verses[1].text);
+	});
+
+	it("carries the identity of the site, on a computer and on a phone", () => {
+		seedComment({ verseNumber: 1, text: OVERVIEW, onTitle: true });
+		seedComment({ verseNumber: 1, text: ON_VERSE_1, tags: ["exegese"] });
+
+		// The last one with the largest text of "Ajustes de leitura".
+		[
+			[1280, 800, "1"],
+			[320, 640, "1"],
+			[320, 640, "1.4"],
+		].forEach(([width, height, scale]) => {
+			cy.viewport(width as number, height as number);
+			cy.visit(PRINT_PATH, {
+				onBeforeLoad(win) {
+					win.localStorage.setItem("bc-text-scale", scale as string);
+				},
+			});
+
+			cy.get(`${SHEET} header`)
+				.should("contain", "BibleComment")
+				.and("contain", "A Program for His Glory")
+				.and("contain", "biblecomment.com.br")
+				.find("img")
+				.should(($logo) => {
+					expect(($logo[0] as HTMLImageElement).naturalWidth).to.be.gt(0);
+				});
+			// The quotation marks stand to the left of the verse, not over it.
+			cy.get(`${SHEET} blockquote`).then(($verse) => {
+				const text = $verse[0].getBoundingClientRect().left;
+				const indent = parseFloat(getComputedStyle($verse[0]).paddingLeft);
+				cy.wrap($verse)
+					.prev("svg")
+					.should(($quotes) => {
+						const box = $quotes[0].getBoundingClientRect();
+						expect(box.width).to.be.gt(20);
+						expect(box.height).to.be.gt(15);
+						expect(box.right).to.be.lt(text + indent);
+						// Zero until the shapes arrive from the logo file.
+						const marks = $quotes[0].querySelector("use") as SVGUseElement;
+						expect(marks.getBBox().width).to.be.gt(100);
+					});
+			});
+			// The title may wrap, but not in the middle of a word.
+			cy.get(`${SHEET} h1`).should(($h1) => {
+				const word = $h1[0].ownerDocument.createRange();
+				word.setStart($h1[0].firstChild as Text, 0);
+				word.setEnd($h1[0].firstChild as Text, "Comentários".length);
+				expect(word.getClientRects(), "lines of the word").to.have.length(1);
+			});
+			// The app's own colour of the category, on its drawing.
+			cy.contains(`${SHEET} article span`, "Exegese")
+				.find("svg")
+				.should("have.css", "color", "rgb(13, 148, 136)");
+			cy.document().should((doc) => {
+				const page = doc.documentElement;
+				expect(page.scrollWidth, "no sideways scroll").to.be.at.most(
+					page.clientWidth,
+				);
+			});
+		});
+		cy.get(`${SHEET} footer`).should(
+			"contain",
+			"desde que cite o autor de cada um e não haja fim comercial.",
+		);
 	});
 
 	it("says so when there is nothing to print", () => {
@@ -490,7 +556,35 @@ describe("On paper", () => {
 		});
 	});
 
-	it("draws sources as the reader does, framed where grey does not print", () => {
+	// The margin boxes are rules of the page itself: left behind, they would put
+	// this chapter's name on whatever is printed next.
+	it("asks for a running footer and page numbers on the print page only", () => {
+		const marginBoxes = (doc: Document) =>
+			Array.from(doc.styleSheets)
+				.flatMap((sheet) => Array.from(sheet.cssRules))
+				.map((rule) => rule.cssText)
+				.filter((css) => css.startsWith("@page"))
+				.join("");
+
+		cy.visit(PRINT_PATH);
+		cy.get(SHEET).should("be.visible");
+		cy.document().should((doc) => {
+			expect(marginBoxes(doc))
+				.to.contain("@bottom-left")
+				.and.contain("Comentários de Gênesis 1 em biblecomment.com.br")
+				.and.contain("@bottom-right")
+				.and.contain("counter(pages)");
+		});
+
+		cy.contains("a", "Voltar a Gênesis 1").click();
+		cy.location("pathname").should("eq", "/verses/gn/1");
+		cy.get(PRINT_LINK).should("be.visible");
+		cy.document().should((doc) => {
+			expect(marginBoxes(doc)).to.equal("");
+		});
+	});
+
+	it("draws sources for paper: the word 'Fonte:', no box and no icon", () => {
 		const text = [
 			'"Uma passagem inventada para este teste, citada de um livro que não há."',
 			"[Fonte: Ana Reis, Quietude, p. 3]",
@@ -505,20 +599,43 @@ describe("On paper", () => {
 		cy.get(SHEET).should("be.visible");
 		emulate("print");
 
+		// Said to the eye only: a screen reader already hears the "[Fonte:" below.
+		const expectWord = ($cite: JQuery<HTMLElement>) => {
+			expect(getComputedStyle($cite[0], "::before").content).to.equal(
+				'"Fonte: " / ""',
+			);
+		};
+
 		cy.get(`${SHEET} [data-testid="comment-quote"]`)
 			.should("have.css", "display", "block")
-			.and("have.css", "border-left-width", "3px");
+			.and("have.css", "border-left-width", "3px")
+			.and("have.css", "border-left-color", "rgb(196, 162, 73)");
 		cy.get(source("attached"))
 			.should("have.css", "display", "block")
-			.and("contain", "Ana Reis, Quietude, p. 3");
-		cy.get(source("line"))
-			.should("have.css", "display", "block")
-			.and("have.css", "border-top-style", "solid")
-			.find("svg")
-			.should("be.visible");
-		cy.get(source("inline"))
-			.should("have.css", "display", "inline")
-			.and("have.css", "border-top-style", "solid");
+			.and("contain", "Ana Reis, Quietude, p. 3")
+			.and(expectWord);
+		cy.get(source("line")).should("have.css", "display", "block");
+		cy.get(source("inline")).should("have.css", "display", "inline");
+		["line", "inline"].forEach((placement) => {
+			cy.get(source(placement))
+				.should("have.css", "border-top-width", "0px")
+				.and("have.css", "padding-left", "0px")
+				.and("have.css", "background-color", "rgba(0, 0, 0, 0)");
+			cy.get(`${source(placement)} svg`).should("not.be.visible");
+			cy.get(`${source(placement)} cite`).should(expectWord);
+		});
+		// With no box, a source in the middle of a line goes in brackets, so it
+		// does not run into the sentence around it.
+		const around = ($source: JQuery<HTMLElement>) =>
+			["::before", "::after"].map(
+				(side) => getComputedStyle($source[0], side).content,
+			);
+		cy.get(source("inline")).should(($source) => {
+			expect(around($source)).to.deep.equal(['"(" / ""', '")" / ""']);
+		});
+		cy.get(source("line")).should(($source) => {
+			expect(around($source)).to.deep.equal(["none", "none"]);
+		});
 		// "[Fonte:" is read aloud and copied, not printed.
 		cy.contains(`${SHEET} [data-testid="comment-source"] span`, "[Fonte:")
 			.invoke("outerWidth")

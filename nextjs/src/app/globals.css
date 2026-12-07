@@ -22,6 +22,9 @@
 	--color-tag-exegese: #0d9488;
 	--color-tag-pessoal: #d97706;
 	--color-tag-inspirado: #7c3aed;
+	/* The two colours of public/assets/logo.svg, used on the printed sheet. */
+	--color-logo-navy: #022440;
+	--color-logo-gold: #c4a249;
 	/* Page colours of "Ajustes de leitura" (light theme only). */
 	--color-paper-cream: #fbf5e6;
 	--color-paper-sepia: #f2e5cb;
@@ -543,6 +546,47 @@ body.driver-active .bc-terms-notice {
 @media (min-width: 768px) and (max-width: 859px) {
 	body:has(.bc-audio-bar) .bc-desktop-help-fab {
 		bottom: 7rem;
+	}
+}
+
+/* The sheet of the print page (imprimir/PrintDocument.tsx), on screen as on
+   paper. A source is told apart by the word "Fonte:", not by a box, which would
+   need "background graphics". In the utilities layer, to win over CommentText's
+   own classes, its `!important` one included. */
+@layer utilities {
+	.bc-sheet p {
+		orphans: 3;
+		widows: 3;
+	}
+	.bc-sheet .bc-quote {
+		border-left-color: var(--color-logo-gold);
+	}
+	.bc-sheet .bc-source {
+		font-size: 8.5pt;
+	}
+	.bc-sheet .bc-source:not([data-placement="attached"]) {
+		background: none;
+		border: 0;
+		border-radius: 0;
+		padding: 0 !important;
+	}
+	.bc-sheet .bc-source > svg {
+		display: none;
+	}
+	.bc-sheet :is(cite.bc-source, .bc-source > cite)::before {
+		content: "Fonte: ";
+		/* For the eye only: a screen reader already gets the hidden "[Fonte:". */
+		content: "Fonte: " / "";
+		font-weight: 700;
+	}
+	/* In the middle of a line, brackets keep it from running into the sentence. */
+	.bc-sheet .bc-source[data-placement="inline"]::before {
+		content: "(";
+		content: "(" / "";
+	}
+	.bc-sheet .bc-source[data-placement="inline"]::after {
+		content: ")";
+		content: ")" / "";
 	}
 }
 

@@ -4,6 +4,7 @@
  */
 import type { Comment } from "@/domain/entities/Comment";
 import type { Verse } from "@/domain/entities/Verse";
+import { SITE_DOMAIN } from "@/lib/brand";
 import { partitionByApproved } from "@/lib/community-prioritization";
 
 export function printHref(
@@ -19,6 +20,36 @@ export function printHref(
 
 export function isPrintPath(pathname: string | null): boolean {
 	return /^\/verses\/[^/]+\/[^/]+\/imprimir\/?$/.test(pathname ?? "");
+}
+
+/** As a CSS string, which also cannot end the <style> element it is in. */
+const cssString = (value: string) =>
+	`"${value.replace(/["\\<\n\r\f]/g, (char) => `\\${char.charCodeAt(0).toString(16)} `)}"`;
+
+/**
+ * The margins of the paper and, where the browser draws margin boxes (Chrome and
+ * Edge), a running footer with page numbers; others skip the boxes. Not in
+ * globals.css: it names the chapter, and must not follow to other pages.
+ */
+export function printPageCss(chapterName: string): string {
+	const running = cssString(`Comentários de ${chapterName} em ${SITE_DOMAIN}`);
+	const typeface = `font-family: var(--font-inter), system-ui, sans-serif;
+		font-size: 8pt;`;
+	return `@page {
+	margin: 15mm 20mm 18mm;
+	@bottom-left {
+		content: ${running};
+		${typeface}
+		color: var(--color-muted);
+	}
+	@bottom-right {
+		content: "Página " counter(page) " de " counter(pages);
+		white-space: nowrap;
+		${typeface}
+		font-weight: 600;
+		color: var(--color-logo-navy);
+	}
+}`;
 }
 
 // Android WebViews and in-app browsers: window.print() does nothing there.

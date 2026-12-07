@@ -32,12 +32,13 @@ export const MARK = "bg-brand-soft text-inherit rounded px-0.5";
 const LAYOUT_SPACE =
 	"hidden in-[:is(.line-clamp-2,.line-clamp-4,.line-clamp-6)]:inline";
 const SYNTAX = "sr-only whitespace-pre!";
+// `bc-quote` and `bc-source` are what the print sheet restyles (globals.css).
 const QUOTE =
-	"block border-l-[3px] border-accent pl-3 in-[:is(.line-clamp-2,.line-clamp-4,.line-clamp-6)]:inline in-[:is(.line-clamp-2,.line-clamp-4,.line-clamp-6)]:border-0 in-[:is(.line-clamp-2,.line-clamp-4,.line-clamp-6)]:p-0";
+	"bc-quote block border-l-[3px] border-accent pl-3 in-[:is(.line-clamp-2,.line-clamp-4,.line-clamp-6)]:inline in-[:is(.line-clamp-2,.line-clamp-4,.line-clamp-6)]:border-0 in-[:is(.line-clamp-2,.line-clamp-4,.line-clamp-6)]:p-0";
 // `relative` keeps the sr-only syntax next to its source. Highlighted text gets
 // its own colour: the muted one is too faint over the mark.
 const SOURCE =
-	"relative wrap-anywhere [&_mark]:text-slate-600 dark:[&_mark]:text-slate-300";
+	"bc-source relative wrap-anywhere [&_mark]:text-slate-600 dark:[&_mark]:text-slate-300";
 const PLACEMENT: Record<SourcePlacement, string> = {
 	attached:
 		"mt-1 block text-xs font-normal not-italic leading-normal text-muted in-[:is(.line-clamp-2,.line-clamp-4,.line-clamp-6)]:inline in-[:is(.line-clamp-2,.line-clamp-4,.line-clamp-6)]:ml-1",

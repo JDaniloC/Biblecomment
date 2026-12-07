@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { termsEffectiveDateLabel } from "@/lib/terms";
+import { PRINT_USE_RULE, termsEffectiveDateLabel } from "@/lib/terms";
 
 export const metadata: Metadata = {
 	title: "Termos de Uso",
@@ -111,10 +111,7 @@ export default function TermsPage() {
 					das discussões.
 				</p>
 				<p className="mt-3 text-stone-700 dark:text-stone-300 leading-relaxed">
-					Você pode imprimir ou salvar em PDF os comentários publicados no Bible
-					Comment para estudo pessoal e uso na igreja, desde que cite o autor de
-					cada um e não haja fim comercial. Ao publicar um comentário, você
-					autoriza esse uso.
+					{PRINT_USE_RULE} Ao publicar um comentário, você autoriza esse uso.
 				</p>
 
 				<h2 className="mt-8 text-xl font-semibold text-stone-800 dark:text-stone-100">
