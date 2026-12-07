@@ -148,10 +148,10 @@ describe("sharing a comment with sources", () => {
 		const text = "a".repeat(150) + MARKER + "b".repeat(50);
 
 		expect(clampForCard(text, 160)).toBe(
-			"a".repeat(150) + MARKER + "b".repeat(9) + "…",
+			`${"a".repeat(150)}${MARKER}${"b".repeat(9)}…`,
 		);
 		expect(clampForCard("a".repeat(170) + MARKER, 160)).toBe(
-			"a".repeat(159) + "…",
+			`${"a".repeat(159)}…`,
 		);
 	});
 

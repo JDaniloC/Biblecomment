@@ -1313,7 +1313,7 @@ export default function ChapterClient({
 													onInsert={setComposeText}
 												/>
 												{/* Footer */}
-												<div className="border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 pt-3 pb-4 mt-1">
+												<div className="border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 pt-3 pb-4 mt-1 max-md:flex-wrap max-md:justify-end">
 													<Button
 														type="button"
 														onClick={resetCompose}

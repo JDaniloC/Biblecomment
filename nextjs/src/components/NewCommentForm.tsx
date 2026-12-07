@@ -114,7 +114,9 @@ export default function NewCommentForm(props: Props) {
 	return (
 		<div className="p-5">
 			<div className="flex items-center justify-between mb-4">
-				<h2 className="text-lg font-semibold text-gray-800">{props.title}</h2>
+				<h2 className="text-lg font-semibold text-gray-800 dark:text-slate-100">
+					{props.title}
+				</h2>
 				<Button type="button" onClick={props.onClose} variant="muted">
 					<Image src="/assets/x.svg" alt="Fechar" width={20} height={20} />
 				</Button>

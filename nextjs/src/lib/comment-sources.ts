@@ -17,16 +17,16 @@ export const COMMENT_TOO_LONG_MESSAGE = `O comentário passou de ${COMMENT_MAX_L
 const MIN_MID_SENTENCE_QUOTE = 80;
 const OPEN = "[Fonte:";
 
-const SPACE = /[ \t\u00a0\u200b]/;
-const BLANK = /[ \t\r\n\u00a0\u200b]/;
-const GAP_PUNCTUATION = /[ \t\u00a0\u200b.,;:!?…–—-]/;
-const TRAILING_PUNCTUATION = /^[.,;:!?…]*/;
-const ENDS_LINE = /^[ \t\r\u00a0\u200b]*(?:\n|$)/;
-const INTRODUCES_QUOTE = /[\n\r:.!?…]/;
-const LETTER_OR_DIGIT = new RegExp("[\\p{L}\\p{N}]", "u");
-const STARTS_WITH_WORD = new RegExp("^[\\p{L}\\p{N}]", "u");
-const PUNCTUATION_OR_SYMBOL = new RegExp("[\\p{P}\\p{S}]", "u");
-const WORDS = new RegExp("[\\p{L}\\p{M}\\p{N}]+", "gu");
+const SPACE = /[ \t\u00a0\u200b]/u;
+const BLANK = /[ \t\r\n\u00a0\u200b]/u;
+const GAP_PUNCTUATION = /[ \t\u00a0\u200b.,;:!?…–—-]/u;
+const TRAILING_PUNCTUATION = /^[.,;:!?…]*/u;
+const ENDS_LINE = /^[ \t\r\u00a0\u200b]*(?:\n|$)/u;
+const INTRODUCES_QUOTE = /[\n\r:.!?…]/u;
+const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
+const STARTS_WITH_WORD = /^[\p{L}\p{N}]/u;
+const PUNCTUATION_OR_SYMBOL = /[\p{P}\p{S}]/u;
+const WORDS = /[\p{L}\p{M}\p{N}]+/gu;
 
 export interface SourceMarker {
 	start: number;
@@ -135,6 +135,7 @@ export function commentLength(text: string): {
 }
 
 /** Quotation pairs outside the markers, as closer index -> opener index. */
+// skipcq: JS-R1005 - splitting this scanner is a refactor of its own
 function pairQuotes(
 	text: string,
 	markers: SourceMarker[],
@@ -147,7 +148,7 @@ function pairQuotes(
 		"‘": [],
 	};
 	const edge = (c: string | undefined) =>
-		c === undefined || /\s|\u200b/.test(c);
+		c === undefined || /\s|\u200b/u.test(c);
 	const punct = (c: string | undefined) =>
 		c !== undefined && PUNCTUATION_OR_SYMBOL.test(c);
 	const close = (stack: number[], at: number) => {
@@ -253,9 +254,9 @@ function findBlocks(
 	const blocks: Block[] = [];
 	for (const candidate of candidates) {
 		const { opener, closer } = candidate;
-		let b = opener;
-		while (b > 0 && SPACE.test(text[b - 1])) b -= 1;
-		const previous: string | undefined = text[b - 1];
+		let gapStart = opener;
+		while (gapStart > 0 && SPACE.test(text[gapStart - 1])) gapStart -= 1;
+		const previous: string | undefined = text[gapStart - 1];
 		if (previous === "(" || previous === "[") continue;
 		const introduced =
 			previous === undefined || INTRODUCES_QUOTE.test(previous);
@@ -293,25 +294,25 @@ function pushText(
 	afterBlock: boolean,
 	beforeBlock: boolean,
 ) {
-	let a = from;
-	let b = to;
+	let first = from;
+	let last = to;
 	if (afterBlock) {
-		let i = a;
-		while (i < b && BLANK.test(text[i])) i += 1;
-		if (i === b) a = b;
+		let i = first;
+		while (i < last && BLANK.test(text[i])) i += 1;
+		if (i === last) first = last;
 		else {
 			const lastBreak = text.lastIndexOf("\n", i - 1);
-			if (lastBreak >= a) a = lastBreak + 1; // keep the next line's indentation
+			if (lastBreak >= first) first = lastBreak + 1; // keep the next line's indentation
 		}
-		if (a > from) out.push(leaf("hidden", from, a));
+		if (first > from) out.push(leaf("hidden", from, first));
 	}
 	if (beforeBlock) {
-		let i = b;
-		while (i > a && BLANK.test(text[i - 1])) i -= 1;
-		if (i === 0 || text.slice(i, b).includes("\n")) b = i;
+		let i = last;
+		while (i > first && BLANK.test(text[i - 1])) i -= 1;
+		if (i === 0 || text.slice(i, last).includes("\n")) last = i;
 	}
-	if (b > a) out.push(leaf("text", a, b));
-	if (to > b) out.push(leaf("hidden", b, to));
+	if (last > first) out.push(leaf("text", first, last));
+	if (to > last) out.push(leaf("hidden", last, to));
 }
 
 function sourceNode(

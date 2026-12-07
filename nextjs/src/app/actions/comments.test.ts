@@ -26,49 +26,48 @@ vi.mock("@/infrastructure/repositories/MongoCommentRepository", () => ({
 	MongoCommentRepository: class {
 		create = mocks.create;
 		update = mocks.update;
-		findById = async () => ({ _id: "c1", username: "alice" });
+		findById = vi.fn(() => Promise.resolve({ _id: "c1", username: "alice" }));
 	},
 }));
 vi.mock("@/infrastructure/repositories/MongoCommentLikeRepository", () => ({
 	MongoCommentLikeRepository: class {
-		countByComment = async () => new Map();
-		whichLiked = async () => new Set();
+		countByComment = vi.fn(() => Promise.resolve(new Map()));
+		whichLiked = vi.fn(() => Promise.resolve(new Set()));
 	},
 }));
 vi.mock("@/infrastructure/repositories/MongoCommentReportRepository", () => ({
-	MongoCommentReportRepository: class {},
+	MongoCommentReportRepository: vi.fn(),
 }));
 vi.mock("@/infrastructure/repositories/MongoVerseRepository", () => ({
 	MongoVerseRepository: class {
-		findByAbbrevChapterVerse = async () => VERSE;
-		findById = async () => VERSE;
+		findByAbbrevChapterVerse = vi.fn(() => Promise.resolve(VERSE));
+		findById = vi.fn(() => Promise.resolve(VERSE));
 	},
 }));
 vi.mock("@/infrastructure/repositories/MongoUserRepository", () => ({
 	MongoUserRepository: class {
-		findByUsername = async () => ({
-			username: "alice",
-			emailVerifiedAt: new Date(),
-		});
-		findByUsernames = async () => [];
+		findByUsername = vi.fn(() =>
+			Promise.resolve({ username: "alice", emailVerifiedAt: new Date() }),
+		);
+		findByUsernames = vi.fn(() => Promise.resolve([]));
 	},
 }));
 vi.mock("@/infrastructure/repositories/MongoNotificationRepository", () => ({
-	MongoNotificationRepository: class {},
+	MongoNotificationRepository: vi.fn(),
 }));
 vi.mock("@/infrastructure/repositories/MongoCommunityRepository", () => ({
-	MongoCommunityRepository: class {},
+	MongoCommunityRepository: vi.fn(),
 }));
 vi.mock(
 	"@/infrastructure/repositories/MongoCommunityMembershipRepository",
 	() => ({
-		MongoCommunityMembershipRepository: class {},
+		MongoCommunityMembershipRepository: vi.fn(),
 	}),
 );
 
 const { createCommentAction, updateCommentAction } = await import("./comments");
 
-const OVER = "a".repeat(1001) + "[Fonte: Obra Inventada]";
+const OVER = `${"a".repeat(1001)}[Fonte: Obra Inventada]`;
 
 beforeEach(() => {
 	vi.clearAllMocks();

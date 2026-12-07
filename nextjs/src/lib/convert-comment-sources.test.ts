@@ -80,28 +80,37 @@ interface Stored {
 }
 
 /** The two calls the script makes on a collection, over an array. */
-function fakeCollection(rows: Stored[], onWrite = () => {}) {
+function fakeCollection(
+	rows: Stored[],
+	onWrite = () => {
+		// Most tests have nothing to do between the read and the write.
+	},
+) {
 	const docs = rows.map((row) => ({ ...row }));
 	const find = (_id: unknown) => docs.find((doc) => doc.id === String(_id));
 	const updateOne = vi.fn(
-		async (
+		(
 			filter: { _id: unknown; text: string },
 			update: { $set: { text: string } },
-		) => {
-			const doc = find(filter._id);
-			// A string id matches nothing with the native driver.
-			const matched =
-				typeof filter._id !== "string" && doc?.text === filter.text;
-			onWrite();
-			if (matched && doc) doc.text = update.$set.text;
-			return { matchedCount: matched ? 1 : 0 };
-		},
+		) =>
+			// Inside an executor, a throwing onWrite still rejects.
+			new Promise<{ matchedCount: number }>((resolve) => {
+				const doc = find(filter._id);
+				// A string id matches nothing with the native driver.
+				const matched =
+					typeof filter._id !== "string" && doc?.text === filter.text;
+				onWrite();
+				if (matched && doc) doc.text = update.$set.text;
+				resolve({ matchedCount: matched ? 1 : 0 });
+			}),
 	);
 	return {
 		docs,
 		updateOne,
-		findOne: async (filter: { _id: unknown }) =>
-			typeof filter._id === "string" ? null : (find(filter._id) ?? null),
+		findOne: (filter: { _id: unknown }) =>
+			Promise.resolve(
+				typeof filter._id === "string" ? null : (find(filter._id) ?? null),
+			),
 		text: (index: number) => docs.find((doc) => doc.id === ids[index])?.text,
 	};
 }
@@ -641,7 +650,9 @@ describe("against a real database", () => {
 
 	const silently = async (argv: string[]) => {
 		const lines: string[] = [];
-		const record = (line: unknown) => void lines.push(String(line));
+		const record = (line: unknown) => {
+			lines.push(String(line));
+		};
 		const log = vi.spyOn(console, "log").mockImplementation(record);
 		const warn = vi.spyOn(console, "warn").mockImplementation(record);
 		try {
@@ -789,9 +800,9 @@ describe("against a real database", () => {
 			.spyOn(os, "tmpdir")
 			.mockReturnValue(path.join(folder, "elsewhere"));
 		const lines: string[] = [];
-		const log = vi
-			.spyOn(console, "log")
-			.mockImplementation((line) => void lines.push(line));
+		const log = vi.spyOn(console, "log").mockImplementation((line) => {
+			lines.push(line);
+		});
 
 		try {
 			await expect(
@@ -813,7 +824,7 @@ describe("against a real database", () => {
 
 	// The driver quotes a URI it cannot parse, password and all.
 	it("does not quote the connection string back", async () => {
-		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 		const attempt = () =>
 			script.run(["--map", mapFile, "--allow-remote"], {
 				MONGODB_URI: "mongodb://user:segredo@/app",

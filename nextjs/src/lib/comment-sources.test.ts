@@ -123,7 +123,7 @@ describe("counting", () => {
 	it("leaves the markers out", () => {
 		expect(countedLength("Sem marca.")).toBe(10);
 		expect(countedLength("a".repeat(1000) + MARKER)).toBe(1000);
-		expect(countedLength(MARKER + "b" + MARKER)).toBe(1);
+		expect(countedLength(`${MARKER}b${MARKER}`)).toBe(1);
 	});
 
 	it(`never leaves out more than ${MAX_EXEMPT_LENGTH} characters`, () => {
@@ -284,7 +284,7 @@ describe("layoutSources", () => {
 	// The renderer may only hide the marker's syntax and layout whitespace.
 	it("covers any text and hides none of the author's characters", () => {
 		const HIDDEN =
-			/^(?:\[Fonte:[ \t\r\n\u00a0\u200b]*|[ \t\r\n\u00a0\u200b]*\]|[ \t\r\n\u00a0\u200b]*)$/;
+			/^(?:\[Fonte:[ \t\r\n\u00a0\u200b]*|[ \t\r\n\u00a0\u200b]*\]|[ \t\r\n\u00a0\u200b]*)$/u;
 		const pieces = [
 			'"',
 			'"',

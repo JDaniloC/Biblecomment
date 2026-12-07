@@ -21,7 +21,7 @@ export function InsertSourceButton({
 
 	useEffect(() => {
 		const textarea = textareaRef.current;
-		if (!textarea) return;
+		if (!textarea) return undefined;
 		const remember = () => {
 			focused.current = true;
 		};
