@@ -240,15 +240,16 @@ export default function PrivacyPage() {
 				</h2>
 				<p className="text-stone-700 dark:text-stone-300 leading-relaxed">
 					Utilizamos apenas cookies estritamente necessários para o
-					funcionamento da autenticação. Tema (claro/escuro), tamanho da fonte,
-					voz da narração, modo experimental, vibração, filtro de comunidade, o
-					tempo de leitura do dia ainda não registrado, a marcação dos tutoriais
-					vistos neste aparelho, a dispensa da sugestão de instalar o app e a
-					Bíblia offline ficam só no armazenamento local do seu navegador (
-					<code>localStorage</code> e IndexedDB), nunca são enviados ao servidor
-					e, por isso, não aparecem na exportação dos seus dados. Os tutoriais
-					concluídos na sua conta e os dias de leitura registrados ficam no
-					servidor e estão na exportação.
+					funcionamento da autenticação. Tema (claro/escuro), ajustes de leitura
+					(tamanho do texto, fonte, largura, cor da página, alinhamento e
+					maiúsculas), voz da narração, modo experimental, vibração, filtro de
+					comunidade, o tempo de leitura do dia ainda não registrado, a marcação
+					dos tutoriais vistos neste aparelho, a dispensa da sugestão de
+					instalar o app e a Bíblia offline ficam só no armazenamento local do
+					seu navegador (<code>localStorage</code> e IndexedDB), nunca são
+					enviados ao servidor e, por isso, não aparecem na exportação dos seus
+					dados. Os tutoriais concluídos na sua conta e os dias de leitura
+					registrados ficam no servidor e estão na exportação.
 				</p>
 
 				<h2 className="mt-8 text-xl font-semibold text-stone-800 dark:text-stone-100">

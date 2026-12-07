@@ -22,6 +22,10 @@
 	--color-tag-exegese: #0d9488;
 	--color-tag-pessoal: #d97706;
 	--color-tag-inspirado: #7c3aed;
+	/* Page colours of "Ajustes de leitura" (light theme only). */
+	--color-paper-cream: #fbf5e6;
+	--color-paper-sepia: #f2e5cb;
+	--color-paper-blue: #e9f1fb;
 
 	--font-sans: var(--font-inter), system-ui, sans-serif;
 	--font-serif: var(--font-merriweather), Georgia, serif;
@@ -52,11 +56,191 @@ body {
 		system-ui,
 		-apple-system,
 		sans-serif;
-	/* Accessibility: FontSizeControl writes --bc-text-scale on <html>; this
+	/* Accessibility: "Ajustes de leitura" writes --bc-text-scale on <html>; this
      zooms the whole interface (text + layout), not just the verse text.
      `zoom` is used instead of transform so sticky/fixed and portals keep
      working. Default 1 = no visual change anywhere. */
 	zoom: var(--bc-text-scale, 1);
+}
+
+/* "Ajustes de leitura" (lib/reading-settings.ts marks <html> with data-bc-*).
+   Unlayered on purpose, to win over the utilities. `.bc-reading` is the reading
+   area and the comment panel, `.bc-card` a card in them, `.bc-text` running
+   text. With nothing chosen none of this matches.
+
+   Page colours exist only in the light theme. Never write a literal colour into
+   a --color-* here: Button.test.tsx would take it for the shared one. */
+:root[data-bc-paper="cream"]:not(.dark) {
+	--bc-paper: var(--color-paper-cream);
+	--bc-card: #fffaef;
+	--bc-sunken: #f3ead4;
+	--bc-ink-muted: #625845;
+	--bc-link: #0a5aa3;
+}
+:root[data-bc-paper="sepia"]:not(.dark) {
+	--bc-paper: var(--color-paper-sepia);
+	--bc-card: #f8eed9;
+	--bc-sunken: #e9d9b9;
+	--bc-ink-muted: #5a4d37;
+	--bc-link: #08508f;
+}
+:root[data-bc-paper="blue"]:not(.dark) {
+	--bc-paper: var(--color-paper-blue);
+	--bc-card: #f5f9fe;
+	--bc-sunken: #dbe7f6;
+	--bc-ink-muted: #47586f;
+	--bc-link: #0a579e;
+}
+
+:root[data-bc-paper]:not(.dark) .bc-reading {
+	background-color: var(--bc-paper);
+	--color-muted: var(--bc-ink-muted);
+	--color-accent: var(--bc-link);
+	--color-blue-600: var(--bc-link);
+	--color-slate-50: var(--bc-sunken);
+	--color-slate-100: var(--bc-sunken);
+	--bc-number-ink: var(--bc-ink-muted);
+	--bc-number-active: var(--bc-link);
+}
+:root[data-bc-paper]:not(.dark) .bc-reading .bc-card {
+	background-color: var(--bc-card);
+}
+/* Category labels darken on paper only. `!important` beats the inline colour. */
+:root[data-bc-paper]:not(.dark) .bc-reading .bc-tag {
+	color: color-mix(in srgb, var(--bc-tag) 65%, #000) !important;
+}
+:root[data-bc-paper]:not(.dark)
+	.bc-reading
+	:is(
+		.text-slate-300,
+		.text-slate-400,
+		.text-slate-500,
+		.text-gray-400,
+		.text-gray-500
+	) {
+	color: var(--bc-ink-muted);
+}
+:root[data-bc-paper]:not(.dark) .bc-reading :is(.text-brand, .text-teal-700) {
+	color: var(--bc-link);
+}
+:root[data-bc-paper]:not(.dark) .bc-reading .text-amber-500 {
+	color: var(--color-amber-800);
+}
+:root[data-bc-paper]:not(.dark) .bc-reading .text-red-500 {
+	color: var(--color-red-700);
+}
+
+:root[data-bc-font="serif"] :is(.bc-text, aside.bc-reading) {
+	font-family: var(--font-lora), Georgia, serif;
+}
+:root[data-bc-font="sans"] :is(.bc-text, aside.bc-reading) {
+	font-family: var(--font-inter), system-ui, sans-serif;
+}
+:root[data-bc-align="justify"] .bc-text {
+	text-align: justify;
+	hyphens: auto;
+}
+/* `pre-wrap` text may not be justified. */
+:root[data-bc-align="justify"] .bc-text.whitespace-pre-wrap {
+	white-space: pre-line;
+}
+:root[data-bc-caps] .bc-text {
+	text-transform: uppercase;
+}
+:root:is([data-bc-caps], [data-bc-align]) .bc-text {
+	overflow-wrap: break-word;
+}
+
+/* "Estreita" leaves the panel alone: below 420px its row of actions does not fit. */
+@media (min-width: 768px) {
+	:root[data-bc-width="narrow"] {
+		--bc-measure: 560px;
+	}
+	/* "Larga" never leaves the verses narrower than "Média": the panel grows only
+     into room the column does not need (800px = column 680 + 120 of margin). */
+	:root[data-bc-width="wide"] {
+		--bc-measure: 860px;
+		--bc-panel: clamp(
+			420px,
+			calc(100vw / var(--bc-text-scale, 1) - 800px),
+			520px
+		);
+	}
+	/* "Larga" beside the open panel leaves no margin on a laptop screen: keep up to
+     100px for the big chapter number, without taking the column below 680px.
+     1580px = column 860 + panel 520 + 100 on each side. */
+	:root[data-bc-width="wide"] body.bc-hide-tabbar main.bc-reading {
+		padding-left: clamp(
+			0px,
+			calc(1580px - 100%),
+			clamp(0px, calc(100% - var(--bc-panel) - 680px), 100px)
+		);
+	}
+}
+/* The side arrows show from here up: "Larga" keeps their margin, and never drops
+   below the 680px of "Média". */
+@media (min-width: 1024px) {
+	:root[data-bc-width="wide"] {
+		--bc-measure: clamp(
+			680px,
+			calc(100vw / var(--bc-text-scale, 1) - 208px),
+			860px
+		);
+	}
+}
+
+/* The size slider of "Ajustes de leitura": the component draws the track behind
+   it, so the control shows only its thumb. In high contrast it goes back to the
+   system's own slider. Not `forced-colors: none`: Safari does not know it. */
+.bc-range {
+	appearance: none;
+	height: 36px;
+	margin: 0;
+	background: transparent;
+	cursor: pointer;
+}
+.bc-range::-webkit-slider-runnable-track {
+	height: 36px;
+	background: transparent;
+}
+.bc-range::-moz-range-track {
+	background: transparent;
+}
+.bc-range::-webkit-slider-thumb {
+	appearance: none;
+	width: 22px;
+	height: 22px;
+	margin-top: 7px;
+	border: 2px solid var(--color-brand);
+	border-radius: 9999px;
+	background: #fff;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.bc-range::-moz-range-thumb {
+	box-sizing: border-box;
+	width: 22px;
+	height: 22px;
+	border: 2px solid var(--color-brand);
+	border-radius: 9999px;
+	background: #fff;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+@media (forced-colors: active) {
+	.bc-range {
+		appearance: auto;
+	}
+	.bc-range::-webkit-slider-runnable-track {
+		all: revert;
+	}
+	.bc-range::-webkit-slider-thumb {
+		all: revert;
+	}
+	.bc-range::-moz-range-track {
+		all: revert;
+	}
+	.bc-range::-moz-range-thumb {
+		all: revert;
+	}
 }
 
 /* Tailwind v4 leaves buttons with the arrow cursor. The pointer is decided here,
@@ -90,6 +274,12 @@ body {
 	outline: 2px solid var(--color-brand);
 	outline-offset: 2px;
 	border-radius: 2px;
+}
+
+/* driver.js places its popover in screen pixels, which the text size would
+   scale a second time, throwing it off the screen. So it is drawn at 100%. */
+body .driver-popover {
+	zoom: calc(1 / var(--bc-text-scale, 1));
 }
 
 /* Tutorial overlay (driver.js) — align colors with the brand palette
@@ -282,11 +472,17 @@ body:has(.bc-offline-banner) .bc-install-banner {
 	display: none;
 }
 
+/* An open window dims the offline strip with the rest of the page, instead of
+   the strip lying over the window's close button. */
+body:has([aria-modal="true"]) .bc-offline-banner {
+	z-index: 40;
+}
+
 /* When the comments sidebar is open on desktop, offset the help FAB
    so it stays comfortably visible without overlapping the sidebar content. */
 @media (min-width: 768px) {
 	body.bc-hide-tabbar .bc-desktop-help-fab {
-		right: calc(420px + 1.25rem);
+		right: calc(var(--bc-panel, 420px) + 1.25rem);
 	}
 }
 

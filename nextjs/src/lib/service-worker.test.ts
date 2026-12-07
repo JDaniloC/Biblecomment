@@ -9,9 +9,10 @@ const ORIGIN = "https://example.test";
 
 type Listener = (event: unknown) => void;
 
-function loadWorker() {
+function loadWorker(existing: string[] = []) {
 	const listeners: Record<string, Listener> = {};
 	const precached: string[] = [];
+	const dropped: string[] = [];
 	const cache = {
 		add: (url: string) => {
 			precached.push(url);
@@ -27,8 +28,11 @@ function loadWorker() {
 			caches: {
 				open: () => Promise.resolve(cache),
 				match: () => Promise.resolve("cached"),
+				keys: () => Promise.resolve(existing),
+				delete: (key: string) => Promise.resolve(dropped.push(key)),
 			},
 			self: {
+				clients: { claim: () => Promise.resolve() },
 				location: { origin: ORIGIN },
 				skipWaiting: () => Promise.resolve(),
 				addEventListener: (type: string, listener: Listener) => {
@@ -37,7 +41,7 @@ function loadWorker() {
 			},
 		},
 	);
-	return { listeners, precached };
+	return { listeners, precached, dropped };
 }
 
 function answersFromCache(pathname: string) {
@@ -52,6 +56,23 @@ function answersFromCache(pathname: string) {
 }
 
 describe("service worker", () => {
+	// An old offline shell or chapter snapshot would ignore the reading settings.
+	it("drops what was saved before the reading settings", async () => {
+		const { listeners, dropped } = loadWorker([
+			"biblecomment-v6",
+			"biblecomment-runtime-v6",
+		]);
+		let activated: Promise<unknown> = Promise.resolve();
+		listeners.activate({
+			waitUntil: (work: Promise<unknown>) => {
+				activated = work;
+			},
+		});
+		await activated;
+
+		expect(dropped).toEqual(["biblecomment-v6", "biblecomment-runtime-v6"]);
+	});
+
 	// Cached first, a returning visitor would keep an old manifest, and Chrome
 	// decides from it whether to offer installing the site.
 	it("leaves the manifest to the network", async () => {

@@ -18,7 +18,7 @@ const TUTORIAL_CARDS = [
 	},
 	{
 		title: "Leitor de Capítulos",
-		desc: "Como navegar versículos, acionar áudio narrado, mudar tamanho da fonte e ler comentários.",
+		desc: "Como navegar versículos, acionar áudio narrado, ajustar a leitura (Aa) e ler comentários.",
 		href: "/chapter/jo/3?tour=1",
 		badge: "Estudo Bíblico",
 	},
@@ -64,8 +64,8 @@ const SHORTCUTS = [
 		desc: "Fechar o painel lateral de comentários, modais ou tours",
 	},
 	{
-		key: "A+ / A−",
-		desc: "Aumentar ou diminuir o tamanho da fonte e zoom do app",
+		key: "Aa",
+		desc: "Abrir os ajustes de leitura, onde o controle deslizante aumenta ou diminui o texto e o zoom do app",
 	},
 	{
 		key: "?",
@@ -407,10 +407,12 @@ export function HelpClient() {
 						</div>
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">
 							<span className="text-2xl">🔍</span>
-							<h4 className="font-semibold text-sm">Tamanho do Texto (Zoom)</h4>
+							<h4 className="font-semibold text-sm">Ajustes de Leitura (Aa)</h4>
 							<p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-								Ajuste a escala visual do leitor através dos botões A− e A+ para
-								uma leitura confortável em qualquer tamanho de monitor.
+								Toque em Aa no topo do capítulo para escolher o tamanho do
+								texto, a fonte, a largura (em telas maiores), a cor da página, o
+								alinhamento e o texto em maiúsculas. As escolhas ficam salvas só
+								neste aparelho.
 							</p>
 						</div>
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">

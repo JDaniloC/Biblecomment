@@ -86,6 +86,11 @@ describe("CitationList", () => {
 		expect(html).toContain("vv. 1-3</mark>) prepara &lt;isto&gt;.</p>");
 	});
 
+	it("lets the reading settings reach the excerpt", () => {
+		// `bc-text` is what alignment, capitals and the font apply to (globals.css).
+		expect(render([ON_A_VERSE])).toMatch(/<p class="bc-text [^"]*"/);
+	});
+
 	it("takes the spacing the reader asks for", () => {
 		expect(render([ON_A_VERSE], "mb-16")).toMatch(
 			/<details [^>]*class="[^"]*\bmb-16\b/,

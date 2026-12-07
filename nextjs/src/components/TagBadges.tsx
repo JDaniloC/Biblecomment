@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { getTagMetas } from "@/lib/tag-meta";
 import { TagIcon } from "@/components/TagIcon";
 
@@ -35,8 +36,15 @@ export function TagBadges({ tags, size = "sm", className = "" }: Props) {
 			{getTagMetas(tags).map((meta) => (
 				<span
 					key={meta.label}
-					className={`inline-flex items-center gap-1 rounded-[10px] ${sz.px} ${sz.h} shrink-0`}
-					style={{ background: meta.bg, color: meta.color }}
+					// `bc-tag` lets a page colour darken the label (globals.css).
+					className={`bc-tag inline-flex items-center gap-1 rounded-[10px] ${sz.px} ${sz.h} shrink-0`}
+					style={
+						{
+							background: meta.bg,
+							color: meta.color,
+							"--bc-tag": meta.color,
+						} as CSSProperties
+					}
 				>
 					<span aria-hidden="true" className="flex">
 						<TagIcon name={meta.icon} width={sz.icon} height={sz.icon} />

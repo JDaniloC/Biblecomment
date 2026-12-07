@@ -69,7 +69,7 @@ export function CitationList({ citations, className, onOpen }: ListProps) {
 								{citation.username}
 							</Link>
 						</div>
-						<p className="m-0 text-[13px] leading-5 text-gray-700 dark:text-gray-300 wrap-anywhere">
+						<p className="bc-text m-0 text-[13px] leading-5 text-gray-700 dark:text-gray-300 wrap-anywhere">
 							{citation.excerpt.before}
 							<mark className={MARK}>{citation.excerpt.match}</mark>
 							{citation.excerpt.after}

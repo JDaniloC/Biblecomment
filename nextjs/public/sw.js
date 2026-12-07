@@ -8,9 +8,10 @@
 // avoid /verses/ caching entirely.
 //
 // Bump CACHE_VERSION to force clients to drop old caches on activate.
-// Phase 1 shipped v5; Phase 2 → v6 (chapter offline routing + dataset shell).
-const CACHE_VERSION = "biblecomment-v6";
-const RUNTIME_CACHE = "biblecomment-runtime-v6";
+// Phase 1 shipped v5; Phase 2 → v6 (chapter offline routing + dataset shell);
+// v7: an older shell or chapter snapshot would ignore the reading settings.
+const CACHE_VERSION = "biblecomment-v7";
+const RUNTIME_CACHE = "biblecomment-runtime-v7";
 const SHELL_ASSETS = [
 	"/",
 	"/offline",
