@@ -8,6 +8,7 @@ import {
 	formatCommentShare,
 	clampForCard,
 } from "@/lib/share-comment";
+import { Button, buttonClass } from "@/components/Button";
 
 interface Props {
 	commentId: string;
@@ -17,9 +18,6 @@ interface Props {
 	reference: string;
 	className?: string;
 }
-
-const ICON_BTN =
-	"flex items-center gap-[5px] px-2 h-[26px] rounded-[5px] border-none bg-transparent cursor-pointer font-medium text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap ml-0.5";
 
 export function ShareCommentButton({
 	commentId,
@@ -98,7 +96,7 @@ export function ShareCommentButton({
 
 	return (
 		<>
-			<button
+			<Button
 				type="button"
 				onClick={(e) => {
 					e.stopPropagation();
@@ -106,7 +104,8 @@ export function ShareCommentButton({
 				}}
 				title="Compartilhar comentário"
 				aria-label="Compartilhar comentário"
-				className={`${ICON_BTN} ${className}`}
+				variant="muted"
+				className={`flex items-center gap-[5px] px-2 h-[26px] rounded-[5px] border-none bg-transparent font-medium text-xs whitespace-nowrap ml-0.5 ${className}`}
 			>
 				<svg
 					width="13"
@@ -128,7 +127,7 @@ export function ShareCommentButton({
 				<span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
 					Compartilhar
 				</span>
-			</button>
+			</Button>
 
 			<Modal
 				show={open}
@@ -146,26 +145,32 @@ export function ShareCommentButton({
 					/>
 					<div className="flex flex-wrap gap-2">
 						{canWebShare && (
-							<button
+							<Button
 								type="button"
 								onClick={onWebShare}
 								disabled={sharing}
-								className="flex-1 min-w-[120px] bg-brand text-white text-sm font-semibold px-4 py-2 rounded-lg hover:opacity-90 transition disabled:opacity-60 disabled:cursor-not-allowed"
+								variant="primary"
+								className="flex-1 min-w-[120px] text-sm font-semibold px-4 py-2 rounded-lg transition disabled:opacity-60 disabled:cursor-not-allowed"
 							>
 								{sharing ? "Preparando…" : "Compartilhar"}
-							</button>
+							</Button>
 						)}
-						<button
+						<Button
 							type="button"
 							onClick={onCopy}
-							className="flex-1 min-w-[120px] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold px-4 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+							variant="secondary"
+							className="flex-1 min-w-[120px] border text-sm font-semibold px-4 py-2 rounded-lg transition"
 						>
 							Copiar link + texto
-						</button>
+						</Button>
 						<a
 							href={ogUrl}
 							download="comentario.png"
-							className="flex-1 min-w-[120px] text-center border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold px-4 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+							className={buttonClass({
+								variant: "secondary",
+								className:
+									"flex-1 min-w-[120px] text-center border text-sm font-semibold px-4 py-2 rounded-lg transition",
+							})}
 						>
 							Baixar imagem
 						</a>

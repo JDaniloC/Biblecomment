@@ -9,6 +9,7 @@ import { NotificationsBell } from "@/components/NotificationsBell";
 import { AuthMenu } from "@/components/AuthMenu";
 import { Logo } from "@/components/Logo";
 import { BookNavButton } from "@/components/BookNavigator/BookNavButton";
+import { buttonClass } from "@/components/Button";
 
 interface SessionUser {
 	name?: string | null;
@@ -27,8 +28,11 @@ interface Props {
 
 // Matches NotificationsBell and ThemeToggle so the header row reads as
 // one icon strip rather than two distinct toolbars.
-const NAV_LINK_CLASS =
-	"inline-flex items-center justify-center w-9 h-9 rounded-md text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors no-underline";
+const NAV_LINK_CLASS = buttonClass({
+	variant: "ghost",
+	size: "icon",
+	className: "transition-colors no-underline",
+});
 
 /**
  * Canonical app-shell header used by every authenticated/dashboard-style

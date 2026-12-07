@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { AppHeader } from "@/components/AppHeader";
+import { buttonClass } from "@/components/Button";
 
 /**
  * Branded 404 page. Rendered for any path that doesn't resolve to a route or
@@ -53,7 +54,12 @@ export default async function NotFound() {
 						<Link
 							href={viewer ? "/home" : "/"}
 							data-testid="not-found-primary"
-							className="inline-flex items-center gap-2 bg-brand text-white font-semibold text-sm px-4 py-2 rounded-md hover:bg-brand/90 transition no-underline"
+							className={buttonClass({
+								variant: "primary",
+								size: "md",
+								className:
+									"inline-flex items-center gap-2 transition no-underline",
+							})}
 						>
 							<svg
 								width="16"
@@ -73,13 +79,23 @@ export default async function NotFound() {
 						</Link>
 						<Link
 							href="/communities"
-							className="inline-flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition no-underline"
+							className={buttonClass({
+								variant: "secondary",
+								size: "md",
+								className:
+									"inline-flex items-center gap-2 border transition no-underline",
+							})}
 						>
 							Comunidades
 						</Link>
 						<Link
 							href="/discussions"
-							className="inline-flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition no-underline"
+							className={buttonClass({
+								variant: "secondary",
+								size: "md",
+								className:
+									"inline-flex items-center gap-2 border transition no-underline",
+							})}
 						>
 							Discussões
 						</Link>

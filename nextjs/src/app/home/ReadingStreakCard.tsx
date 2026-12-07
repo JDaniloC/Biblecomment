@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReadingStreak } from "@/lib/reading-streak";
+import { buttonClass } from "@/components/Button";
 
 /**
  * Home banner showing the reader's consecutive-days streak. Three
@@ -50,7 +51,11 @@ export function ReadingStreakCard({
 			{!readToday && (
 				<Link
 					href={todayReadingUrl}
-					className="shrink-0 inline-flex items-center justify-center h-[36px] px-4 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[13px] font-semibold transition-colors whitespace-nowrap"
+					className={buttonClass({
+						variant: "highlight",
+						className:
+							"shrink-0 inline-flex items-center justify-center h-[36px] px-4 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap",
+					})}
 				>
 					Ler {todayReadingLabel}
 				</Link>

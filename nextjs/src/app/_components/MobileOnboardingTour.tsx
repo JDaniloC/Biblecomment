@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Modal from "@/components/Modal";
 import { PushToggle } from "@/components/PushToggle";
+import { Button, buttonClass } from "@/components/Button";
 
 /**
  * First-launch tour shown once when the app is opened as an installed
@@ -91,14 +92,15 @@ export function MobileOnboardingTour() {
 				data-testid="onboarding-tour"
 			>
 				<div className="flex justify-end w-full">
-					<button
+					<Button
 						type="button"
 						onClick={finish}
 						data-testid="onboarding-skip"
-						className="text-xs text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 bg-transparent border-none cursor-pointer"
+						variant="muted"
+						className="text-xs bg-transparent border-none"
 					>
 						Pular
-					</button>
+					</Button>
 				</div>
 
 				<div aria-hidden="true" className="text-5xl mt-1 mb-3">
@@ -123,7 +125,11 @@ export function MobileOnboardingTour() {
 					<Link
 						href="/profile?tab=config#reading-reminder"
 						onClick={finish}
-						className="mb-4 inline-flex items-center justify-center h-9 px-4 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[13px] font-semibold transition-colors"
+						className={buttonClass({
+							variant: "highlight",
+							className:
+								"mb-4 inline-flex items-center justify-center h-9 px-4 rounded-lg text-[13px] font-semibold transition-colors",
+						})}
 					>
 						Configurar lembrete
 					</Link>
@@ -146,18 +152,19 @@ export function MobileOnboardingTour() {
 						type="button"
 						onClick={() => setIndex((i) => Math.max(0, i - 1))}
 						disabled={index === 0}
-						className="text-[13px] font-medium text-slate-500 dark:text-slate-400 bg-transparent border-none cursor-pointer disabled:opacity-0 disabled:cursor-default"
+						className="text-[13px] font-medium text-slate-500 dark:text-slate-400 bg-transparent border-none disabled:opacity-0 disabled:cursor-default"
 					>
 						Voltar
 					</button>
-					<button
+					<Button
 						type="button"
 						data-testid="onboarding-next"
 						onClick={() => (isLast ? finish() : setIndex((i) => i + 1))}
-						className="flex-1 max-w-[160px] h-10 rounded-lg bg-brand text-white text-sm font-semibold cursor-pointer hover:opacity-90 transition"
+						variant="primary"
+						className="flex-1 max-w-[160px] h-10 rounded-lg text-sm font-semibold transition"
 					>
 						{isLast ? "Começar" : "Próximo"}
-					</button>
+					</Button>
 				</div>
 			</div>
 		</Modal>

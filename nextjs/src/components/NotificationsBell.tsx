@@ -5,6 +5,7 @@ import {
 	NotificationsPanel,
 	useNotifications,
 } from "@/components/NotificationsPanel";
+import { Button } from "@/components/Button";
 
 export function NotificationsBell({ className = "" }: { className?: string }) {
 	const [open, setOpen] = useState(false);
@@ -23,13 +24,15 @@ export function NotificationsBell({ className = "" }: { className?: string }) {
 
 	return (
 		<div ref={wrapperRef} className={`relative ${className}`}>
-			<button
+			<Button
 				type="button"
 				onClick={() => setOpen((v) => !v)}
 				aria-label={
 					unread > 0 ? `${unread} notificações não lidas` : "Notificações"
 				}
-				className="relative inline-flex items-center justify-center w-9 h-9 rounded-md text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
+				variant="ghost"
+				size="icon"
+				className="relative transition-colors"
 			>
 				<svg
 					width="16"
@@ -49,7 +52,7 @@ export function NotificationsBell({ className = "" }: { className?: string }) {
 						{unread > 99 ? "99+" : unread}
 					</span>
 				)}
-			</button>
+			</Button>
 
 			{open && (
 				<div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100vw-2rem)] max-w-[360px] sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+6px)] sm:translate-x-0 sm:translate-y-0 sm:w-[340px] sm:max-w-none max-h-[440px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-[0px_8px_30px_0px_rgba(0,0,0,0.14),0px_2px_8px_0px_rgba(0,0,0,0.06)] z-50 flex flex-col overflow-hidden">

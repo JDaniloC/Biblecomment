@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { confirmEmailVerificationAction } from "@/app/actions/email-verification";
 import { Logo } from "@/components/Logo";
+import { Button } from "@/components/Button";
 
 export default function VerifyEmailPage() {
 	return (
@@ -68,15 +69,17 @@ function VerifyEmailContent() {
 							Clique abaixo para confirmar a verificação do seu e-mail no Bible
 							Comment.
 						</p>
-						<button
+						<Button
 							type="button"
 							onClick={handleConfirm}
 							disabled={submitting}
 							data-testid="verify-email-confirm"
-							className="w-full bg-brand text-white py-2.5 rounded-lg font-semibold hover:opacity-90 disabled:opacity-50 transition"
+							variant="primary"
+							size="block"
+							className="disabled:opacity-50 transition"
 						>
 							{submitting ? "Confirmando…" : "Confirmar verificação"}
-						</button>
+						</Button>
 					</>
 				)}
 
@@ -85,13 +88,15 @@ function VerifyEmailContent() {
 						<p className="text-sm text-green-700 dark:text-green-400 mb-4">
 							E-mail verificado com sucesso!
 						</p>
-						<button
+						<Button
 							type="button"
 							onClick={() => router.push("/home")}
-							className="w-full bg-brand text-white py-2.5 rounded-lg font-semibold hover:opacity-90 transition"
+							variant="primary"
+							size="block"
+							className="transition"
 						>
 							Voltar para o app
-						</button>
+						</Button>
 					</div>
 				)}
 

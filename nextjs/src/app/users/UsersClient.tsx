@@ -6,6 +6,7 @@ import { useNotification } from "@/contexts/NotificationContext";
 import { usersService } from "@/services/users";
 import Loading from "@/components/Loading";
 import { AppHeader } from "@/components/AppHeader";
+import { Button } from "@/components/Button";
 
 interface SessionUser {
 	name: string;
@@ -115,16 +116,17 @@ export default function UsersClient({ user }: { user: SessionUser }) {
 
 						{hasMore && !loading && (
 							<div className="p-4 text-center">
-								<button
+								<Button
 									onClick={() => {
 										const next = page + 1;
 										setPage(next);
 										load(next);
 									}}
-									className="text-sm text-blue-600 dark:text-brand hover:underline"
+									variant="link"
+									className="text-sm"
 								>
 									Carregar mais
-								</button>
+								</Button>
 							</div>
 						)}
 						{loading && (

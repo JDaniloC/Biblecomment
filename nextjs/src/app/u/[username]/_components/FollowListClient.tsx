@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { followService } from "@/services/follow";
 import { useNotification } from "@/contexts/NotificationContext";
+import { Button } from "@/components/Button";
 
 interface ViewerSession {
 	name: string;
@@ -130,7 +131,7 @@ export default function FollowListClient({
 				<button
 					type="button"
 					onClick={handleBack}
-					className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-brand dark:hover:text-brand mb-4 -ml-1 px-1 py-1 rounded transition"
+					className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-accent mb-4 -ml-1 px-1 py-1 rounded transition"
 					aria-label="Voltar"
 				>
 					<svg
@@ -198,7 +199,7 @@ export default function FollowListClient({
 										</span>
 									</Link>
 									{showButton && (
-										<button
+										<Button
 											type="button"
 											onClick={() =>
 												handleToggleFollow(u.username, u.isFollowing)
@@ -206,14 +207,12 @@ export default function FollowListClient({
 											disabled={busy}
 											data-testid={`follow-list-toggle-${u.username}`}
 											data-following={u.isFollowing ? "true" : "false"}
-											className={`flex-none text-xs font-semibold px-3 py-1.5 rounded-md transition disabled:opacity-60 ${
-												u.isFollowing
-													? "border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-300 hover:border-red-200 dark:hover:border-red-900/60"
-													: "bg-brand text-white hover:bg-brand/90"
-											}`}
+											variant={u.isFollowing ? "subtle-danger" : "primary"}
+											size="sm"
+											className={`flex-none transition disabled:opacity-60${u.isFollowing ? " border" : ""}`}
 										>
 											{u.isFollowing ? "Seguindo" : "Seguir"}
-										</button>
+										</Button>
 									)}
 								</li>
 							);
@@ -223,15 +222,17 @@ export default function FollowListClient({
 
 				{hasMore && (
 					<div className="flex justify-center mt-5">
-						<button
+						<Button
 							type="button"
 							onClick={loadMore}
 							disabled={loading}
 							data-testid="follow-list-load-more"
-							className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+							variant="secondary"
+							size="md"
+							className="border transition disabled:opacity-50"
 						>
 							{loading ? "Carregando…" : "Carregar mais"}
-						</button>
+						</Button>
 					</div>
 				)}
 				{error && (

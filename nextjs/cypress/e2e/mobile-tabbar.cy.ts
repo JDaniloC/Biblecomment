@@ -48,7 +48,7 @@ describe("Mobile bottom tab bar", () => {
 		cy.location("pathname").should("eq", "/communities");
 		cy.get('[data-testid="tab-comunidades"]').should(
 			"have.class",
-			"text-brand",
+			"text-accent",
 		);
 	});
 

@@ -19,7 +19,12 @@ import Tutorial from "@/components/Tutorial/Tutorial";
 import { useTutorial } from "@/lib/use-tutorial";
 import { CHAPTER_TUTORIAL, CHAPTER_TUTORIAL_NAME } from "@/lib/tutorial-config";
 import { MarkAsReadButton } from "@/components/MarkAsReadButton";
-import { TAG_META, TAG_ORDER, getTagMetaOrNeutral } from "@/lib/tag-meta";
+import {
+	TAG_META,
+	TAG_ORDER,
+	getTagMetaOrNeutral,
+	normalizeTags,
+} from "@/lib/tag-meta";
 import { TagIcon } from "@/components/TagIcon";
 import { TagBadges } from "@/components/TagBadges";
 import { ShareCommentButton } from "@/components/ShareCommentButton";
@@ -38,6 +43,7 @@ import { ChapterArrows } from "@/components/BookNavigator/ChapterArrows";
 import { useBooks } from "@/components/BookNavigator/useBooks";
 import { useBookNav } from "@/contexts/BookNavContext";
 import { adjacentChapter, chapterHref, type ChapterRef } from "@/lib/bible-nav";
+import { Button, buttonClass } from "@/components/Button";
 
 interface SessionUser {
 	name: string;
@@ -609,7 +615,7 @@ export default function ChapterClient({
 			pessoal: false,
 			inspirado: false,
 		};
-		comment.tags.forEach((t) => {
+		normalizeTags(comment.tags).forEach((t) => {
 			if (t in tagMap) tagMap[t] = true;
 		});
 		setEditTags(tagMap);
@@ -944,7 +950,10 @@ export default function ChapterClient({
 							{prevRef && prevHref && (
 								<Link
 									href={prevHref}
-									className="text-sm px-4 py-2 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 transition text-gray-600 dark:text-slate-300"
+									className={buttonClass({
+										variant: "surface",
+										className: "text-sm px-4 py-2 border rounded-lg transition",
+									})}
 								>
 									← {refLabel(prevRef, "Capítulo")}
 								</Link>
@@ -952,7 +961,11 @@ export default function ChapterClient({
 							{nextRef && nextHref && (
 								<Link
 									href={nextHref}
-									className="text-sm px-4 py-2 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 transition text-gray-600 dark:text-slate-300 ml-auto"
+									className={buttonClass({
+										variant: "surface",
+										className:
+											"text-sm px-4 py-2 border rounded-lg transition ml-auto",
+									})}
 								>
 									{refLabel(nextRef, "Capítulo")} →
 								</Link>
@@ -984,14 +997,15 @@ export default function ChapterClient({
 							{selectedVerse &&
 								!isTitleMode &&
 								isVerseAudioAvailable(book.abbrev, chapter) && (
-									<button
+									<Button
 										type="button"
 										data-testid="verse-listen-button"
 										aria-label={`Ouvir ${sidebarTitle}`}
 										onClick={() =>
 											playVerse(book.abbrev, chapter, selectedVerse.verseNumber)
 										}
-										className="flex items-center gap-[5px] h-[30.667px] px-[11px] border-[1.333px] border-brand rounded-md bg-transparent text-brand text-xs font-semibold cursor-pointer whitespace-nowrap"
+										variant="outline"
+										className="flex items-center gap-[5px] h-[30.667px] px-[11px] border-[1.333px] rounded-md bg-transparent text-xs font-semibold whitespace-nowrap"
 									>
 										<svg
 											width="11"
@@ -1003,9 +1017,9 @@ export default function ChapterClient({
 											<polygon points="6 4 20 12 6 20 6 4" />
 										</svg>
 										Ouvir
-									</button>
+									</Button>
 								)}
-							<button
+							<Button
 								type="button"
 								onClick={() => {
 									if (!user) {
@@ -1015,7 +1029,8 @@ export default function ChapterClient({
 									if (composing) resetCompose();
 									else setComposing(true);
 								}}
-								className="flex items-center gap-[5px] h-[30.667px] px-[11px] border-[1.333px] border-brand rounded-md bg-transparent text-brand text-xs font-semibold cursor-pointer whitespace-nowrap"
+								variant="outline"
+								className="flex items-center gap-[5px] h-[30.667px] px-[11px] border-[1.333px] rounded-md bg-transparent text-xs font-semibold whitespace-nowrap"
 							>
 								<svg
 									width="11"
@@ -1031,12 +1046,13 @@ export default function ChapterClient({
 									<line x1="5" y1="12" x2="19" y2="12" />
 								</svg>
 								Comentar
-							</button>
-							<button
+							</Button>
+							<Button
 								type="button"
 								onClick={handleClose}
 								aria-label="Fechar comentários"
-								className="flex-shrink-0 flex items-center justify-center w-9 h-9 -mr-1.5 rounded-md text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+								variant="ghost-muted"
+								className="flex-shrink-0 flex items-center justify-center w-9 h-9 -mr-1.5 rounded-md transition"
 							>
 								<svg
 									width="18"
@@ -1051,7 +1067,7 @@ export default function ChapterClient({
 									<line x1="18" y1="6" x2="6" y2="18" />
 									<line x1="6" y1="6" x2="18" y2="18" />
 								</svg>
-							</button>
+							</Button>
 						</div>
 
 						<div className="flex-1 overflow-y-auto">
@@ -1085,7 +1101,7 @@ export default function ChapterClient({
 												<button
 													type="button"
 													onClick={() => openVersePanel(selectedVerse)}
-													className="font-medium text-[11px] text-tag-exegese bg-transparent border-none cursor-pointer ml-2 underline"
+													className="font-medium text-[11px] text-teal-700 dark:text-teal-300 bg-transparent border-none ml-2 underline"
 												>
 													Alterar
 												</button>
@@ -1118,7 +1134,7 @@ export default function ChapterClient({
 																}))
 															}
 															aria-pressed={active}
-															className="flex items-center gap-2 h-[41.5px] px-[14px] rounded-[7px] border-2 border-solid cursor-pointer"
+															className="flex items-center gap-2 h-[41.5px] px-[14px] rounded-[7px] border-2 border-solid"
 															style={{
 																borderColor: active ? meta.border : "#e2e8f0",
 																background: active ? meta.bg : "transparent",
@@ -1165,13 +1181,14 @@ export default function ChapterClient({
 												/>
 												{/* Footer */}
 												<div className="border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 pt-3 pb-4 mt-1">
-													<button
+													<Button
 														type="button"
 														onClick={resetCompose}
-														className="font-medium text-[13px] text-slate-400 dark:text-slate-500 bg-transparent border-none cursor-pointer"
+														variant="muted"
+														className="font-medium text-[13px] bg-transparent border-none"
 													>
 														Cancelar
-													</button>
+													</Button>
 													{(() => {
 														const len = composeText.length;
 														const tooShort = len < MIN_LEN;
@@ -1192,35 +1209,20 @@ export default function ChapterClient({
 															</span>
 														);
 													})()}
-													<button
+													<Button
 														type="submit"
 														disabled={
 															composeText.length < MIN_LEN ||
 															composeText.length > MAX_LEN ||
 															composeSubmitting
 														}
-														className="h-9 px-4 rounded-[7px] border-none font-semibold text-[13px] whitespace-nowrap"
-														style={{
-															cursor:
-																composeText.length >= MIN_LEN
-																	? "pointer"
-																	: "default",
-															background:
-																composeText.length >= MIN_LEN &&
-																!composeSubmitting
-																	? "#137ddb"
-																	: "#f1f5f9",
-															color:
-																composeText.length >= MIN_LEN &&
-																!composeSubmitting
-																	? "#fff"
-																	: "#a0aec0",
-														}}
+														variant="primary"
+														className="h-9 px-4 rounded-[7px] border-none font-semibold text-[13px] whitespace-nowrap disabled:cursor-default disabled:bg-slate-100 disabled:text-slate-400"
 													>
 														{composeSubmitting
 															? "Publicando…"
 															: "Publicar comentário"}
-													</button>
+													</Button>
 												</div>
 											</form>
 										</div>
@@ -1240,7 +1242,7 @@ export default function ChapterClient({
 									<p className="text-slate-300 dark:text-slate-600 text-xs mt-1">
 										Seja o primeiro a comentar!
 									</p>
-									<button
+									<Button
 										type="button"
 										onClick={() => {
 											if (!user) {
@@ -1249,10 +1251,11 @@ export default function ChapterClient({
 											}
 											setComposing(true);
 										}}
-										className="mt-4 text-[13px] text-[#137ddb] hover:underline"
+										variant="link"
+										className="mt-4 text-[13px]"
 									>
 										Escrever comentário
-									</button>
+									</Button>
 								</div>
 							) : (
 								<div className="px-6 py-6 space-y-[12px]">
@@ -1326,23 +1329,25 @@ export default function ChapterClient({
 																	</span>
 																);
 															})()}
-															<button
+															<Button
 																type="button"
 																onClick={() => setEditingComment(null)}
-																className="text-[13px] text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+																variant="muted"
+																className="text-[13px]"
 															>
 																Cancelar
-															</button>
-															<button
+															</Button>
+															<Button
 																type="submit"
 																disabled={
 																	editText.length < MIN_LEN ||
 																	editText.length > MAX_LEN
 																}
-																className="bg-[#137ddb] text-white text-[13px] font-semibold px-3 py-1.5 rounded-lg hover:bg-[#0f69c0] transition disabled:opacity-50 disabled:cursor-not-allowed"
+																variant="primary"
+																className="text-[13px] font-semibold px-3 py-1.5 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
 															>
 																Salvar
-															</button>
+															</Button>
 														</div>
 													</form>
 												</div>
@@ -1424,7 +1429,7 @@ export default function ChapterClient({
 														<Link
 															href={`/communities/${comment.communitySlug}`}
 															data-testid={`comment-community-badge-${comment.communitySlug}`}
-															className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-tint/30 dark:bg-brand-tint/20 text-brand text-[11px] font-semibold no-underline hover:bg-brand-tint/60 dark:hover:bg-brand-tint/40 transition"
+															className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-tint/30 dark:bg-brand-tint/20 text-accent text-[11px] font-semibold no-underline hover:bg-brand-tint/60 dark:hover:bg-brand-tint/40 transition"
 														>
 															<svg
 																width="10"
@@ -1455,11 +1460,12 @@ export default function ChapterClient({
 												{/* Footer actions */}
 												<div className="border-t border-[#f7fafc] dark:border-slate-800 mt-3 mx-[18px] flex items-center h-[50.667px]">
 													{/* Útil button */}
-													<button
+													<Button
 														type="button"
 														onClick={() => handleLike(comment._id)}
 														title="Útil"
-														className="flex items-center gap-[5px] px-2 h-[26px] rounded-[5px] border-none bg-transparent cursor-pointer font-medium text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap"
+														variant="muted"
+														className="flex items-center gap-[5px] px-2 h-[26px] rounded-[5px] border-none bg-transparent font-medium text-xs whitespace-nowrap"
 													>
 														<svg
 															width="13"
@@ -1477,14 +1483,15 @@ export default function ChapterClient({
 															Útil ·{" "}
 														</span>
 														{comment.likeCount}
-													</button>
+													</Button>
 
 													{/* Contribuir button */}
-													<button
+													<Button
 														type="button"
 														onClick={() => handleDiscussion(comment._id)}
 														data-testid="comment-discuss"
-														className="flex items-center gap-[5px] px-2 h-[26px] rounded-[5px] border-none bg-transparent cursor-pointer font-medium text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap ml-0.5"
+														variant="muted"
+														className="flex items-center gap-[5px] px-2 h-[26px] rounded-[5px] border-none bg-transparent font-medium text-xs whitespace-nowrap ml-0.5"
 														title="Contribuir"
 													>
 														<svg
@@ -1503,7 +1510,7 @@ export default function ChapterClient({
 															Contribuir ·{" "}
 														</span>
 														{comment.discussionCount ?? 0}
-													</button>
+													</Button>
 
 													{/* Share as image card (Pinterest-like) */}
 													<ShareCommentButton
@@ -1519,7 +1526,7 @@ export default function ChapterClient({
 													    action — i.e. logged in (a non-owner always has Reportar). */}
 													{Boolean(user) && (
 														<div className="ml-auto relative">
-															<button
+															<Button
 																type="button"
 																onClick={(e) => {
 																	if (openMenuId === comment._id) {
@@ -1544,7 +1551,8 @@ export default function ChapterClient({
 																aria-label="Mais ações"
 																aria-haspopup="menu"
 																aria-expanded={openMenuId === comment._id}
-																className="flex items-center justify-center w-7 h-7 rounded-[5px] border-none bg-transparent cursor-pointer text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+																variant="muted"
+																className="flex items-center justify-center w-7 h-7 rounded-[5px] border-none bg-transparent transition-colors"
 															>
 																<svg
 																	width="16"
@@ -1557,7 +1565,7 @@ export default function ChapterClient({
 																	<circle cx="12" cy="12" r="1.6" />
 																	<circle cx="12" cy="19" r="1.6" />
 																</svg>
-															</button>
+															</Button>
 															{openMenuId === comment._id && (
 																<>
 																	{/* Backdrop closes the menu on outside click. */}
@@ -1584,7 +1592,7 @@ export default function ChapterClient({
 																				data-verified={
 																					comment.verified ? "true" : "false"
 																				}
-																				className="flex w-full items-center gap-2 text-left px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border-none bg-transparent cursor-pointer"
+																				className="flex w-full items-center gap-2 text-left px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border-none bg-transparent"
 																			>
 																				<svg
 																					width="14"
@@ -1617,7 +1625,7 @@ export default function ChapterClient({
 																						setOpenMenuId(null);
 																						startEdit(comment);
 																					}}
-																					className="flex w-full items-center gap-2 text-left px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border-none bg-transparent cursor-pointer"
+																					className="flex w-full items-center gap-2 text-left px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border-none bg-transparent"
 																				>
 																					<svg
 																						width="14"
@@ -1644,7 +1652,7 @@ export default function ChapterClient({
 																						setOpenMenuId(null);
 																						handleDelete(comment._id);
 																					}}
-																					className="flex w-full items-center gap-2 text-left px-3 py-2 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border-none bg-transparent cursor-pointer"
+																					className="flex w-full items-center gap-2 text-left px-3 py-2 text-xs font-medium text-red-700 dark:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border-none bg-transparent"
 																				>
 																					<svg
 																						width="14"
@@ -1673,7 +1681,7 @@ export default function ChapterClient({
 																					setOpenMenuId(null);
 																					handleReport(comment._id);
 																				}}
-																				className="flex w-full items-center gap-2 text-left px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-red-500 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border-none bg-transparent cursor-pointer"
+																				className="flex w-full items-center gap-2 text-left px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-red-700 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border-none bg-transparent"
 																			>
 																				<svg
 																					width="14"
@@ -1703,14 +1711,15 @@ export default function ChapterClient({
 										);
 									})}
 									{hasOthersToggle && !othersExpanded && (
-										<button
+										<Button
 											type="button"
 											data-testid="show-other-comments"
 											onClick={() => setOthersExpanded(true)}
-											className="block w-full mt-2 text-[12px] font-medium text-slate-500 dark:text-slate-400 hover:text-brand py-2"
+											variant="muted-accent"
+											className="block w-full mt-2 text-[12px] font-medium py-2"
 										>
 											Ver outros comentários ({hiddenOthersCount})
-										</button>
+										</Button>
 									)}
 								</div>
 							)}

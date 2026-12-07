@@ -5,6 +5,7 @@ import { chapterProgressService } from "@/services/chapter-progress";
 import { useNotification } from "@/contexts/NotificationContext";
 import { getBadge } from "@/lib/badges/catalog";
 import { haptic } from "@/lib/haptic";
+import { Button } from "@/components/Button";
 
 interface Props {
 	abbrev: string;
@@ -65,19 +66,14 @@ export function MarkAsReadButton({
 	};
 
 	return (
-		<button
+		<Button
 			type="button"
 			onClick={onClick}
 			aria-pressed={read}
 			data-testid="mark-as-read"
 			disabled={pending}
-			className={[
-				"inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium",
-				"border transition disabled:opacity-60 disabled:cursor-not-allowed",
-				read
-					? "bg-brand text-white border-brand hover:bg-brand-tint"
-					: "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:border-brand hover:text-brand",
-			].join(" ")}
+			variant={read ? "primary" : "toggle"}
+			className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium border transition disabled:opacity-60 disabled:cursor-not-allowed"
 		>
 			{read ? (
 				<svg
@@ -109,6 +105,6 @@ export function MarkAsReadButton({
 				</svg>
 			)}
 			<span>{read ? "Lido" : "Marcar como lido"}</span>
-		</button>
+		</Button>
 	);
 }

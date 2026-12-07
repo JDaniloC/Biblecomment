@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { useUnifiedSearch } from "@/lib/hooks/useUnifiedSearch";
 import { HighlightText, UserAvatar } from "@/components/SearchPrimitives";
+import { Button } from "@/components/Button";
 
 interface Props {
 	/**
@@ -79,11 +80,12 @@ export default function OmniSearch({ variant = "floating" }: Props) {
 						className="flex-1 min-w-0 text-[13px] text-[#1a1a1a] dark:text-slate-100 bg-transparent border-none outline-none text-ellipsis"
 					/>
 					{query && (
-						<button
+						<Button
 							type="button"
 							onClick={handleClear}
 							aria-label="Limpar busca"
-							className="flex items-center text-slate-400 dark:text-slate-500 cursor-pointer flex-shrink-0"
+							variant="muted"
+							className="flex items-center flex-shrink-0"
 						>
 							<svg
 								width="14"
@@ -98,7 +100,7 @@ export default function OmniSearch({ variant = "floating" }: Props) {
 								<line x1="18" y1="6" x2="6" y2="18" />
 								<line x1="6" y1="6" x2="18" y2="18" />
 							</svg>
-						</button>
+						</Button>
 					)}
 				</div>
 			</form>
@@ -131,7 +133,7 @@ export default function OmniSearch({ variant = "floating" }: Props) {
 									type="button"
 									onMouseDown={() => handleSelectUser(user)}
 									data-testid={`omni-search-user-${user.username}`}
-									className="flex items-center gap-2.5 pl-[22px] pr-4 h-[38px] bg-transparent border-none cursor-pointer w-full text-left rounded-md transition-colors duration-100 hover:bg-brand-hover"
+									className="flex items-center gap-2.5 pl-[22px] pr-4 h-[38px] bg-transparent border-none w-full text-left rounded-md transition-colors duration-100 hover:bg-brand-hover"
 								>
 									<UserAvatar username={user.username} size={20} />
 									<span className="text-[13px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
@@ -162,7 +164,7 @@ export default function OmniSearch({ variant = "floating" }: Props) {
 									key={verse._id}
 									type="button"
 									onMouseDown={() => handleSelectVerse(verse)}
-									className="flex items-center gap-2.5 pl-[22px] pr-4 h-[38px] bg-transparent border-none cursor-pointer w-full text-left rounded-md transition-colors duration-100 hover:bg-brand-hover"
+									className="flex items-center gap-2.5 pl-[22px] pr-4 h-[38px] bg-transparent border-none w-full text-left rounded-md transition-colors duration-100 hover:bg-brand-hover"
 								>
 									<span className="inline-flex items-center bg-brand-tint rounded px-[5px] h-4 flex-shrink-0 whitespace-nowrap">
 										<span className="font-bold text-[11px] text-brand leading-[16.5px]">
@@ -192,7 +194,7 @@ export default function OmniSearch({ variant = "floating" }: Props) {
 									key={comment._id}
 									type="button"
 									onMouseDown={() => handleSelectComment(comment)}
-									className="flex items-center gap-2.5 pl-[22px] pr-4 h-[38px] bg-transparent border-none cursor-pointer w-full text-left rounded-md transition-colors duration-100 hover:bg-brand-hover"
+									className="flex items-center gap-2.5 pl-[22px] pr-4 h-[38px] bg-transparent border-none w-full text-left rounded-md transition-colors duration-100 hover:bg-brand-hover"
 								>
 									<UserAvatar username={comment.username} size={20} />
 									<span className="inline-flex items-center bg-brand-tint rounded px-[5px] h-4 flex-shrink-0 whitespace-nowrap">

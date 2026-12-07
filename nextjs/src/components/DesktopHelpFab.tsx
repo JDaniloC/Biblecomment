@@ -57,7 +57,7 @@ export function DesktopHelpFab() {
 						type="button"
 						onClick={handleStartTour}
 						data-testid="start-page-tour-btn"
-						className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand transition font-medium"
+						className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-accent transition font-medium"
 					>
 						<svg
 							width="16"
@@ -86,7 +86,7 @@ export function DesktopHelpFab() {
 							href="/help"
 							onClick={() => setOpen(false)}
 							data-testid="help-center-link"
-							className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand transition font-medium no-underline"
+							className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-accent transition font-medium no-underline"
 						>
 							<svg
 								width="16"
@@ -110,7 +110,7 @@ export function DesktopHelpFab() {
 							href="/home"
 							onClick={() => setOpen(false)}
 							data-testid="help-home-link"
-							className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand transition font-medium no-underline"
+							className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-accent transition font-medium no-underline"
 						>
 							<svg
 								width="16"
@@ -140,7 +140,7 @@ export function DesktopHelpFab() {
 				aria-expanded={open}
 				title="Ajuda e tutorial"
 				data-testid="desktop-help-fab"
-				className="w-11 h-11 rounded-full shadow-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-brand hover:text-brand hover:shadow-xl transition-all flex items-center justify-center font-bold text-base cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand/30"
+				className="w-11 h-11 rounded-full shadow-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-brand hover:text-accent hover:shadow-xl transition-all flex items-center justify-center font-bold text-base focus:outline-none focus:ring-2 focus:ring-brand/30"
 			>
 				?
 			</button>

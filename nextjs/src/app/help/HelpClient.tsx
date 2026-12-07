@@ -7,6 +7,7 @@ import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { PageTutorial } from "@/components/Tutorial/PageTutorial";
 import { HELP_TUTORIAL, HELP_TUTORIAL_NAME } from "@/lib/tutorial-config";
+import { Button, buttonClass } from "@/components/Button";
 
 const TUTORIAL_CARDS = [
 	{
@@ -158,7 +159,11 @@ export function HelpClient() {
 					<div className="flex items-center gap-3">
 						<Link
 							href="/"
-							className="flex items-center justify-center w-9 h-9 rounded-lg hover:bg-stone-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-brand transition no-underline"
+							className={buttonClass({
+								variant: "muted-accent",
+								className:
+									"flex items-center justify-center w-9 h-9 rounded-lg hover:bg-stone-100 dark:hover:bg-slate-800 transition no-underline",
+							})}
 							aria-label="Voltar para a página inicial"
 							title="Voltar"
 						>
@@ -189,11 +194,12 @@ export function HelpClient() {
 					</div>
 
 					<div className="flex items-center gap-2 sm:gap-3">
-						<button
+						<Button
 							type="button"
 							onClick={handleStartHelpTour}
 							data-testid="start-help-tour-header"
-							className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand/30 bg-brand/10 text-brand text-xs font-semibold hover:bg-brand/20 transition cursor-pointer"
+							variant="soft"
+							className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition"
 						>
 							<svg
 								width="14"
@@ -209,7 +215,7 @@ export function HelpClient() {
 								<polygon points="10 8 16 12 10 16 10 8" />
 							</svg>
 							Tour da Central
-						</button>
+						</Button>
 						<ThemeToggle />
 					</div>
 				</div>
@@ -257,14 +263,15 @@ export function HelpClient() {
 							className="w-full pl-11 pr-10 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition"
 						/>
 						{searchQuery && (
-							<button
+							<Button
 								type="button"
 								onClick={() => setSearchQuery("")}
 								aria-label="Limpar busca"
-								className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+								variant="muted"
+								className="absolute right-3.5 top-1/2 -translate-y-1/2"
 							>
 								✕
-							</button>
+							</Button>
 						)}
 					</div>
 				</div>
@@ -541,7 +548,7 @@ export function HelpClient() {
 									<button
 										type="button"
 										onClick={() => setExpandedFaq(open ? null : idx)}
-										className="w-full text-left p-4 sm:p-5 flex items-center justify-between gap-3 font-semibold text-sm hover:text-brand transition cursor-pointer"
+										className="w-full text-left p-4 sm:p-5 flex items-center justify-between gap-3 font-semibold text-sm hover:text-accent transition"
 									>
 										<span>{item.q}</span>
 										<span className="text-slate-400 text-lg">

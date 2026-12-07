@@ -9,6 +9,7 @@ import React, {
 	useRef,
 	useState,
 } from "react";
+import { Button } from "@/components/Button";
 
 type Variant = "default" | "danger";
 
@@ -126,26 +127,23 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
 							</p>
 						)}
 						<div className="mt-5 flex justify-end gap-2">
-							<button
+							<Button
 								type="button"
 								onClick={() => close(false)}
-								className="px-4 h-9 rounded-md text-sm font-medium text-slate-700 dark:text-slate-200 bg-transparent border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
+								variant="secondary"
+								className="px-4 h-9 rounded-md text-sm font-medium bg-transparent border transition"
 							>
 								{pending.cancelLabel ?? "Cancelar"}
-							</button>
-							<button
+							</Button>
+							<Button
 								type="button"
 								onClick={() => close(true)}
 								data-variant={pending.variant ?? "default"}
-								className={[
-									"px-4 h-9 rounded-md text-sm font-semibold text-white border-none transition cursor-pointer",
-									pending.variant === "danger"
-										? "bg-red-600 hover:bg-red-700"
-										: "bg-brand hover:opacity-90",
-								].join(" ")}
+								variant={pending.variant === "danger" ? "danger" : "primary"}
+								className="px-4 h-9 rounded-md text-sm font-semibold border-none transition"
 							>
 								{pending.confirmLabel ?? "Confirmar"}
-							</button>
+							</Button>
 						</div>
 					</div>
 				</div>

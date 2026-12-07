@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthMenu } from "@/components/AuthMenu";
 import { Logo } from "@/components/Logo";
+import { buttonClass } from "@/components/Button";
 
 interface SessionUser {
 	name?: string | null;
@@ -56,14 +57,18 @@ export function HomeHeader({ user }: Props) {
 							<Link
 								href="/login"
 								rel="nofollow"
-								className="text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-brand dark:hover:text-brand transition px-2 sm:px-3 py-1.5 no-underline"
+								className="text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-accent transition px-2 sm:px-3 py-1.5 no-underline"
 							>
 								Entrar
 							</Link>
 							<Link
 								href="/register"
 								rel="nofollow"
-								className="text-sm font-semibold bg-brand text-white px-3 sm:px-4 py-1.5 rounded-md hover:opacity-90 transition no-underline"
+								className={buttonClass({
+									variant: "primary",
+									className:
+										"text-sm font-semibold px-3 sm:px-4 py-1.5 rounded-md transition no-underline",
+								})}
 							>
 								Registrar
 							</Link>

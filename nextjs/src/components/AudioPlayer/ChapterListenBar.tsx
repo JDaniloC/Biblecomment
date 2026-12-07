@@ -43,7 +43,7 @@ export function ChapterListenBar({
 				data-testid="chapter-listen-bar-button"
 				aria-label="Ouvir este capítulo"
 				onClick={() => playChapter(abbrev, chapter)}
-				className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium text-brand
+				className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium text-accent
                    bg-white dark:bg-slate-900 border-t border-b border-slate-200 dark:border-slate-700
                    border-b-slate-100 dark:border-b-slate-800
                    md:mx-auto md:max-w-2xl md:rounded-t-xl md:border md:shadow-lg"

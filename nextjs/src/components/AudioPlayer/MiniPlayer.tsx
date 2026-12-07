@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAudioPlayer } from "@/contexts/AudioPlayerContext";
 import { chapterFromPath } from "@/lib/bible-nav";
 import { clonedVoiceName, experimentalVoiceName } from "@/lib/audio/voice-pref";
+import { Button } from "@/components/Button";
 
 const RATES = [0.75, 1, 1.25, 1.5, 2];
 
@@ -78,7 +79,7 @@ export function MiniPlayer() {
 						onClick={() => {
 							playChapter(playHere.abbrev, playHere.chapter);
 						}}
-						className="block w-full border-b border-slate-100 dark:border-slate-800 px-3 py-1.5 text-xs font-semibold text-brand"
+						className="block w-full border-b border-slate-100 dark:border-slate-800 px-3 py-1.5 text-xs font-semibold text-accent"
 					>
 						<span aria-hidden>▶ </span>
 						Ouvir este capítulo ({playHere.abbrev.toUpperCase()}{" "}
@@ -95,15 +96,16 @@ export function MiniPlayer() {
 					>
 						⏮
 					</button>
-					<button
+					<Button
 						type="button"
 						aria-label={isPlaying ? "Pausar" : "Tocar"}
 						data-testid="mini-player-toggle"
 						onClick={toggle}
-						className="shrink-0 w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center"
+						variant="primary"
+						className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
 					>
 						{isPlaying ? "❚❚" : "▶"}
-					</button>
+					</Button>
 					<button
 						type="button"
 						aria-label="Próximo versículo"
@@ -181,15 +183,16 @@ export function MiniPlayer() {
 						))}
 					</select>
 
-					<button
+					<Button
 						type="button"
 						aria-label="Fechar player"
 						data-testid="mini-player-close"
 						onClick={stop}
-						className="shrink-0 text-slate-400 px-1"
+						variant="muted"
+						className="shrink-0 px-1"
 					>
 						✕
-					</button>
+					</Button>
 				</div>
 			</div>
 		</div>

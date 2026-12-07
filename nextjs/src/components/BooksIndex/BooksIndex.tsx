@@ -7,6 +7,7 @@ import { useNotification } from "@/contexts/NotificationContext";
 import { Book } from "@/domain/entities/Book";
 import { useTodayReading } from "@/components/BookNavigator/useTodayReading";
 import axios from "axios";
+import { Button } from "@/components/Button";
 
 interface Props {
 	initialBooks?: Book[];
@@ -157,7 +158,7 @@ export default function BooksIndex({
 				<span
 					className={`text-[13px] leading-[19.5px] truncate transition-colors ${
 						isSelected
-							? "text-brand font-semibold"
+							? "text-accent font-semibold"
 							: isToday
 								? "text-orange-700 dark:text-orange-300 font-semibold"
 								: "text-[#333] dark:text-slate-100 font-normal"
@@ -230,7 +231,7 @@ export default function BooksIndex({
 					/>
 				</form>
 				{(query || closeBookComponent) && (
-					<button
+					<Button
 						type="button"
 						onClick={() => {
 							if (query) {
@@ -240,7 +241,8 @@ export default function BooksIndex({
 							} else closeBookComponent?.();
 						}}
 						aria-label={query ? "Limpar busca" : "Fechar"}
-						className="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition flex-shrink-0"
+						variant="muted"
+						className="transition flex-shrink-0"
 					>
 						<svg
 							width="18"
@@ -255,7 +257,7 @@ export default function BooksIndex({
 							<line x1="18" y1="6" x2="6" y2="18" />
 							<line x1="6" y1="6" x2="18" y2="18" />
 						</svg>
-					</button>
+					</Button>
 				)}
 			</div>
 
@@ -311,11 +313,12 @@ export default function BooksIndex({
 				{selectedBook ? (
 					<div className="p-5">
 						<div className="flex items-center gap-2 mb-4">
-							<button
+							<Button
 								type="button"
 								onClick={() => setSelectedBook(null)}
 								aria-label="Voltar para lista de livros"
-								className="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition"
+								variant="muted"
+								className="transition"
 							>
 								<svg
 									width="18"
@@ -329,7 +332,7 @@ export default function BooksIndex({
 								>
 									<polyline points="15 18 9 12 15 6" />
 								</svg>
-							</button>
+							</Button>
 							<h3 className="font-semibold text-slate-800 dark:text-slate-100 text-[15px]">
 								{selectedBook.name}
 							</h3>
@@ -346,7 +349,7 @@ export default function BooksIndex({
 									key={ch}
 									type="button"
 									onClick={() => handleChapterClick(ch)}
-									className="text-center text-sm py-2 rounded-lg border border-[#e2e8f0] dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium hover:border-[#137ddb] hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-[#137ddb] transition"
+									className="text-center text-sm py-2 rounded-lg border border-[#e2e8f0] dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium hover:border-brand hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-accent transition"
 								>
 									{ch}
 								</button>

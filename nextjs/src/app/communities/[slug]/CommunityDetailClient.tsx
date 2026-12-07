@@ -14,6 +14,7 @@ import {
 	COMMUNITY_DETAIL_TUTORIAL,
 	COMMUNITY_DETAIL_TUTORIAL_NAME,
 } from "@/lib/tutorial-config";
+import { Button } from "@/components/Button";
 
 type CommunityTab =
 	"comentarios" | "membros" | "seguidores" | "solicitacoes" | "configuracoes";
@@ -53,7 +54,7 @@ function TabButton({
 			onClick={() => onSelect(id)}
 			className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition flex items-center gap-2 ${
 				selected
-					? "border-brand text-brand"
+					? "border-brand text-accent"
 					: "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
 			}`}
 		>
@@ -64,8 +65,8 @@ function TabButton({
 						highlightCount
 							? "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300"
 							: selected
-								? "bg-brand/10 text-brand"
-								: "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+								? "bg-brand/10 text-accent"
+								: "bg-slate-100 dark:bg-slate-800 text-muted"
 					}`}
 				>
 					{count}
@@ -583,7 +584,7 @@ export default function CommunityDetailClient({
 									type="button"
 									onClick={() => setActiveTab("membros")}
 									data-testid="open-members-modal"
-									className="hover:text-brand underline-offset-2 hover:underline cursor-pointer"
+									className="hover:text-accent underline-offset-2 hover:underline"
 								>
 									<span data-testid="community-member-count">
 										{memberCount}
@@ -595,7 +596,7 @@ export default function CommunityDetailClient({
 									type="button"
 									onClick={() => setActiveTab("seguidores")}
 									data-testid="open-followers-modal"
-									className="hover:text-brand underline-offset-2 hover:underline cursor-pointer"
+									className="hover:text-accent underline-offset-2 hover:underline"
 								>
 									<span data-testid="community-follower-count">
 										{followerCount}
@@ -620,20 +621,18 @@ export default function CommunityDetailClient({
 								{/* Follow is independent from membership — anyone can follow,
                     no moderation hop. Membership controls whose comments
                     are exhibited on this page (see CommunityCommentsList). */}
-								<button
+								<Button
 									type="button"
 									onClick={handleToggleFollow}
 									disabled={followBusy}
 									data-testid="community-follow-toggle"
 									data-following={following ? "true" : "false"}
-									className={`text-sm font-semibold px-4 py-2 rounded-md transition disabled:opacity-60 ${
-										following
-											? "border border-brand text-brand hover:bg-brand/10"
-											: "bg-brand text-white hover:bg-brand/90"
-									}`}
+									variant={following ? "outline" : "primary"}
+									size="md"
+									className={`transition disabled:opacity-60${following ? " border" : ""}`}
 								>
 									{following ? "Seguindo" : "Seguir"}
-								</button>
+								</Button>
 								{!isCreator && (
 									<div
 										className="flex items-center gap-2"
@@ -645,7 +644,7 @@ export default function CommunityDetailClient({
 												Solicitação enviada
 											</span>
 										)}
-										<button
+										<Button
 											type="button"
 											onClick={
 												status === "none"
@@ -653,18 +652,17 @@ export default function CommunityDetailClient({
 													: handleCancelOrLeave
 											}
 											disabled={busy}
-											className={`text-sm font-semibold px-3 py-1.5 rounded-md transition disabled:opacity-60 ${
-												status === "none"
-													? "border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand hover:text-brand"
-													: "border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-300 hover:border-red-200 dark:hover:border-red-900/60"
-											}`}
+											variant={
+												status === "none" ? "secondary-accent" : "subtle-danger"
+											}
+											className="text-sm font-semibold px-3 py-1.5 rounded-md border transition disabled:opacity-60"
 										>
 											{status === "none"
 												? "Solicitar entrada"
 												: status === "pending"
 													? "Cancelar"
 													: "Sair"}
-										</button>
+										</Button>
 									</div>
 								)}
 							</div>
@@ -803,15 +801,17 @@ export default function CommunityDetailClient({
 
 						{comments.length < commentsTotal && (
 							<div className="flex justify-center mt-4">
-								<button
+								<Button
 									type="button"
 									onClick={loadMoreComments}
 									disabled={loadingMore}
 									data-testid="community-comments-load-more"
-									className="text-sm font-semibold px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+									variant="secondary"
+									size="md"
+									className="border transition disabled:opacity-50"
 								>
 									{loadingMore ? "Carregando…" : "Carregar mais"}
-								</button>
+								</Button>
 							</div>
 						)}
 					</section>
@@ -889,19 +889,17 @@ export default function CommunityDetailClient({
                         rejects creator self-edits anyway. Toggle only
                         renders for the community creator viewer. */}
 											{isCreator && !m.isCreator && (
-												<button
+												<Button
 													type="button"
 													onClick={() => handleToggleModerator(m.userId, mod)}
 													disabled={busy}
 													data-testid={`toggle-mod-${m.userId}`}
-													className={`text-xs font-semibold px-3 py-1.5 rounded-md transition disabled:opacity-60 ${
-														mod
-															? "border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-300 hover:border-red-200 dark:hover:border-red-900/60"
-															: "bg-brand text-white hover:bg-brand/90"
-													}`}
+													variant={mod ? "subtle-danger" : "primary"}
+													size="sm"
+													className={`transition disabled:opacity-60${mod ? " border" : ""}`}
 												>
 													{mod ? "Remover moderador" : "Tornar moderador"}
-												</button>
+												</Button>
 											)}
 										</li>
 									);
@@ -1016,24 +1014,28 @@ export default function CommunityDetailClient({
 											</span>
 										)}
 										<div className="flex gap-2">
-											<button
+											<Button
 												type="button"
 												onClick={() => handleApprove(r.userId)}
 												disabled={busy}
 												data-testid={`approve-${r.userId}`}
-												className="text-xs font-semibold px-3 py-1.5 rounded-md bg-brand text-white hover:bg-brand/90 disabled:opacity-60"
+												variant="primary"
+												size="sm"
+												className="disabled:opacity-60"
 											>
 												Aprovar
-											</button>
-											<button
+											</Button>
+											<Button
 												type="button"
 												onClick={() => handleReject(r.userId)}
 												disabled={busy}
 												data-testid={`reject-${r.userId}`}
-												className="text-xs font-semibold px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-300 hover:border-red-200 dark:hover:border-red-900/60 disabled:opacity-60"
+												variant="subtle-danger"
+												size="sm"
+												className="border disabled:opacity-60"
 											>
 												Recusar
-											</button>
+											</Button>
 										</div>
 									</li>
 								))}
@@ -1058,15 +1060,17 @@ export default function CommunityDetailClient({
 							preservados nos versículos — apenas perdem a priorização desta
 							comunidade.
 						</p>
-						<button
+						<Button
 							type="button"
 							onClick={handleDeleteCommunity}
 							disabled={busy}
 							data-testid="community-delete"
-							className="text-sm font-semibold px-4 py-2 rounded-md border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/30 transition disabled:opacity-60"
+							variant="danger-outline"
+							size="md"
+							className="border transition disabled:opacity-60"
 						>
 							Excluir comunidade
-						</button>
+						</Button>
 					</section>
 				)}
 			</main>

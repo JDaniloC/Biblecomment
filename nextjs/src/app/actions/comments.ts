@@ -116,13 +116,12 @@ export async function reportCommentAction(
 }
 
 /**
- * Create a comment on a verse (or chapter title).
- * Replaces axios.post(/api/comments/verse/:slug). The slug may be:
+ * Create a comment on a verse (or chapter title). The slug may be:
  *   - "<abbrev>/<chapter>/<verse>" — comment on a specific verse
  *   - "<abbrev>/<chapter>"         — title comment (uses first verse of chapter)
  *
- * Mirrors the API route in /api/comments/verse/[abbrev]/[chapter][/[verse]]
- * including NotifyMentionsUseCase wiring.
+ * Goes through CreateCommentUseCase and NotifyMentionsUseCase, like
+ * POST /api/comments/[verseId].
  */
 export async function createCommentAction(
 	verseId: string,
@@ -166,7 +165,7 @@ export async function createCommentAction(
 			return { ok: false, error: "Verse not found" };
 		}
 
-		// Title slug forces onTitle=true (matches the chapter-level POST route).
+		// A chapter-level slug is always a title comment.
 		const onTitle = titleSlug ? true : (draft.onTitle ?? false);
 		const tags = draft.tags ?? [];
 

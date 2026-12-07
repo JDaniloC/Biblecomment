@@ -33,12 +33,12 @@ describe("Comments — full lifecycle", () => {
 	beforeEach(() => {
 		cy.resetDb();
 		cy.seedDb({
-			// Seed the chapter tutorial as completed so its full-screen coach-mark
-			// overlay (pointer-events:none on the page) doesn't block the reader
-			// panel in the inline-delete UI tests. Harmless for the API tests.
+			// Seed the chapter and profile tutorials as completed so their
+			// full-screen coach-mark overlay (pointer-events:none on the page)
+			// doesn't block the UI tests. Harmless for the API tests.
 			users: [users.alice, users.bob, users.mod].map((u) => ({
 				...u,
-				tutorialsCompleted: ["chapter-v1"],
+				tutorialsCompleted: ["chapter-v1", "profile-v1"],
 			})),
 			books: [bookFixture.book],
 			verses: bookFixture.verses,
@@ -156,6 +156,76 @@ describe("Comments — full lifecycle", () => {
 						expect(res.status).to.eq(403);
 					});
 				});
+			});
+		});
+	});
+
+	// Both editors send the whole tag list on save, so they have to open with
+	// the comment's categories selected, or fixing a typo erases them.
+	describe("Editing the text keeps the categories", () => {
+		// Above the editors' 200-character minimum.
+		const text = "Observação sobre a criação do mundo. ".repeat(6);
+
+		const seedForAlice = (tags: string[]) =>
+			cy.task<{ id: string }>("db:seedComment", {
+				username: "alice",
+				abbrev: "gn",
+				chapter: 1,
+				verseNumber: 1,
+				text,
+				tags,
+			});
+
+		const expectStored = (tags: string[]) =>
+			cy.request("/api/users/me/export").then((res) => {
+				const [comment] = res.body.comments as Array<{
+					text: string;
+					tags: string[];
+				}>;
+				expect(comment.text).to.contain("Revisado.");
+				expect(comment.tags).to.have.members(tags);
+			});
+
+		const editOnProfile = () => {
+			cy.visit("/profile?tab=comments");
+			cy.contains("button", "Editar").click();
+			cy.get("#new-comment-text").type("Revisado.");
+			cy.contains("button", "Enviar").click();
+			cy.contains("Comentário editado!").should("be.visible");
+			// The card re-renders with the saved comment instead of crashing.
+			cy.contains("p", "Revisado.").should("exist");
+		};
+
+		it("on the profile page", () => {
+			seedForAlice(["devocional", "exegese"]);
+			cy.loginAs(users.alice.email, users.alice.password);
+			editOnProfile();
+			expectStored(["devocional", "exegese"]);
+		});
+
+		// "exegetico" is the old spelling of "exegese" (lib/tag-meta.ts): it
+		// shows as Exegese, so the editors must treat it as that category.
+		it("on the profile page, for the legacy 'exegetico' tag", () => {
+			seedForAlice(["exegetico"]);
+			cy.loginAs(users.alice.email, users.alice.password);
+			editOnProfile();
+			expectStored(["exegese"]);
+		});
+
+		it("in the reader panel, for the legacy 'exegetico' tag", () => {
+			seedForAlice(["exegetico"]).then(({ id }) => {
+				cy.loginAs(users.alice.email, users.alice.password);
+				cy.visit("/verses/gn/1");
+				cy.get("li#1 button").first().click();
+				cy.get(`[data-testid="comment-menu-${id}"]`).click();
+				cy.contains('[role="menuitem"]', "Editar").click();
+				cy.contains("p", "Editando")
+					.parent()
+					.find("textarea")
+					.type("Revisado.");
+				cy.contains("button", "Salvar").click();
+				cy.contains("Comentário editado!").should("be.visible");
+				expectStored(["exegese"]);
 			});
 		});
 	});

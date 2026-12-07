@@ -11,6 +11,7 @@ import {
 	DISCUSSIONS_TUTORIAL,
 	DISCUSSIONS_TUTORIAL_NAME,
 } from "@/lib/tutorial-config";
+import { Button } from "@/components/Button";
 
 interface SessionUser {
 	name: string;
@@ -197,16 +198,17 @@ export default function DiscussionsClient({
 							))}
 
 							{hasMore && !loading && (
-								<button
+								<Button
 									onClick={() => {
 										const next = page + 1;
 										setPage(next);
 										load(next, sort, q, bookAbbrev);
 									}}
-									className="w-full mt-2 text-sm text-brand hover:underline py-2"
+									variant="link"
+									className="w-full mt-2 text-sm py-2"
 								>
 									Carregar mais
-								</button>
+								</Button>
 							)}
 							{loading && <Loading />}
 						</div>
