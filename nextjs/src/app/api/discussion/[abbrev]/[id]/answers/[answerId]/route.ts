@@ -6,9 +6,11 @@ import {
 	getSessionUser,
 	unauthorized,
 	forbidden,
+	badRequest,
 	notFound,
 	serverError,
 } from "@/lib/get-session";
+import { ContentError } from "@/lib/content-limits";
 import { parseBody } from "@/lib/parse-body";
 import { toDiscussionWire } from "@/lib/discussion-wire";
 import { UpdateAnswerSchema } from "@/lib/schemas";
@@ -43,6 +45,7 @@ export async function PATCH(
 		);
 		return NextResponse.json(toDiscussionWire(discussion));
 	} catch (err) {
+		if (err instanceof ContentError) return badRequest(err.message);
 		if (err instanceof Error) {
 			if (err.message === "Unauthorized") return forbidden();
 			if (err.message === "Discussion not found")

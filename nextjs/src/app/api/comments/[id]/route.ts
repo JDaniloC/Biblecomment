@@ -28,7 +28,7 @@ import {
 import { EmailNotVerifiedError } from "@/lib/auth-guards";
 import { parseBody } from "@/lib/parse-body";
 import { CreateCommentSchema, UpdateCommentSchema } from "@/lib/schemas";
-import { COMMENT_TOO_LONG_MESSAGE } from "@/lib/comment-sources";
+import { ContentError } from "@/lib/content-limits";
 
 type Params = { id: string };
 
@@ -96,8 +96,7 @@ export async function POST(
 			if (err.message === "Not a community member") return forbidden();
 			// Disabled or deleting account (CreateCommentUseCase's DB check).
 			if (err.message === "Unauthorized") return forbidden();
-			if (err.message === COMMENT_TOO_LONG_MESSAGE)
-				return badRequest(err.message);
+			if (err instanceof ContentError) return badRequest(err.message);
 		}
 		return serverError(err);
 	}
@@ -150,7 +149,7 @@ export async function PATCH(
 		}
 
 		if (!text) return badRequest("text é obrigatório");
-		const useCase = new UpdateCommentUseCase(repo);
+		const useCase = new UpdateCommentUseCase(repo, new MongoUserRepository());
 		return NextResponse.json(
 			await useCase.execute(id, user.username, text, tags ?? []),
 		);
@@ -160,8 +159,7 @@ export async function PATCH(
 			if (err.message === "Comment not found")
 				return notFound("Comentário não encontrado");
 			if (err.message === UNHIDE_ACCOUNT_DISABLED_ERROR) return forbidden();
-			if (err.message === COMMENT_TOO_LONG_MESSAGE)
-				return badRequest(err.message);
+			if (err instanceof ContentError) return badRequest(err.message);
 		}
 		return serverError(err);
 	}

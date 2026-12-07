@@ -32,4 +32,9 @@ export interface IUserDataExportQueries {
 	discussionLikesByUser(userId: string): Promise<DiscussionLikeRow[]>;
 	/** Follow rows the user is part of, in either direction. */
 	followsForUser(userId: string): Promise<Follow[]>;
+	/**
+	 * Of these comments, the ones whose verified text is still kept (an edit
+	 * removed the seal), by comment id.
+	 */
+	verifiedTextsByCommentIds(commentIds: string[]): Promise<Map<string, string>>;
 }

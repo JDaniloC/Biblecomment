@@ -10,6 +10,7 @@ import {
 	getUserId,
 	countUserRefs,
 	seedFollow,
+	seedLegacyDiscussion,
 	setDiscussionLikeCount,
 	countChapterReads,
 	countCommentLikesByUser,
@@ -23,6 +24,8 @@ import {
 	insertEmailVerificationToken,
 	seedDiscussionLike,
 	countErasures,
+	verifiedTexts,
+	keepVerifiedText,
 	type InsertResetTokenInput,
 	type InsertEmailVerificationTokenInput,
 	type SeedCommentInput,
@@ -89,6 +92,11 @@ export default defineConfig({
 				async "db:seedComment"(input: SeedCommentInput) {
 					return await seedComment(input);
 				},
+				async "db:seedLegacyDiscussion"(
+					input: Parameters<typeof seedLegacyDiscussion>[0],
+				) {
+					return await seedLegacyDiscussion(input);
+				},
 				async "db:setDiscussionLikeCount"(input: {
 					discussionId: string;
 					likeCount: number;
@@ -142,6 +150,16 @@ export default defineConfig({
 				},
 				async "db:countErasures"(input?: { userId?: string } | null) {
 					return await countErasures(input);
+				},
+				async "db:keepVerifiedText"(input: {
+					id: string;
+					text: string;
+					newText: string;
+				}) {
+					return await keepVerifiedText(input);
+				},
+				async "db:verifiedTexts"() {
+					return await verifiedTexts();
 				},
 			});
 		},

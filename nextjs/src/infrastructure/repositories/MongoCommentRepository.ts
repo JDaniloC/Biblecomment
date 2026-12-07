@@ -3,11 +3,13 @@ import {
 	CommunityFilter,
 } from "@/domain/repositories/ICommentRepository";
 import { Comment } from "@/domain/entities/Comment";
+import type { ReviewCursor, ReviewPage } from "@/domain/entities/CommentReview";
 import {
 	CommentModel,
 	ICommentDocument,
 } from "@/infrastructure/database/models/CommentModel";
 import { UserModel } from "@/infrastructure/database/models/UserModel";
+import { VerifiedTextModel } from "@/infrastructure/database/models/VerifiedTextModel";
 import { VerseModel } from "@/infrastructure/database/models/VerseModel";
 import { connectToDatabase } from "@/infrastructure/database/connection";
 import {
@@ -15,6 +17,7 @@ import {
 	isObjectIdHex,
 } from "@/infrastructure/database/insert-many";
 import mongoose from "mongoose";
+import { keepMaskedAfterRemoval } from "./mask-hidden-comments";
 
 function toEntity(doc: ICommentDocument): Comment {
 	return {
@@ -71,6 +74,30 @@ async function attachAuthorVerification(
 		...c,
 		authorEmailVerified: verifiedMap.get(c.username) ?? false,
 	}));
+}
+
+/** With `keptBy`, a text kept after that instant stays. */
+async function eraseVerifiedTexts(
+	commentIds: (string | mongoose.Types.ObjectId)[],
+	keptBy?: Date,
+): Promise<number> {
+	const result = await VerifiedTextModel.deleteMany({
+		commentId: { $in: commentIds },
+		...(keptBy ? { editedAt: { $lte: keptBy } } : {}),
+	});
+	return result.deletedCount ?? 0;
+}
+
+/**
+ * Whether the name on a comment belongs to an account that is not being deleted.
+ * `renameFrom`: an unfinished rename leaves comments under the old name.
+ */
+async function hasLiveAccount(username: string): Promise<boolean> {
+	const account = await UserModel.exists({
+		$or: [{ username }, { renameFrom: username }],
+		deletion: null,
+	});
+	return account !== null;
 }
 
 export class MongoCommentRepository implements ICommentRepository {
@@ -220,7 +247,7 @@ export class MongoCommentRepository implements ICommentRepository {
 	// skipcq: JS-0105
 	async findAllPaginated(page: number, pageSize: number): Promise<Comment[]> {
 		await connectToDatabase();
-		const docs = await CommentModel.find({})
+		const docs = await CommentModel.find(NOT_HIDDEN)
 			.sort({ createdAt: -1 })
 			.skip((page - 1) * pageSize)
 			.limit(pageSize);
@@ -275,21 +302,183 @@ export class MongoCommentRepository implements ICommentRepository {
 	}
 
 	// skipcq: JS-0105
-	async update(id: string, data: Partial<Comment>): Promise<Comment | null> {
+	async update(
+		id: string,
+		data: Partial<Comment>,
+		opts?: { dropVerification?: boolean },
+	): Promise<Comment | null> {
 		await connectToDatabase();
 		if (!mongoose.Types.ObjectId.isValid(id)) return null;
-		const doc = await CommentModel.findByIdAndUpdate(
+		if (!opts?.dropVerification) {
+			const doc = await CommentModel.findByIdAndUpdate(
+				id,
+				{ $set: data },
+				{ returnDocument: "after" },
+			);
+			return doc ? toEntity(doc) : null;
+		}
+
+		// One write, so the new data is never stored beside the old seal. It
+		// hands back what it replaced: the sealed text, if there was a seal.
+		const before = await CommentModel.findByIdAndUpdate(
 			id,
-			{ $set: data },
-			{ returnDocument: "after" },
+			{
+				$set: { ...data, verified: false },
+				$unset: { verifiedBy: "", verifiedAt: "" },
+			},
+			{ returnDocument: "before" },
 		);
+		if (!before) return null;
+		// A later edit finds no seal, so the first verified text stays.
+		if (before.verified) {
+			await VerifiedTextModel.updateOne(
+				{ commentId: before._id },
+				{ $set: { text: before.text, editedAt: new Date() } },
+				{ upsert: true },
+			);
+		}
+		const doc = await CommentModel.findById(id);
+		// Deleted or verified again while this was being saved, or the account
+		// is going away: nothing to keep. Checked after writing, so a deletion
+		// that is not seen here has yet to erase the author's texts.
+		if (!doc || doc.verified || !(await hasLiveAccount(doc.username))) {
+			await eraseVerifiedTexts([id]);
+		}
 		return doc ? toEntity(doc) : null;
 	}
 
 	// skipcq: JS-0105
 	async delete(id: string): Promise<void> {
 		await connectToDatabase();
+		// First, so the discussions are masked before the comment is gone.
+		await keepMaskedAfterRemoval(id);
+		// Before, so a failure can't leave a text with no comment; and after,
+		// for an edit that was being saved meanwhile.
+		await eraseVerifiedTexts([id]);
 		await CommentModel.findByIdAndDelete(id);
+		await eraseVerifiedTexts([id]);
+	}
+
+	// skipcq: JS-0105 - required by ICommentRepository
+	async forgetVerifiedTexts(username: string): Promise<number> {
+		await connectToDatabase();
+		const ids = await CommentModel.distinct("_id", { username });
+		return eraseVerifiedTexts(ids as mongoose.Types.ObjectId[]);
+	}
+
+	// skipcq: JS-0105 - required by ICommentRepository
+	async findForReview(opts: {
+		limit: number;
+		cursor?: ReviewCursor | null;
+	}): Promise<ReviewPage> {
+		await connectToDatabase();
+		const limit = Math.max(1, Math.min(opts.limit, 100));
+		const group = opts.cursor?.group ?? "edited";
+		const after = opts.cursor?.after;
+		const waiting = { verified: { $ne: true }, ...NOT_HIDDEN };
+
+		// Few rows: one per comment edited after being verified, until reviewed.
+		const kept = await VerifiedTextModel.find(
+			{},
+			{ commentId: 1, editedAt: 1, _id: 0 },
+		)
+			.sort({ editedAt: -1, commentId: -1 })
+			.lean();
+		const keptIds = kept.map((k) => k.commentId);
+		const [keptDocs, total] = await Promise.all([
+			CommentModel.find({ _id: { $in: keptIds } }),
+			CommentModel.countDocuments(waiting),
+		]);
+		const keptById = new Map(keptDocs.map((d) => [String(d._id), d]));
+		// A verified or deleted comment has nothing left to compare: its erasure
+		// failed. Matched by `editedAt`, so that a text kept meanwhile stays.
+		const leftovers = kept.filter((k) => {
+			const doc = keptById.get(String(k.commentId));
+			return !doc || doc.verified;
+		});
+		if (leftovers.length > 0) {
+			await VerifiedTextModel.deleteMany({
+				$or: leftovers.map(({ commentId, editedAt }) => ({
+					commentId,
+					editedAt,
+				})),
+			});
+		}
+		// Latest edit first, without the hidden ones.
+		const edited = kept.flatMap((k) => {
+			const id = String(k.commentId);
+			const doc = keptById.get(id);
+			return doc && !doc.verified && !doc.hiddenAt
+				? [{ id, at: k.editedAt, doc }]
+				: [];
+		});
+
+		let nextCursor: ReviewCursor | null = null;
+		let editedPage: typeof edited = [];
+		if (group === "edited") {
+			const rest = after
+				? edited.filter(
+						(k) =>
+							k.at < after.at ||
+							(k.at.getTime() === after.at.getTime() && k.id < after.id),
+					)
+				: edited;
+			editedPage = rest.slice(0, limit);
+			const last = editedPage[editedPage.length - 1];
+			if (rest.length > limit && last) {
+				nextCursor = { group, after: { at: last.at, id: last.id } };
+			}
+		}
+
+		let unsealed: ICommentDocument[] = [];
+		if (!nextCursor) {
+			const room = limit - editedPage.length;
+			const filter: Record<string, unknown> = {
+				...waiting,
+				_id: { $nin: keptIds },
+			};
+			if (group === "unsealed" && after) {
+				filter.$or = [
+					{ createdAt: { $lt: after.at } },
+					{ createdAt: after.at, _id: { $lt: after.id } },
+				];
+			}
+			const docs = await CommentModel.find(filter)
+				.sort({ createdAt: -1, _id: -1 })
+				.limit(room + 1);
+			unsealed = docs.slice(0, room);
+			if (docs.length > room) {
+				const last = unsealed[unsealed.length - 1];
+				if (room === 0) {
+					nextCursor = { group: "unsealed" };
+				} else if (last?.createdAt) {
+					nextCursor = {
+						group: "unsealed",
+						after: { at: last.createdAt, id: String(last._id) },
+					};
+				}
+			}
+		}
+
+		const texts = await VerifiedTextModel.find(
+			{ commentId: { $in: editedPage.map((k) => k.id) } },
+			{ commentId: 1, text: 1, _id: 0 },
+		).lean();
+		const textById = new Map(texts.map((t) => [String(t.commentId), t.text]));
+
+		return {
+			items: [
+				...editedPage.map((k) => ({
+					comment: toEntity(k.doc),
+					textWhenVerified: textById.get(k.id),
+					editedAt: k.at,
+				})),
+				...unsealed.map((d) => ({ comment: toEntity(d) })),
+			],
+			nextCursor,
+			total,
+			editedTotal: edited.length,
+		};
 	}
 
 	// skipcq: JS-0105
@@ -469,24 +658,31 @@ export class MongoCommentRepository implements ICommentRepository {
 		id: string,
 		verified: boolean,
 		by: string | null,
+		onlyIfText?: string,
 	): Promise<Comment | null> {
 		await connectToDatabase();
 		if (!mongoose.Types.ObjectId.isValid(id)) return null;
+		const now = new Date();
 		const update = verified
 			? {
 					$set: {
 						verified: true,
 						verifiedBy: by ?? "",
-						verifiedAt: new Date(),
+						verifiedAt: now,
 					},
 				}
 			: {
 					$set: { verified: false },
 					$unset: { verifiedBy: "", verifiedAt: "" },
 				};
-		const doc = await CommentModel.findByIdAndUpdate(id, update, {
-			returnDocument: "after",
-		});
+		const doc = await CommentModel.findOneAndUpdate(
+			{ _id: id, ...(onlyIfText === undefined ? {} : { text: onlyIfText }) },
+			update,
+			{ returnDocument: "after" },
+		);
+		// The moderator has read the new text: nothing left to compare it with.
+		// An edit made since keeps what was just verified.
+		if (doc && verified) await eraseVerifiedTexts([id], now);
 		return doc ? toEntity(doc) : null;
 	}
 
@@ -587,6 +783,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		await connectToDatabase();
 		const filter = {
 			onTitle: false,
+			...NOT_HIDDEN,
 			$expr: { $gte: [{ $strLenCP: "$text" }, 40] },
 		};
 		const total = await CommentModel.countDocuments(filter);

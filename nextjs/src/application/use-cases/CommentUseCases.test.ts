@@ -360,10 +360,13 @@ describe("The comment limit does not count sources", () => {
 
 	const updating = () => {
 		const update = vi.fn().mockResolvedValue(fakeComment());
-		const uc = new UpdateCommentUseCase({
-			findById: vi.fn().mockResolvedValue(fakeComment({ username: "alice" })),
-			update,
-		} as unknown as ICommentRepository);
+		const uc = new UpdateCommentUseCase(
+			{
+				findById: vi.fn().mockResolvedValue(fakeComment({ username: "alice" })),
+				update,
+			} as unknown as ICommentRepository,
+			verified,
+		);
 		return { uc, update };
 	};
 
@@ -385,5 +388,111 @@ describe("The comment limit does not count sources", () => {
 			"Unauthorized",
 		);
 		expect(update).not.toHaveBeenCalled();
+	});
+});
+
+describe("Editing a verified comment", () => {
+	const READ = "Texto lido por quem verificou.\nSegunda linha.";
+
+	const sealed = {
+		verified: true,
+		verifiedBy: "mod",
+		verifiedAt: new Date("2026-11-01"),
+	};
+	const unsealed = {
+		verified: false,
+		verifiedBy: undefined,
+		verifiedAt: undefined,
+	};
+
+	/** One stored comment, changed the way the Mongo repository changes it. */
+	function store(overrides: Partial<Comment> = {}) {
+		let stored = fakeComment({
+			username: "alice",
+			text: READ,
+			tags: ["devocional"],
+			verified: true,
+			verifiedBy: "mod",
+			verifiedAt: new Date("2026-11-01"),
+			...overrides,
+		});
+		const repo = {
+			findById: () => Promise.resolve(stored),
+			update: (
+				_id: string,
+				data: Partial<Comment>,
+				opts?: { dropVerification?: boolean },
+			) => {
+				stored = {
+					...stored,
+					...data,
+					...(opts?.dropVerification ? unsealed : {}),
+				};
+				return Promise.resolve(stored);
+			},
+		} as unknown as ICommentRepository;
+		return { repo, stored: () => stored };
+	}
+
+	const edit = async (
+		text: string,
+		tags: string[],
+		editor: Partial<User> = {},
+		overrides: Partial<Comment> = {},
+	) => {
+		const { repo, stored } = store(overrides);
+		const users = {
+			findByUsername: () =>
+				Promise.resolve(fakeUser({ username: "alice", ...editor })),
+		} as unknown as IUserRepository;
+		const result = await new UpdateCommentUseCase(repo, users).execute(
+			"c1",
+			"alice",
+			text,
+			tags,
+		);
+		return { result, stored: stored() };
+	};
+
+	it("drops the seal when the author changes the text", async () => {
+		const { result, stored } = await edit("Outro texto.", ["devocional"]);
+
+		expect(result).toMatchObject({ ...unsealed, text: "Outro texto." });
+		expect(stored).toMatchObject(unsealed);
+	});
+
+	it("keeps the seal when only the categories change", async () => {
+		const { result } = await edit(READ, ["exegese"]);
+
+		expect(result).toMatchObject({ ...sealed, tags: ["exegese"] });
+	});
+
+	// A text box hands back "\n" for every line break.
+	it("keeps the seal when only line endings or outer spaces differ", async () => {
+		const { result } = await edit(
+			READ,
+			["exegese"],
+			{},
+			{
+				text: `${READ.replace("\n", "\r\n")}  \n`,
+			},
+		);
+
+		expect(result).toMatchObject(sealed);
+	});
+
+	it("keeps the seal when a moderator edits", async () => {
+		const { result } = await edit("Outro texto.", [], { moderator: true });
+
+		expect(result).toMatchObject(sealed);
+	});
+
+	it("does not count a disabled account as a moderator", async () => {
+		const { result } = await edit("Outro texto.", [], {
+			moderator: true,
+			disabledAt: new Date(),
+		});
+
+		expect(result).toMatchObject(unsealed);
 	});
 });

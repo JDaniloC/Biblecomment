@@ -25,6 +25,16 @@ export interface Discussion {
 	 */
 	quoteStart?: number;
 	quoteEnd?: number;
+	/**
+	 * Set at read time when moderation has hidden the linked comment:
+	 * `commentText` then holds the notice and there is no excerpt.
+	 */
+	commentHidden?: boolean;
+	/**
+	 * Stored when a comment is deleted while hidden: there is no comment left
+	 * to ask, so the thread keeps masking its copy.
+	 */
+	commentRemovedWhileHidden?: boolean;
 	/** Short one-line headline (no line breaks). Absent on legacy threads. */
 	title?: string;
 	/** The discussion's opening message ("comentário da discussão"). */

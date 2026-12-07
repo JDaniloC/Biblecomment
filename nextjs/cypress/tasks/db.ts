@@ -57,6 +57,7 @@ const COLLECTIONS = [
 	"comments",
 	"commentlikes",
 	"commentreports",
+	"verifiedtexts",
 	"discussions",
 	"discussionanswers",
 	"discussionlikes",
@@ -300,6 +301,9 @@ export interface SeedCommentInput {
 	onTitle?: boolean;
 	/** Seeds a soft-hidden comment. */
 	hiddenReason?: "moderator" | "account-disabled";
+	/** Seeds a comment carrying the verification seal. */
+	verified?: boolean;
+	verifiedBy?: string;
 }
 
 /**
@@ -333,14 +337,79 @@ export async function seedComment(
 			`${input.abbrev} ${input.chapter}:${input.verseNumber}`,
 		text: input.text,
 		tags: input.tags ?? ["devocional"],
-		verified: false,
+		verified: input.verified ?? false,
 		createdAt: now,
 		updatedAt: now,
+		...(input.verified
+			? { verifiedBy: input.verifiedBy ?? "mod", verifiedAt: now }
+			: {}),
 		...(input.hiddenReason
 			? { hiddenAt: now, hiddenBy: "mod", hiddenReason: input.hiddenReason }
 			: {}),
 	};
 	const result = await db.collection("comments").insertOne(doc);
+	return { id: result.insertedId.toString() };
+}
+
+/**
+ * Put a comment in the state an edit leaves a verified one in, for an author who
+ * has no account to sign in with.
+ */
+export async function keepVerifiedText(input: {
+	id: string;
+	text: string;
+	newText: string;
+}): Promise<null> {
+	await ensureConnected();
+	const db = mongoose.connection.db;
+	if (!db) throw new Error("Mongoose connection has no db handle.");
+	const commentId = new mongoose.Types.ObjectId(input.id);
+	await db
+		.collection("comments")
+		.updateOne(
+			{ _id: commentId },
+			{ $set: { text: input.newText, verified: false } },
+		);
+	await db
+		.collection("verifiedtexts")
+		.insertOne({ commentId, text: input.text, editedAt: new Date() });
+	return null;
+}
+
+/** Every text kept from before an edit removed a verification seal. */
+export async function verifiedTexts(): Promise<string[]> {
+	await ensureConnected();
+	const db = mongoose.connection.db;
+	if (!db) throw new Error("Mongoose connection has no db handle.");
+	const docs = await db.collection("verifiedtexts").find().toArray();
+	return docs.map((doc) => doc.text as string);
+}
+
+/**
+ * Insert a discussion as an older version of the app stored it: no title and no
+ * link to a comment.
+ */
+export async function seedLegacyDiscussion(input: {
+	username: string;
+	question: string;
+	verseText?: string;
+}): Promise<{ id: string }> {
+	await ensureConnected();
+	const db = mongoose.connection.db;
+	if (!db) throw new Error("Mongoose connection has no db handle.");
+	const now = new Date();
+	const result = await db.collection("discussions").insertOne({
+		bookAbbrev: "gn",
+		username: input.username,
+		verseReference: "alice gn 1:1",
+		verseText: input.verseText ?? "",
+		commentText: "",
+		question: input.question,
+		answersCount: 0,
+		likeCount: 0,
+		createdAt: now,
+		updatedAt: now,
+	});
 	return { id: result.insertedId.toString() };
 }
 

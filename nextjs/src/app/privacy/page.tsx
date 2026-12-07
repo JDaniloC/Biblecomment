@@ -82,7 +82,9 @@ export default function PrivacyPage() {
 					</li>
 					<li>
 						<strong>Conteúdo gerado</strong> &mdash; comentários, discussões,
-						respostas, curtidas e denúncias.
+						respostas, curtidas e denúncias. Se você editar um comentário já
+						verificado, guardamos o texto que havia sido verificado até que a
+						moderação confira o comentário.
 					</li>
 					<li>
 						<strong>Atividade social e de leitura</strong> &mdash; quem você

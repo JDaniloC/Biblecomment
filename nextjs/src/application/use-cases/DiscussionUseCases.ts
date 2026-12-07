@@ -13,6 +13,12 @@ import {
 	isEmailVerified,
 	EmailNotVerifiedError,
 } from "@/lib/auth-guards";
+import {
+	assertAnswerText,
+	assertBookAbbrev,
+	assertDiscussionContent,
+	toDiscussionTitle,
+} from "@/lib/content-limits";
 
 /**
  * Batch-enrich a list of discussions with `authorEmailVerified` (userRepo).
@@ -30,7 +36,7 @@ async function enrichDiscussionsForList(
 	const usernames = [...new Set(discussions.map((d) => d.username))];
 	const users = await deps.userRepo.findByUsernames(usernames);
 	const verifiedMap = new Map(
-		users.map((u) => [u.username, !!u.emailVerifiedAt]),
+		users.map((u) => [u.username, Boolean(u.emailVerifiedAt)]),
 	);
 	return discussions.map((d) => ({
 		...d,
@@ -131,7 +137,7 @@ export class GetDiscussionByIdUseCase {
 			const usernames = [...new Set(answers.map((a) => a.username))];
 			const users = await this.userRepo.findByUsernames(usernames);
 			const verifiedMap = new Map(
-				users.map((u) => [u.username, !!u.emailVerifiedAt]),
+				users.map((u) => [u.username, Boolean(u.emailVerifiedAt)]),
 			);
 			answers = answers.map((a) => ({
 				...a,
@@ -244,14 +250,17 @@ export class CreateDiscussionUseCase {
 		if (!isEmailVerified(user)) {
 			throw new EmailNotVerifiedError();
 		}
+		assertBookAbbrev(input.bookAbbrev);
+		assertDiscussionContent(input.title, input.body);
 
 		// Authoritative snapshot: the comment text is read from the linked
 		// comment, never from client input, so the original can't be deturpated.
 		const comment = await this.commentRepo.findById(input.commentId);
-		if (!comment) throw new Error("Comment not found");
+		// A hidden comment can't be discussed: to everyone it is not there.
+		if (!comment || comment.hiddenAt) throw new Error("Comment not found");
 
 		const commentText = comment.text;
-		const title = input.title.replace(/[\r\n]+/g, " ").trim();
+		const title = toDiscussionTitle(input.title);
 		const { quoteStart, quoteEnd } = normalizeQuoteRange(
 			input.quoteStart,
 			input.quoteEnd,
@@ -296,6 +305,7 @@ export class AddAnswerUseCase {
 		if (!isEmailVerified(user)) {
 			throw new EmailNotVerifiedError();
 		}
+		assertAnswerText(text);
 
 		const discussion = await this.discussionRepo.findById(discussionId);
 		if (!discussion) throw new Error("Discussion not found");
@@ -341,6 +351,7 @@ export class UpdateAnswerUseCase {
 		if (!isModerator && !isOwner) {
 			throw new Error("Unauthorized");
 		}
+		assertAnswerText(text);
 
 		const updated = await this.answerRepo.update(answerId, text);
 		if (!updated) throw new Error("Answer not found");
@@ -364,7 +375,8 @@ export class UpdateDiscussionUseCase {
 		if (!isModerator && discussion.username !== requesterUsername) {
 			throw new Error("Unauthorized");
 		}
-		const title = input.title.replace(/[\r\n]+/g, " ").trim();
+		assertDiscussionContent(input.title, input.body);
+		const title = toDiscussionTitle(input.title);
 		const updated = await this.discussionRepo.update(id, {
 			title,
 			question: input.body,
@@ -401,19 +413,25 @@ export class DeleteDiscussionUseCase {
 		// Cascade answers for the dead discussion. Best-effort — failure here
 		// doesn't undo the discussion delete (the parent row is already gone).
 		if (this.answerRepo) {
-			await this.answerRepo.deleteByDiscussion(id).catch(() => {});
+			await this.answerRepo.deleteByDiscussion(id).catch(() => {
+				// Best-effort: see above.
+			});
 		}
 
 		// Strip orphan likes for the discussion and each of its answers. These
 		// don't feed any other doc's counter, but leaving them is incorrect.
 		if (this.likeRepo) {
-			await this.likeRepo.deleteByTarget("discussion", id).catch(() => {});
+			await this.likeRepo.deleteByTarget("discussion", id).catch(() => {
+				// Best-effort: see above.
+			});
 			await Promise.all(
 				answers
 					.map((a) => a._id)
 					.filter((aid): aid is string => Boolean(aid))
 					.map((aid) =>
-						this.likeRepo?.deleteByTarget("answer", aid).catch(() => {}),
+						this.likeRepo?.deleteByTarget("answer", aid).catch(() => {
+							// Best-effort: see above.
+						}),
 					),
 			);
 		}
@@ -424,7 +442,8 @@ export class GetAllDiscussionsUseCase {
 	constructor(private readonly discussionRepo: IDiscussionRepository) {}
 
 	async execute(): Promise<Discussion[]> {
-		return this.discussionRepo.findAll();
+		const discussions = await this.discussionRepo.findAll();
+		return discussions;
 	}
 }
 

@@ -22,7 +22,8 @@ import {
 import { NotifyMentionsUseCase } from "@/application/use-cases/NotifyMentionsUseCase";
 import type { Comment } from "@/domain/entities/Comment";
 import { logger } from "@/lib/logger";
-import { COMMENT_TOO_LONG_MESSAGE, stripSources } from "@/lib/comment-sources";
+import { stripSources } from "@/lib/comment-sources";
+import { ContentError, isFilledText } from "@/lib/content-limits";
 import { evaluateBadges } from "./_badge-evaluator";
 
 const MENTION_REGEX = /@[A-Za-z0-9_]+/;
@@ -43,10 +44,6 @@ function appError(err: unknown, fallback: string): ActionResult<never> {
 	if (err instanceof Error) return { ok: false, error: err.message };
 	return { ok: false, error: fallback };
 }
-
-/** The author's own mistake: told to them, not logged as a failure. */
-const isTooLong = (err: unknown) =>
-	err instanceof Error && err.message === COMMENT_TOO_LONG_MESSAGE;
 
 /**
  * Toggle the current user's like on a comment via the CommentLike collection.
@@ -135,8 +132,12 @@ export async function createCommentAction(
 	const session = await auth();
 	if (!session?.user) return authError();
 
-	if (!draft.text || !draft.text.trim()) {
+	// A server action receives whatever JSON was sent, whatever its types say.
+	if (!isFilledText(draft?.text)) {
 		return { ok: false, error: "text é obrigatório" };
+	}
+	if (!isFilledText(verseId)) {
+		return { ok: false, error: "Invalid verse slug" };
 	}
 
 	try {
@@ -171,7 +172,7 @@ export async function createCommentAction(
 		}
 
 		// A chapter-level slug is always a title comment.
-		const onTitle = titleSlug ? true : (draft.onTitle ?? false);
+		const onTitle = titleSlug || draft.onTitle === true;
 		const tags = draft.tags ?? [];
 
 		const commentRepo = new MongoCommentRepository();
@@ -226,7 +227,10 @@ export async function createCommentAction(
 		// client doesn't render `Útil · ` (undefined) on the optimistic insert.
 		return { ok: true, data: { ...comment, likeCount: 0, likedByMe: false } };
 	} catch (err) {
-		if (isTooLong(err)) return appError(err, "Erro ao criar comentário.");
+		// The author's own mistake: told to them, not logged as a failure.
+		if (err instanceof ContentError) {
+			return appError(err, "Erro ao criar comentário.");
+		}
 		logger.error(
 			{ err, action: "createCommentAction", verseId },
 			"create comment failed",
@@ -236,7 +240,8 @@ export async function createCommentAction(
 }
 
 /**
- * Update a comment's text/tags. Owner only — UpdateCommentUseCase enforces.
+ * Update a comment's text/tags. Owner only — UpdateCommentUseCase enforces, and
+ * decides whether the verification seal stays; the returned comment says so.
  */
 export async function updateCommentAction(
 	commentId: string,
@@ -245,13 +250,14 @@ export async function updateCommentAction(
 	const session = await auth();
 	if (!session?.user) return authError();
 
-	if (!draft.text || !draft.text.trim()) {
+	if (!isFilledText(draft?.text)) {
 		return { ok: false, error: "text é obrigatório" };
 	}
+	if (!isFilledText(commentId)) return { ok: false, error: "NotFound" };
 
 	try {
 		const repo = new MongoCommentRepository();
-		const useCase = new UpdateCommentUseCase(repo);
+		const useCase = new UpdateCommentUseCase(repo, new MongoUserRepository());
 		const updated = await useCase.execute(
 			commentId,
 			session.user.username,
@@ -282,7 +288,9 @@ export async function updateCommentAction(
 			if (err.message === "Comment not found")
 				return { ok: false, error: "NotFound" };
 		}
-		if (isTooLong(err)) return appError(err, "Erro ao atualizar comentário.");
+		if (err instanceof ContentError) {
+			return appError(err, "Erro ao atualizar comentário.");
+		}
 		logger.error(
 			{ err, action: "updateCommentAction", commentId },
 			"update comment failed",

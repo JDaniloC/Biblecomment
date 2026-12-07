@@ -115,9 +115,15 @@ describe("LGPD — self-service comment import", () => {
 				text: "Tags demais.",
 				tags: Array.from({ length: 21 }, (_, i) => `tag${i}`),
 			},
+			// One over what the editor accepts; sources are not counted.
+			{ bookReference: "Gn 1:1", text: "b".repeat(1001) },
+			{
+				bookReference: "Gn 1:2",
+				text: `${"c".repeat(1000)}[Fonte: Obra Inventada, p. 3]`,
+			},
 		]).then((res) => {
 			expect(res.status).to.eq(200);
-			expect(res.body).to.deep.eq({ imported: 1, skipped: 0, failed: 2 });
+			expect(res.body).to.deep.eq({ imported: 2, skipped: 0, failed: 3 });
 		});
 	});
 

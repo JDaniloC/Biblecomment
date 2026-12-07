@@ -29,7 +29,8 @@ export async function GET(
 		new URL(req.url).searchParams.get("format") === "wide" ? "wide" : "square";
 
 	const comment = await new MongoCommentRepository().findById(id);
-	if (!comment) {
+	// Hidden by moderation: to a visitor it is not there.
+	if (!comment || comment.hiddenAt) {
 		return new Response("Comment not found", { status: 404 });
 	}
 	const verse = await new MongoVerseRepository().findById(comment.verseId);

@@ -179,6 +179,8 @@ interface Seed {
 	chaptersRead?: UserChapterRead[];
 	activeDays?: string[];
 	reminders?: ReadingReminderPreference[];
+	/** Comment id → text kept from before an edit removed the seal. */
+	verifiedTexts?: Record<string, string>;
 }
 
 /**
@@ -255,6 +257,9 @@ function makeHarness(seed: Seed = {}) {
 					(f) => f.followerId === id || f.followingId === id,
 				),
 			),
+		),
+		verifiedTextsByCommentIds: vi.fn((_ids: string[]) =>
+			Promise.resolve(new Map(Object.entries(seed.verifiedTexts ?? {}))),
 		),
 	};
 	const community = makeCommunityRepo();
@@ -495,6 +500,7 @@ describe("ExportUserDataUseCase", () => {
 			communitySlug: "reformados",
 			verified: true,
 			verifiedAt: "2026-06-30T00:00:00.000Z",
+			textWhenVerified: null,
 			hiddenAt: "2026-07-01T00:00:00.000Z",
 			hiddenReason: "moderator",
 			createdAt: "2026-05-01T00:00:00.000Z",
@@ -510,6 +516,27 @@ describe("ExportUserDataUseCase", () => {
 			hiddenReason: null,
 		});
 		expect(JSON.stringify(dump)).not.toContain("mod-jane");
+	});
+
+	it("includes the text kept from before an edit removed a seal", async () => {
+		const harness = makeHarness({
+			comments: [
+				comment({ _id: "c-edited", text: "Texto novo" }),
+				comment({ _id: "c-plain", createdAt: date("2020-01-01T00:00:00Z") }),
+			],
+			verifiedTexts: { "c-edited": "Texto verificado" },
+		});
+
+		const dump = await harness.useCase.execute("u1");
+
+		expect(harness.queries.verifiedTextsByCommentIds).toHaveBeenCalledWith([
+			"c-edited",
+			"c-plain",
+		]);
+		expect(dump?.comments.map((c) => c.textWhenVerified)).toEqual([
+			"Texto verificado",
+			null,
+		]);
 	});
 
 	it("reads owned discussions through the export port, never by scanning every discussion or user", async () => {

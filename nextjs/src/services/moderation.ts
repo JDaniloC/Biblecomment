@@ -2,10 +2,15 @@
 
 import axios from "axios";
 import type { Comment } from "@/domain/entities/Comment";
+import type {
+	CommentForReview,
+	ReviewCursor,
+	ReviewPage,
+} from "@/domain/entities/CommentReview";
 import type { AdminUserDTO } from "@/domain/dto/AdminUserDTO";
 import {
 	clearReportsAction,
-	toggleCommentVerifiedAction,
+	setCommentVerifiedAction,
 	setCommentHiddenAction,
 } from "@/app/actions/moderation";
 import {
@@ -50,10 +55,47 @@ export interface AllUsersPage {
 	limit: number;
 }
 
+/** Dates arrive as ISO strings over the wire; consumer converts when needed. */
+export interface ReviewItem extends Omit<CommentForReview, "editedAt"> {
+	editedAt?: string;
+}
+
+export interface ReviewQueuePage extends Omit<
+	ReviewPage,
+	"items" | "nextCursor"
+> {
+	items: ReviewItem[];
+	nextCursor: {
+		group: ReviewCursor["group"];
+		after?: { at: string; id: string };
+	} | null;
+}
+
 export const moderationService = {
 	async listReports(page = 1): Promise<ReportsPage> {
 		const res = await axios.get<ReportsPage>(
 			`/api/moderation/reports?page=${page}`,
+		);
+		return res.data;
+	},
+
+	async listForReview(
+		opts: {
+			cursor?: ReviewQueuePage["nextCursor"];
+			limit?: number;
+		} = {},
+	): Promise<ReviewQueuePage> {
+		const params = new URLSearchParams();
+		if (opts.cursor) {
+			params.set("cursorGroup", opts.cursor.group);
+			if (opts.cursor.after) {
+				params.set("cursorAt", opts.cursor.after.at);
+				params.set("cursorId", opts.cursor.after.id);
+			}
+		}
+		if (opts.limit) params.set("limit", String(opts.limit));
+		const res = await axios.get<ReviewQueuePage>(
+			`/api/moderation/review?${params}`,
 		);
 		return res.data;
 	},
@@ -86,8 +128,16 @@ export const moderationService = {
 		return result.data;
 	},
 
-	async toggleVerified(commentId: string): Promise<Comment> {
-		const result = await toggleCommentVerifiedAction(commentId);
+	async setVerified(
+		commentId: string,
+		verified: boolean,
+		seenText: string,
+	): Promise<Comment> {
+		const result = await setCommentVerifiedAction(
+			commentId,
+			verified,
+			seenText,
+		);
 		if (!result.ok) actionError(result.error);
 		return result.data;
 	},

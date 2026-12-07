@@ -14,6 +14,7 @@ import {
 } from "@/infrastructure/database/insert-many";
 import { escapeRegExp } from "@/lib/escape-regexp";
 import mongoose from "mongoose";
+import { maskHiddenComments } from "./mask-hidden-comments";
 
 /** Translate a `DiscussionSort` into a Mongo sort spec (createdAt tiebreaker). */
 function sortSpec(sort: DiscussionSort): Record<string, 1 | -1> {
@@ -33,6 +34,7 @@ function toEntity(doc: IDiscussionDocument): Discussion {
 		commentText: doc.commentText,
 		quoteStart: doc.quoteStart,
 		quoteEnd: doc.quoteEnd,
+		commentRemovedWhileHidden: doc.commentRemovedWhileHidden,
 		title: doc.title ?? "",
 		question: doc.question,
 		answersCount: doc.answersCount,
@@ -40,6 +42,17 @@ function toEntity(doc: IDiscussionDocument): Discussion {
 		createdAt: doc.createdAt,
 		updatedAt: doc.updatedAt,
 	};
+}
+
+/** What a read hands out to be shown; see maskHiddenComments. */
+function toShown(docs: IDiscussionDocument[]): Promise<Discussion[]> {
+	return maskHiddenComments(docs.map(toEntity));
+}
+
+async function toShownOne(
+	doc: IDiscussionDocument | null,
+): Promise<Discussion | null> {
+	return doc ? (await toShown([doc]))[0] : null;
 }
 
 export class MongoDiscussionRepository implements IDiscussionRepository {
@@ -52,7 +65,7 @@ export class MongoDiscussionRepository implements IDiscussionRepository {
 		const docs = await DiscussionModel.find({ bookAbbrev }).sort(
 			sortSpec(sort),
 		);
-		return docs.map(toEntity);
+		return toShown(docs);
 	}
 
 	// skipcq: JS-0105
@@ -69,7 +82,7 @@ export class MongoDiscussionRepository implements IDiscussionRepository {
 			.sort(sortSpec(sort))
 			.skip((safePage - 1) * safeSize)
 			.limit(safeSize);
-		return docs.map(toEntity);
+		return toShown(docs);
 	}
 
 	/**
@@ -104,8 +117,7 @@ export class MongoDiscussionRepository implements IDiscussionRepository {
 	async findById(id: string): Promise<Discussion | null> {
 		await connectToDatabase();
 		if (!mongoose.Types.ObjectId.isValid(id)) return null;
-		const doc = await DiscussionModel.findById(id);
-		return doc ? toEntity(doc) : null;
+		return toShownOne(await DiscussionModel.findById(id));
 	}
 
 	// skipcq: JS-0105
@@ -117,7 +129,7 @@ export class MongoDiscussionRepository implements IDiscussionRepository {
 			.map((id) => new mongoose.Types.ObjectId(id));
 		if (oids.length === 0) return [];
 		const docs = await DiscussionModel.find({ _id: { $in: oids } });
-		return docs.map(toEntity);
+		return toShown(docs);
 	}
 
 	// skipcq: JS-0105
@@ -144,7 +156,7 @@ export class MongoDiscussionRepository implements IDiscussionRepository {
 			.sort(sortSpec(sort))
 			.skip((safePage - 1) * safeSize)
 			.limit(safeSize);
-		return docs.map(toEntity);
+		return toShown(docs);
 	}
 
 	// skipcq: JS-0105
@@ -186,7 +198,7 @@ export class MongoDiscussionRepository implements IDiscussionRepository {
 			{ $set: { title: patch.title, question: patch.question } },
 			{ returnDocument: "after" },
 		);
-		return doc ? toEntity(doc) : null;
+		return toShownOne(doc);
 	}
 
 	// skipcq: JS-0105
@@ -195,6 +207,7 @@ export class MongoDiscussionRepository implements IDiscussionRepository {
 		await DiscussionModel.findByIdAndDelete(id);
 	}
 
+	/** The stored data, unmasked: for the moderator backup and for totals. */
 	// skipcq: JS-0105
 	async findAll(): Promise<Discussion[]> {
 		await connectToDatabase();
@@ -251,7 +264,7 @@ export class MongoDiscussionRepository implements IDiscussionRepository {
 		const docs = await DiscussionModel.find({
 			commentId: new mongoose.Types.ObjectId(commentId),
 		}).sort({ createdAt: -1 });
-		return docs.map(toEntity);
+		return toShown(docs);
 	}
 
 	// skipcq: JS-0105

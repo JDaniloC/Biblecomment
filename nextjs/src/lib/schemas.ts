@@ -1,4 +1,12 @@
 import { z } from "zod";
+import {
+	ANSWER_TEXT_MAX,
+	COMMENT_TAG_MAX_LENGTH,
+	COMMENT_TAGS_MAX,
+	COMMENT_TEXT_MAX,
+	DISCUSSION_BODY_MAX,
+	DISCUSSION_TITLE_MAX,
+} from "./content-limits";
 
 export const RegisterUserSchema = z.object({
 	email: z.string().email(),
@@ -96,9 +104,7 @@ export const UpdateVerseSchema = z
 
 // Comment limits, shared by creation, editing, self-service import and
 // backup restore so they can't drift apart.
-export const COMMENT_TEXT_MAX = 5000;
-export const COMMENT_TAGS_MAX = 20;
-export const COMMENT_TAG_MAX_LENGTH = 50;
+export { COMMENT_TAG_MAX_LENGTH, COMMENT_TAGS_MAX, COMMENT_TEXT_MAX };
 /** Rows accepted by one self-service comment import (POST /api/users/me/import). */
 export const IMPORT_COMMENTS_MAX = 5000;
 
@@ -163,8 +169,8 @@ export const ImportCommentsPayloadSchema = z.object({
 // comment (so the original comment can't be rewritten/deturpated).
 export const CreateDiscussionSchema = z.object({
 	commentId: z.string().min(1),
-	title: z.string().min(1).max(140),
-	body: z.string().min(1).max(1000),
+	title: z.string().min(1).max(DISCUSSION_TITLE_MAX),
+	body: z.string().min(1).max(DISCUSSION_BODY_MAX),
 	quoteStart: z.number().int().min(0).optional(),
 	quoteEnd: z.number().int().min(0).optional(),
 });
@@ -172,16 +178,16 @@ export const CreateDiscussionSchema = z.object({
 // Author/moderator edit of a discussion. Only title + body are editable —
 // the linked comment snapshot and quote stay immutable (anti-deturpation).
 export const UpdateDiscussionSchema = z.object({
-	title: z.string().min(1).max(140),
-	body: z.string().min(1).max(1000),
+	title: z.string().min(1).max(DISCUSSION_TITLE_MAX),
+	body: z.string().min(1).max(DISCUSSION_BODY_MAX),
 });
 
 export const AddAnswerSchema = z.object({
-	text: z.string().min(1).max(5000),
+	text: z.string().min(1).max(ANSWER_TEXT_MAX),
 });
 
 export const UpdateAnswerSchema = z.object({
-	text: z.string().min(1).max(5000),
+	text: z.string().min(1).max(ANSWER_TEXT_MAX),
 });
 
 // ── Admin backup restore (POST /api/backup/*) ──────────────────────────
@@ -276,6 +282,7 @@ const BackupDiscussionItemSchema = z.object({
 	title: backupOptional(z.string().max(140)),
 	quoteStart: backupOptional(z.number().int().min(0)),
 	quoteEnd: backupOptional(z.number().int().min(0)),
+	commentRemovedWhileHidden: backupOptional(z.boolean()),
 	question: z.string().min(1).max(2000),
 	createdAt: backupDate(),
 });

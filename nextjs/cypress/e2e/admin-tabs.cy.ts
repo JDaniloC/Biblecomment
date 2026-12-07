@@ -1,6 +1,6 @@
 /**
- * /admin/moderation now uses 3 tabs (Reports / Comentários / Usuários)
- * with the Usuários tab listing all cadastros newest-first and offering
+ * /admin/moderation uses 4 tabs (Reports / Para revisar / Comentários /
+ * Usuários; "Para revisar" is covered by review-queue.cy.ts) with the Usuários tab listing all cadastros newest-first and offering
  * inline promote/demote.
  */
 import users from "../fixtures/users.json";
@@ -21,11 +21,16 @@ describe("Admin moderation — tabs + user listing", () => {
 		cy.visit("/admin/moderation");
 	});
 
-	it("renders three tabs and Reports is selected by default", () => {
+	it("renders four tabs and Reports is selected by default", () => {
 		cy.get("[data-testid='tab-reports']").should(
 			"have.attr",
 			"aria-selected",
 			"true",
+		);
+		cy.get("[data-testid='tab-review']").should(
+			"have.attr",
+			"aria-selected",
+			"false",
 		);
 		cy.get("[data-testid='tab-comments']").should(
 			"have.attr",

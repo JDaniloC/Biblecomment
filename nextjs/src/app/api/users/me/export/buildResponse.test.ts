@@ -42,6 +42,7 @@ function dump(username = "alice"): UserDataExport {
 				communitySlug: null,
 				verified: false,
 				verifiedAt: null,
+				textWhenVerified: null,
 				hiddenAt: null,
 				hiddenReason: null,
 				createdAt: "2026-05-01T00:00:00.000Z",

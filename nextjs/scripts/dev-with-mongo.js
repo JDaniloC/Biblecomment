@@ -128,6 +128,7 @@ const COLLECTIONS = [
 	"comments",
 	"commentlikes",
 	"commentreports",
+	"verifiedtexts",
 	"communities",
 	"communitymemberships",
 	"communityfollows",

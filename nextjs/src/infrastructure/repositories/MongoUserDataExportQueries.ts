@@ -12,7 +12,10 @@ import { CommentLikeModel } from "@/infrastructure/database/models/CommentLikeMo
 import { CommentReportModel } from "@/infrastructure/database/models/CommentReportModel";
 import { DiscussionLikeModel } from "@/infrastructure/database/models/DiscussionLikeModel";
 import { FollowModel } from "@/infrastructure/database/models/FollowModel";
+import { VerifiedTextModel } from "@/infrastructure/database/models/VerifiedTextModel";
 import { connectToDatabase } from "@/infrastructure/database/connection";
+import mongoose from "mongoose";
+import { maskHiddenComments } from "./mask-hidden-comments";
 
 // Lean reads with explicit projections: the export maps every field it
 // keeps by hand anyway, so hydrated documents would only cost memory.
@@ -26,6 +29,7 @@ const DISCUSSION_FIELDS = {
 	commentText: 1,
 	quoteStart: 1,
 	quoteEnd: 1,
+	commentRemovedWhileHidden: 1,
 	title: 1,
 	question: 1,
 	answersCount: 1,
@@ -47,6 +51,7 @@ const NOTIFICATION_FIELDS = {
 } as const;
 
 export class MongoUserDataExportQueries implements IUserDataExportQueries {
+	// skipcq: JS-0105 - required by IUserDataExportQueries
 	async discussionsByUsernames(usernames: string[]): Promise<Discussion[]> {
 		if (usernames.length === 0) return [];
 		await connectToDatabase();
@@ -56,25 +61,29 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 		)
 			.sort({ createdAt: -1 })
 			.lean();
-		return docs.map((d) => ({
-			_id: String(d._id),
-			bookAbbrev: d.bookAbbrev,
-			commentId: d.commentId ? String(d.commentId) : undefined,
-			username: d.username,
-			verseReference: d.verseReference,
-			verseText: d.verseText ?? "",
-			commentText: d.commentText ?? "",
-			quoteStart: d.quoteStart,
-			quoteEnd: d.quoteEnd,
-			title: d.title ?? "",
-			question: d.question,
-			answersCount: d.answersCount ?? 0,
-			likeCount: d.likeCount ?? 0,
-			createdAt: d.createdAt,
-			updatedAt: d.updatedAt,
-		}));
+		return maskHiddenComments(
+			docs.map((d) => ({
+				_id: String(d._id),
+				bookAbbrev: d.bookAbbrev,
+				commentId: d.commentId ? String(d.commentId) : undefined,
+				username: d.username,
+				verseReference: d.verseReference,
+				verseText: d.verseText ?? "",
+				commentText: d.commentText ?? "",
+				quoteStart: d.quoteStart,
+				quoteEnd: d.quoteEnd,
+				commentRemovedWhileHidden: d.commentRemovedWhileHidden,
+				title: d.title ?? "",
+				question: d.question,
+				answersCount: d.answersCount ?? 0,
+				likeCount: d.likeCount ?? 0,
+				createdAt: d.createdAt,
+				updatedAt: d.updatedAt,
+			})),
+		);
 	}
 
+	// skipcq: JS-0105 - required by IUserDataExportQueries
 	async notificationsByRecipients(
 		recipients: string[],
 	): Promise<Notification[]> {
@@ -100,6 +109,7 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 		}));
 	}
 
+	// skipcq: JS-0105 - required by IUserDataExportQueries
 	async commentLikesByUser(userId: string): Promise<UserCommentAction[]> {
 		await connectToDatabase();
 		const docs = await CommentLikeModel.find(
@@ -114,6 +124,7 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 		}));
 	}
 
+	// skipcq: JS-0105 - required by IUserDataExportQueries
 	async commentReportsByUser(userId: string): Promise<UserCommentAction[]> {
 		await connectToDatabase();
 		const docs = await CommentReportModel.find(
@@ -128,6 +139,7 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 		}));
 	}
 
+	// skipcq: JS-0105 - required by IUserDataExportQueries
 	async discussionLikesByUser(userId: string): Promise<DiscussionLikeRow[]> {
 		await connectToDatabase();
 		const docs = await DiscussionLikeModel.find(
@@ -143,6 +155,21 @@ export class MongoUserDataExportQueries implements IUserDataExportQueries {
 		}));
 	}
 
+	// skipcq: JS-0105 - required by IUserDataExportQueries
+	async verifiedTextsByCommentIds(
+		commentIds: string[],
+	): Promise<Map<string, string>> {
+		const ids = commentIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
+		if (ids.length === 0) return new Map();
+		await connectToDatabase();
+		const docs = await VerifiedTextModel.find(
+			{ commentId: { $in: ids } },
+			{ commentId: 1, text: 1, _id: 0 },
+		).lean();
+		return new Map(docs.map((d) => [String(d.commentId), d.text]));
+	}
+
+	// skipcq: JS-0105 - required by IUserDataExportQueries
 	async followsForUser(userId: string): Promise<Follow[]> {
 		await connectToDatabase();
 		const docs = await FollowModel.find(

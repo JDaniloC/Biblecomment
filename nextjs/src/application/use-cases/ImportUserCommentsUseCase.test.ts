@@ -338,7 +338,7 @@ describe("ImportUserCommentsUseCase", () => {
 			const { useCase, createMany } = setup();
 
 			const result = await useCase.execute("u-alice", [
-				{ bookReference: "Gn 1:1", text: "a".repeat(5000) },
+				{ bookReference: "Gn 1:1", text: "a".repeat(1000) },
 				{ bookReference: "Gn 1:1", text: "b".repeat(5001) },
 				{
 					bookReference: "Gn 1:1",
@@ -360,7 +360,7 @@ describe("ImportUserCommentsUseCase", () => {
 			expect(result).toEqual({ imported: 2, skipped: 0, failed: 8 });
 			const rows = createMany.mock.calls[0][0] as Comment[];
 			expect(rows.map((r) => r.text)).toEqual([
-				"a".repeat(5000),
+				"a".repeat(1000),
 				"twenty tags",
 			]);
 			expect(rows[1].tags).toHaveLength(20);
@@ -370,13 +370,39 @@ describe("ImportUserCommentsUseCase", () => {
 			const { useCase, createMany } = setup();
 
 			const result = await useCase.execute("u-alice", [
-				{ bookReference: "  Gn 1:1  ", text: `  ${"a".repeat(5000)}  ` },
+				{ bookReference: "  Gn 1:1  ", text: `  ${"a".repeat(1000)}  ` },
 			]);
 
 			expect(result).toEqual({ imported: 1, skipped: 0, failed: 0 });
 			expect(createMany).toHaveBeenCalledWith([
-				expect.objectContaining({ text: "a".repeat(5000), tags: [] }),
+				expect.objectContaining({ text: "a".repeat(1000), tags: [] }),
 			]);
+		});
+
+		it("applies the comment limit, which does not count sources", async () => {
+			const { useCase, createMany } = setup();
+			const full = `${"a".repeat(1000)}[Fonte: Obra Inventada, p. 3]`;
+
+			const result = await useCase.execute("u-alice", [
+				{ bookReference: "Gn 1:1", text: full },
+				{ bookReference: "Gn 1:1", text: "b".repeat(1001) },
+			]);
+
+			expect(result).toEqual({ imported: 1, skipped: 0, failed: 1 });
+			expect(createMany).toHaveBeenCalledWith([
+				expect.objectContaining({ text: full }),
+			]);
+		});
+
+		it("skips, not fails, a long comment that is already there", async () => {
+			const text = "a".repeat(1001);
+			const { useCase } = setup({ existing: [fakeComment({ text })] });
+
+			const result = await useCase.execute("u-alice", [
+				{ bookReference: "Gn 1:1", text },
+			]);
+
+			expect(result).toEqual({ imported: 0, skipped: 1, failed: 0 });
 		});
 
 		it("accepts the comment rows of a v2 export file", async () => {

@@ -7,7 +7,14 @@ import {
 	GetDiscussionsUseCase,
 	CreateDiscussionUseCase,
 } from "@/application/use-cases/DiscussionUseCases";
-import { getSessionUser, unauthorized, serverError } from "@/lib/get-session";
+import {
+	getSessionUser,
+	unauthorized,
+	badRequest,
+	notFound,
+	serverError,
+} from "@/lib/get-session";
+import { ContentError } from "@/lib/content-limits";
 import { parseBody } from "@/lib/parse-body";
 import { CreateDiscussionSchema } from "@/lib/schemas";
 
@@ -77,6 +84,11 @@ export async function POST(
 
 		return NextResponse.json(discussion, { status: 201 });
 	} catch (err) {
+		if (err instanceof ContentError) return badRequest(err.message);
+		// Includes a comment hidden by moderation.
+		if (err instanceof Error && err.message === "Comment not found") {
+			return notFound("Comentário não encontrado");
+		}
 		return serverError(err);
 	}
 }

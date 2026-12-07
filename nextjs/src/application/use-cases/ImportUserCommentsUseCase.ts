@@ -6,6 +6,7 @@ import { Verse } from "@/domain/entities/Verse";
 import { parseBookRef } from "@/lib/parse-book-ref";
 import { ImportCommentItemSchema } from "@/lib/schemas";
 import { hasSources, wordsOf } from "@/lib/comment-sources";
+import { isCommentTooLong } from "@/lib/content-limits";
 import {
 	EmailNotVerifiedError,
 	isActiveAccount,
@@ -41,7 +42,8 @@ export interface ImportResult {
 	skipped: number;
 	/**
 	 * Couldn't be created: malformed row, over a per-row limit (text, tags,
-	 * reference), bad reference, missing verse, or empty text.
+	 * reference, or the comment limit without sources), bad reference, missing
+	 * verse, or empty text.
 	 */
 	failed: number;
 }
@@ -137,6 +139,11 @@ export class ImportUserCommentsUseCase {
 
 			if (seen.has(verse._id, text)) {
 				skipped++;
+				continue;
+			}
+			// After the duplicate check: a comment already there is not a failure.
+			if (isCommentTooLong(text)) {
+				failed++;
 				continue;
 			}
 			seen.add(verse._id, text);

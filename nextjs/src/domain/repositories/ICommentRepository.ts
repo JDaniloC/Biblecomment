@@ -1,4 +1,5 @@
 import { Comment } from "../entities/Comment";
+import type { ReviewCursor, ReviewPage } from "../entities/CommentReview";
 
 /**
  * Filter expression for community-aware verse reads.
@@ -81,7 +82,16 @@ export interface ICommentRepository {
 			createdAt?: Date;
 		})[],
 	): Promise<number>;
-	update(id: string, data: Partial<Comment>): Promise<Comment | null>;
+	/**
+	 * `dropVerification` clears the verification seal in the same write. When
+	 * there was one, the text it vouched for is kept for the moderators until
+	 * the comment is verified again or deleted.
+	 */
+	update(
+		id: string,
+		data: Partial<Comment>,
+		opts?: { dropVerification?: boolean },
+	): Promise<Comment | null>;
 	delete(id: string): Promise<void>;
 	findAll(): Promise<Comment[]>;
 	searchByText(query: string): Promise<Comment[]>;
@@ -127,11 +137,30 @@ export interface ICommentRepository {
 		items: Comment[];
 		nextCursor: { createdAt: Date; id: string } | null;
 	}>;
-	/** Set the admin-verified state. `by` is the moderator's username (snapshot). */
+	/**
+	 * Comments waiting for review, hidden ones left out: first those that lost
+	 * the seal through an edit (latest first), then the others without a seal
+	 * (newest first). For moderators only.
+	 */
+	findForReview(opts: {
+		limit: number;
+		cursor?: ReviewCursor | null;
+	}): Promise<ReviewPage>;
+	/**
+	 * Erase the texts kept for this author's comments (account deletion). Call
+	 * it while the comments are still under this username.
+	 */
+	forgetVerifiedTexts(username: string): Promise<number>;
+	/**
+	 * Set the admin-verified state. `by` is the moderator's username (snapshot).
+	 * With `onlyIfText`, nothing happens (null) unless the stored text is that.
+	 * Giving the seal erases the text kept from before.
+	 */
 	setVerified(
 		id: string,
 		verified: boolean,
 		by: string | null,
+		onlyIfText?: string,
 	): Promise<Comment | null>;
 	/**
 	 * Soft-hide / un-hide a single comment. On hide, stamps `hiddenAt`,

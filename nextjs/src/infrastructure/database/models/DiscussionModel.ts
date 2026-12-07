@@ -10,6 +10,7 @@ export interface IDiscussionDocument extends Document {
 	commentText: string;
 	quoteStart?: number;
 	quoteEnd?: number;
+	commentRemovedWhileHidden?: boolean;
 	title: string;
 	question: string;
 	answersCount: number;
@@ -37,6 +38,7 @@ const DiscussionSchema = new Schema<IDiscussionDocument>(
 		// Optional highlighted excerpt offsets into commentText.
 		quoteStart: { type: Number },
 		quoteEnd: { type: Number },
+		commentRemovedWhileHidden: { type: Boolean },
 		// One-line headline. Defaults to "" so legacy docs upgrade lazily.
 		title: { type: String, default: "" },
 		question: { type: String, required: true },

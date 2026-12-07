@@ -10,6 +10,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { DiscussionCard } from "@/components/DiscussionCard";
 import { buttonClass } from "@/components/Button";
 import { CommentText } from "@/components/CommentText";
+import { HIDDEN_COMMENT_NOTICE } from "@/lib/hidden-comment";
 
 type Params = { abbrev: string; commentId: string };
 
@@ -39,6 +40,9 @@ export default async function CommentDiscussionsPage({
 		new MongoUserRepository(),
 	);
 	const discussions = await useCase.execute(commentId);
+	// Hidden by moderation: the threads stay, without the comment or a way to
+	// open another one about it.
+	const hidden = Boolean(comment.hiddenAt);
 
 	return (
 		<div className="min-h-screen bg-gray-50 dark:bg-slate-950">
@@ -59,42 +63,57 @@ export default async function CommentDiscussionsPage({
 						<p className="text-xs font-medium text-brand">
 							{comment.bookReference}
 						</p>
-						<Link
-							href={`/c/${comment._id}`}
-							className="text-xs text-slate-400 dark:text-slate-500 hover:text-brand transition"
-						>
-							ver comentário →
-						</Link>
+						{!hidden && (
+							<Link
+								href={`/c/${comment._id}`}
+								className="text-xs text-slate-400 dark:text-slate-500 hover:text-brand transition"
+							>
+								ver comentário →
+							</Link>
+						)}
 					</div>
-					<p
-						data-testid="comment-snapshot"
-						className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap"
-					>
-						<CommentText
-							text={comment.text}
-							bookReference={comment.bookReference}
-						/>
-					</p>
-					<p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
-						por {comment.username}
-					</p>
+					{hidden ? (
+						<p
+							data-testid="comment-snapshot"
+							className="text-sm italic text-slate-500 dark:text-slate-400"
+						>
+							{HIDDEN_COMMENT_NOTICE}
+						</p>
+					) : (
+						<>
+							<p
+								data-testid="comment-snapshot"
+								className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap"
+							>
+								<CommentText
+									text={comment.text}
+									bookReference={comment.bookReference}
+								/>
+							</p>
+							<p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
+								por {comment.username}
+							</p>
+						</>
+					)}
 				</section>
 
 				<div className="flex items-center justify-between gap-3">
 					<h1 className="font-semibold text-lg text-slate-800 dark:text-slate-100">
 						Discussões ({discussions.length})
 					</h1>
-					<Link
-						href={`/discussion/${abbrev}/new?commentId=${comment._id}`}
-						data-testid="new-discussion"
-						className={buttonClass({
-							variant: "primary",
-							size: "md",
-							className: "transition whitespace-nowrap",
-						})}
-					>
-						+ Nova discussão
-					</Link>
+					{!hidden && (
+						<Link
+							href={`/discussion/${abbrev}/new?commentId=${comment._id}`}
+							data-testid="new-discussion"
+							className={buttonClass({
+								variant: "primary",
+								size: "md",
+								className: "transition whitespace-nowrap",
+							})}
+						>
+							+ Nova discussão
+						</Link>
+					)}
 				</div>
 
 				{discussions.length === 0 ? (
@@ -105,9 +124,11 @@ export default async function CommentDiscussionsPage({
 						<p className="text-slate-400 dark:text-slate-500 text-sm">
 							Nenhuma discussão ainda.
 						</p>
-						<p className="text-slate-300 dark:text-slate-600 text-xs mt-1">
-							Seja o primeiro a levantar um ponto sobre este comentário.
-						</p>
+						{!hidden && (
+							<p className="text-slate-300 dark:text-slate-600 text-xs mt-1">
+								Seja o primeiro a levantar um ponto sobre este comentário.
+							</p>
+						)}
 					</div>
 				) : (
 					<div className="space-y-3" data-testid="discussion-list">

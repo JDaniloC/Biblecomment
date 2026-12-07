@@ -184,7 +184,8 @@ function DiscussionCard({ d }: { d: DiscussionFeedItem }) {
 			</p>
 			{d.commentText && (
 				<p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 italic">
-					“{d.commentText}”
+					{/* A hidden comment shows the notice, which is not a quotation. */}
+					{d.commentHidden ? d.commentText : `“${d.commentText}”`}
 				</p>
 			)}
 			<div className="mt-3 text-right">

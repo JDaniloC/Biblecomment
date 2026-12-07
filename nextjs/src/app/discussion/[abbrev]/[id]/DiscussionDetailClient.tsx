@@ -21,10 +21,14 @@ import { DiscussionCard } from "@/components/DiscussionCard";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { Button } from "@/components/Button";
 import { CommentText } from "@/components/CommentText";
-
-const TITLE_MAX = 140;
-const BODY_MAX = 1000;
-const ANSWER_MAX = 1000;
+import {
+	ANSWER_TEXT_MAX as ANSWER_MAX,
+	DISCUSSION_BODY_MAX as BODY_MAX,
+	DISCUSSION_TITLE_MAX as TITLE_MAX,
+	assertAnswerText,
+	assertDiscussionContent,
+	titleToEdit,
+} from "@/lib/content-limits";
 
 interface SessionUser {
 	name: string;
@@ -127,8 +131,23 @@ export default function DiscussionDetailClient({
 		setEditAnswerText("");
 	}
 
+	/**
+	 * The fields cap what is typed, but not text that was already longer. Says
+	 * why instead of sending it.
+	 */
+	function withinLimits(check: () => void): boolean {
+		try {
+			check();
+			return true;
+		} catch (err) {
+			handleNotification("error", (err as Error).message);
+			return false;
+		}
+	}
+
 	async function saveEdit() {
 		if (!discussion?._id || !editingAnswerId || !editAnswerText.trim()) return;
+		if (!withinLimits(() => assertAnswerText(editAnswerText.trim()))) return;
 		setSavingEdit(true);
 		try {
 			const updated = await discussionsService.updateAnswer(
@@ -181,9 +200,7 @@ export default function DiscussionDetailClient({
 
 	function startEditDiscussion() {
 		if (!discussion) return;
-		setEditTitle(
-			discussion.title?.trim() ? discussion.title : discussion.question,
-		);
+		setEditTitle(titleToEdit(discussion.title, discussion.question));
 		setEditBody(discussion.question);
 		setEditingDiscussion(true);
 	}
@@ -196,6 +213,11 @@ export default function DiscussionDetailClient({
 
 	async function saveDiscussion() {
 		if (!discussion?._id || !editTitle.trim() || !editBody.trim()) return;
+		if (
+			!withinLimits(() => assertDiscussionContent(editTitle.trim(), editBody))
+		) {
+			return;
+		}
 		setSavingDiscussion(true);
 		try {
 			const updated = await discussionsService.update(
@@ -535,7 +557,7 @@ export default function DiscussionDetailClient({
 								<span className="text-[11px] uppercase tracking-wide text-slate-400 dark:text-slate-500">
 									Comentário
 								</span>
-								{discussion.commentId && (
+								{discussion.commentId && !discussion.commentHidden && (
 									<Link
 										href={`/c/${discussion.commentId}`}
 										className="text-[11px] text-slate-400 dark:text-slate-500 hover:text-brand transition"
@@ -544,7 +566,9 @@ export default function DiscussionDetailClient({
 									</Link>
 								)}
 							</div>
-							<div className="text-sm text-slate-600 dark:text-slate-300">
+							<div
+								className={`text-sm text-slate-600 dark:text-slate-300 ${discussion.commentHidden ? "italic" : ""}`}
+							>
 								<CollapsibleText
 									testId="discussion-quote"
 									canCollapse={quoteText.length > 240}
