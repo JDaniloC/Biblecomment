@@ -52,6 +52,7 @@ import {
 	COMMENT_MIN_LENGTH,
 	commentLength,
 } from "@/lib/comment-sources";
+import { printHref } from "@/lib/print-chapter";
 
 interface SessionUser {
 	name: string;
@@ -295,6 +296,11 @@ export default function ChapterClient({
 			? comments.slice(0, prioritizedCount)
 			: comments;
 	const activeComments = isTitleMode ? titleComments : visibleVerseList;
+	// Visible comments of the whole chapter: with none, there is nothing to print.
+	const commentTotal = Object.values(countMap).reduce(
+		(sum, count) => sum + count,
+		titleCount,
+	);
 
 	const loadCounts = useCallback(async () => {
 		try {
@@ -973,16 +979,47 @@ export default function ChapterClient({
 							</button>
 						</div>
 
-						<div
-							data-tour="mark-read-button"
-							className="flex items-center justify-center mb-6"
-						>
-							<MarkAsReadButton
-								abbrev={book.abbrev}
-								chapter={chapter}
-								initialRead={alreadyRead}
-								enabled={Boolean(user)}
-							/>
+						<div className="flex flex-wrap items-center justify-center gap-3 mb-6">
+							{/* The tour points at the read button alone. */}
+							<div data-tour="mark-read-button" className="flex empty:hidden">
+								<MarkAsReadButton
+									abbrev={book.abbrev}
+									chapter={chapter}
+									initialRead={alreadyRead}
+									enabled={Boolean(user)}
+								/>
+							</div>
+							{commentTotal > 0 && (
+								<Link
+									href={printHref(book.abbrev, chapter, community.active)}
+									prefetch={false}
+									rel="nofollow"
+									data-testid="chapter-print-link"
+									title="Imprimir ou salvar em PDF os comentários"
+									className={buttonClass({
+										variant: "toggle",
+										className:
+											"inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium border transition",
+									})}
+								>
+									<svg
+										width="14"
+										height="14"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										strokeWidth="2"
+										strokeLinecap="round"
+										strokeLinejoin="round"
+										aria-hidden="true"
+									>
+										<polyline points="6 9 6 2 18 2 18 9" />
+										<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+										<rect x="6" y="14" width="12" height="8" />
+									</svg>
+									<span>Imprimir</span>
+								</Link>
+							)}
 						</div>
 
 						{/* Active community picker moved to the AppHeader profile

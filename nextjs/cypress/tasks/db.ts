@@ -108,6 +108,8 @@ export interface SeedUser {
 	emailVerified?: boolean;
 	/** Pending email-change address awaiting confirmation. Rarely used in tests. */
 	pendingEmail?: string;
+	/** Seeds an account a moderator disabled (`disabledAt` set). */
+	disabled?: boolean;
 }
 
 export interface SeedBook {
@@ -295,6 +297,9 @@ export interface SeedCommentInput {
 	tags?: string[];
 	/** Backdate the comment (ISO string); sets both createdAt and updatedAt. */
 	createdAt?: string;
+	onTitle?: boolean;
+	/** Seeds a soft-hidden comment. */
+	hiddenReason?: "moderator" | "account-disabled";
 }
 
 /**
@@ -322,7 +327,7 @@ export async function seedComment(
 	const doc = {
 		verseId: verse._id,
 		username: input.username,
-		onTitle: false,
+		onTitle: input.onTitle ?? false,
 		bookReference:
 			input.bookReference ??
 			`${input.abbrev} ${input.chapter}:${input.verseNumber}`,
@@ -331,6 +336,9 @@ export async function seedComment(
 		verified: false,
 		createdAt: now,
 		updatedAt: now,
+		...(input.hiddenReason
+			? { hiddenAt: now, hiddenBy: "mod", hiddenReason: input.hiddenReason }
+			: {}),
 	};
 	const result = await db.collection("comments").insertOne(doc);
 	return { id: result.insertedId.toString() };
@@ -527,6 +535,7 @@ export async function seedDatabase(payload: SeedPayload): Promise<void> {
 					// respected so tutorial specs can force a tour to appear.
 					tutorialsCompleted: u.tutorialsCompleted ?? ALL_TUTORIAL_IDS,
 					...(verified ? { emailVerifiedAt: new Date() } : {}),
+					...(u.disabled ? { disabledAt: new Date(), disabledBy: "mod" } : {}),
 					...(u.pendingEmail
 						? { pendingEmail: u.pendingEmail.toLowerCase().trim() }
 						: {}),

@@ -65,7 +65,7 @@ async function attachAuthorVerification(
 		{ username: 1, emailVerifiedAt: 1 },
 	);
 	const verifiedMap = new Map<string, boolean>(
-		docs.map((d) => [d.username as string, !!d.emailVerifiedAt]),
+		docs.map((d) => [d.username as string, Boolean(d.emailVerifiedAt)]),
 	);
 	return comments.map((c) => ({
 		...c,
@@ -74,6 +74,7 @@ async function attachAuthorVerification(
 }
 
 export class MongoCommentRepository implements ICommentRepository {
+	// skipcq: JS-0105
 	async findByVerseId(verseId: string): Promise<Comment[]> {
 		await connectToDatabase();
 		if (!mongoose.Types.ObjectId.isValid(verseId)) return [];
@@ -84,6 +85,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return attachAuthorVerification(docs.map(toEntity));
 	}
 
+	// skipcq: JS-0105
 	async findByVerseIdFiltered(
 		verseId: string,
 		communities: CommunityFilter,
@@ -111,6 +113,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return attachAuthorVerification(docs.map(toEntity));
 	}
 
+	// skipcq: JS-0105
 	async findByCommunity(
 		slug: string,
 		page: number,
@@ -130,6 +133,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return { items: await attachAuthorVerification(docs.map(toEntity)), total };
 	}
 
+	// skipcq: JS-0105
 	async findByUsernamesPaginated(
 		usernames: string[],
 		page: number,
@@ -145,13 +149,13 @@ export class MongoCommentRepository implements ICommentRepository {
 			// Sibling key — ANDed with the search $or below, never inside it.
 			...NOT_HIDDEN,
 		};
-		const q = opts?.q?.trim();
-		if (q) {
+		const term = opts?.q?.trim();
+		if (term) {
 			// Case-insensitive substring on text/bookReference — simple regex
 			// rather than $text so short queries (1-2 chars) still match. The
 			// username predicate already narrows the candidate set drastically
 			// (community members only), so the regex cost is bounded.
-			const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 			const re = new RegExp(escaped, "i");
 			filter.$or = [{ text: re }, { bookReference: re }];
 		}
@@ -165,12 +169,14 @@ export class MongoCommentRepository implements ICommentRepository {
 		return { items: await attachAuthorVerification(docs.map(toEntity)), total };
 	}
 
+	// skipcq: JS-0105
 	async findByUsername(username: string): Promise<Comment[]> {
 		await connectToDatabase();
 		const docs = await CommentModel.find({ username }).sort({ createdAt: -1 });
 		return attachAuthorVerification(docs.map(toEntity));
 	}
 
+	// skipcq: JS-0105
 	async findCommentTimestampsByUsername(username: string): Promise<Date[]> {
 		await connectToDatabase();
 		const docs = await CommentModel.find(
@@ -180,6 +186,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return docs.map((d) => d.createdAt).filter((d): d is Date => d != null);
 	}
 
+	// skipcq: JS-0105
 	async findByUsernamePaginated(
 		username: string,
 		page: number,
@@ -200,6 +207,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return attachAuthorVerification(docs.map(toEntity));
 	}
 
+	// skipcq: JS-0105
 	async findById(id: string): Promise<Comment | null> {
 		await connectToDatabase();
 		if (!mongoose.Types.ObjectId.isValid(id)) return null;
@@ -209,6 +217,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return enriched ?? null;
 	}
 
+	// skipcq: JS-0105
 	async findAllPaginated(page: number, pageSize: number): Promise<Comment[]> {
 		await connectToDatabase();
 		const docs = await CommentModel.find({})
@@ -218,6 +227,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return attachAuthorVerification(docs.map(toEntity));
 	}
 
+	// skipcq: JS-0105
 	async findManyByIds(ids: string[]): Promise<Comment[]> {
 		if (ids.length === 0) return [];
 		await connectToDatabase();
@@ -229,6 +239,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return attachAuthorVerification(docs.map(toEntity));
 	}
 
+	// skipcq: JS-0105
 	async create(
 		comment: Omit<Comment, "_id" | "createdAt" | "updatedAt">,
 	): Promise<Comment> {
@@ -240,6 +251,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return toEntity(doc);
 	}
 
+	// skipcq: JS-0105
 	async createMany(
 		comments: (Omit<Comment, "_id" | "createdAt" | "updatedAt"> & {
 			_id?: string;
@@ -262,6 +274,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return insertManyIgnoringDuplicates(CommentModel, docs);
 	}
 
+	// skipcq: JS-0105
 	async update(id: string, data: Partial<Comment>): Promise<Comment | null> {
 		await connectToDatabase();
 		if (!mongoose.Types.ObjectId.isValid(id)) return null;
@@ -273,17 +286,20 @@ export class MongoCommentRepository implements ICommentRepository {
 		return doc ? toEntity(doc) : null;
 	}
 
+	// skipcq: JS-0105
 	async delete(id: string): Promise<void> {
 		await connectToDatabase();
 		await CommentModel.findByIdAndDelete(id);
 	}
 
+	// skipcq: JS-0105
 	async findAll(): Promise<Comment[]> {
 		await connectToDatabase();
 		const docs = await CommentModel.find({});
 		return attachAuthorVerification(docs.map(toEntity));
 	}
 
+	// skipcq: JS-0105
 	async searchByText(query: string): Promise<Comment[]> {
 		await connectToDatabase();
 		const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -303,6 +319,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return attachAuthorVerification(docs.map(toEntity));
 	}
 
+	// skipcq: JS-0105
 	async anonymizeByUsername(
 		oldUsername: string,
 		replacement: string,
@@ -315,6 +332,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return result.modifiedCount ?? 0;
 	}
 
+	// skipcq: JS-0105
 	async replaceModeratorRefs(from: string, to: string): Promise<number> {
 		await connectToDatabase();
 		const [verified, hidden] = await Promise.all([
@@ -327,6 +345,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return (verified.modifiedCount ?? 0) + (hidden.modifiedCount ?? 0);
 	}
 
+	// skipcq: JS-0105
 	async findForModeration(opts: {
 		q?: string;
 		cursor?: { createdAt: Date; id: string } | null;
@@ -339,7 +358,7 @@ export class MongoCommentRepository implements ICommentRepository {
 	}> {
 		await connectToDatabase();
 		const limit = Math.max(1, Math.min(opts.limit, 100));
-		const q = opts.q?.trim();
+		const term = opts.q?.trim();
 		// Empty `usernamesIn` is explicit "nobody to show" — short-circuit so we
 		// don't issue a query with `{ username: { $in: [] } }` which always
 		// matches zero rows but still hits the DB.
@@ -372,7 +391,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		const hiddenPred = opts.includeHidden ? null : NOT_HIDDEN;
 
 		let docs: ICommentDocument[];
-		if (!q) {
+		if (!term) {
 			const filter: Record<string, unknown> = { ...(cursorPred ?? {}) };
 			if (usernamesPred) Object.assign(filter, usernamesPred);
 			if (hiddenPred) Object.assign(filter, hiddenPred);
@@ -383,10 +402,10 @@ export class MongoCommentRepository implements ICommentRepository {
 			// $text doesn't compose inside $or, so we issue both sides in
 			// parallel and merge in JS. Each side is bounded by `limit + 1`,
 			// so the merge buffer is at most 2*(limit+1) — tiny.
-			const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 			const re = new RegExp(escaped, "i");
 
-			const textFilter: Record<string, unknown> = { $text: { $search: q } };
+			const textFilter: Record<string, unknown> = { $text: { $search: term } };
 			const metaFilter: Record<string, unknown> = {
 				$or: [{ username: re }, { bookReference: re }],
 			};
@@ -445,6 +464,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return { items, nextCursor };
 	}
 
+	// skipcq: JS-0105
 	async setVerified(
 		id: string,
 		verified: boolean,
@@ -470,6 +490,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return doc ? toEntity(doc) : null;
 	}
 
+	// skipcq: JS-0105
 	async setHidden(
 		id: string,
 		hidden: boolean,
@@ -493,6 +514,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return doc ? toEntity(doc) : null;
 	}
 
+	// skipcq: JS-0105
 	async hideAllByUsername(username: string, by: string): Promise<number> {
 		await connectToDatabase();
 		// The `hiddenAt` guard skips comments already hidden — an individually
@@ -512,6 +534,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return result.modifiedCount ?? 0;
 	}
 
+	// skipcq: JS-0105
 	async unhideAllByUsernameCascade(username: string): Promise<number> {
 		await connectToDatabase();
 		const result = await CommentModel.updateMany(
@@ -521,6 +544,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return result.modifiedCount ?? 0;
 	}
 
+	// skipcq: JS-0105
 	async countsForChapter(
 		verseIds: string[],
 	): Promise<{ countMap: Record<string, number>; titleCount: number }> {
@@ -558,6 +582,7 @@ export class MongoCommentRepository implements ICommentRepository {
 		return { countMap, titleCount };
 	}
 
+	// skipcq: JS-0105
 	async findDailyFeatured(dayIndex: number): Promise<Comment | null> {
 		await connectToDatabase();
 		const filter = {
@@ -571,6 +596,39 @@ export class MongoCommentRepository implements ICommentRepository {
 		if (!doc) return null;
 		const [enriched] = await attachAuthorVerification([toEntity(doc)]);
 		return enriched ?? null;
+	}
+
+	/**
+	 * What the print page may show of these verses, newest first. Besides the
+	 * hidden comments it drops every author whose account is disabled, because a
+	 * moderator can un-hide one comment of such an account. Print-only, so it
+	 * lives here rather than on ICommentRepository.
+	 */
+	// skipcq: JS-0105
+	async findPrintableByVerseIds(verseIds: string[]): Promise<Comment[]> {
+		const oids = verseIds
+			.filter((id) => mongoose.Types.ObjectId.isValid(id))
+			.map((id) => new mongoose.Types.ObjectId(id));
+		if (oids.length === 0) return [];
+		await connectToDatabase();
+		const docs = await CommentModel.find({
+			verseId: { $in: oids },
+			...NOT_HIDDEN,
+		}).sort({ createdAt: -1, _id: -1 });
+		const comments = docs.map(toEntity);
+		const authors = Array.from(new Set(comments.map((c) => c.username)));
+		// renameFrom too: an unfinished rename leaves comments under the old name.
+		const disabled = await UserModel.find(
+			{
+				$or: [{ username: { $in: authors } }, { renameFrom: { $in: authors } }],
+				disabledAt: { $ne: null },
+			},
+			{ username: 1, renameFrom: 1 },
+		);
+		const blocked = new Set(
+			disabled.flatMap((u) => [u.username, u.renameFrom]),
+		);
+		return comments.filter((c) => !blocked.has(c.username));
 	}
 
 	/**

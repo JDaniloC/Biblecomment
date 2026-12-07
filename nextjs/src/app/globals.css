@@ -297,3 +297,14 @@ body:has(.bc-offline-banner) .bc-install-banner {
 		bottom: 7rem;
 	}
 }
+
+/* Paper gets only the print page: no bars, player, banners or toasts. */
+@media print {
+	body:has([data-print-page]) {
+		padding-bottom: 0 !important;
+	}
+	body:has([data-print-page])
+		> :not([data-print-page]):not(:has([data-print-page])) {
+		display: none !important;
+	}
+}
