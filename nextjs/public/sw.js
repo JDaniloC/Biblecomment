@@ -77,7 +77,7 @@ function offlineFallback() {
 // and slightly-stale offline comments are an acceptable trade for not
 // re-rendering the page on every visit (which would also load the DB).
 async function cacheChapterSnapshot(pathname) {
-	const snapshotUrl = pathname + "?offline=1";
+	const snapshotUrl = `${pathname}?offline=1`;
 	const cache = await caches.open(RUNTIME_CACHE);
 	const existing = await cache.match(snapshotUrl);
 	if (existing) return;
@@ -146,7 +146,7 @@ self.addEventListener("fetch", (event) => {
 						// one; otherwise the generic offline page.
 						return caches
 							.open(RUNTIME_CACHE)
-							.then((cache) => cache.match(url.pathname + "?offline=1"))
+							.then((cache) => cache.match(`${url.pathname}?offline=1`))
 							.then((snap) => {
 								// snapshot (has comments) wins; else the precached
 								// /leitura-offline shell renders this chapter from the
