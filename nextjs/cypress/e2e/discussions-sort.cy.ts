@@ -117,7 +117,11 @@ describe("Discussions — sort selector", () => {
 			createDiscussion(commentId, "Discussão Global A").then(() => {
 				createDiscussion(commentId, "Discussão Global B").then(() => {
 					cy.visit("/discussions");
-					cy.get('[data-testid="discussions-sort"]').should("be.visible");
+					// The page streams in behind loading.tsx, so until React drops the
+					// server's hidden copy the selector can be in the DOM twice.
+					cy.get('[data-testid="discussions-sort"]')
+						.should("have.length", 1)
+						.and("be.visible");
 					cy.get('[data-testid="sort-recent"]').should(
 						"have.attr",
 						"aria-pressed",

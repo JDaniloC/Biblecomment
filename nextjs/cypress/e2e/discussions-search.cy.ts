@@ -87,7 +87,11 @@ describe("Discussions — search + book filter (global list)", () => {
 					);
 
 					// Type part of TITLE_A → list narrows to the matching card.
-					cy.get('[data-testid="discussions-search"]').type("Graça");
+					// The box can be in the DOM twice while the page streams in
+					// (see below), and type() takes a single element.
+					cy.get('[data-testid="discussions-search"]')
+						.should("have.length", 1)
+						.type("Graça");
 
 					// Wait for the debounced (~300ms) reload to apply.
 					cy.contains('[data-testid="discussion-card"]', TITLE_A).should(
@@ -123,8 +127,11 @@ describe("Discussions — search + book filter (global list)", () => {
 			createDiscussion(commentId, TITLE_A).then(() => {
 				cy.visit("/discussions");
 
+				// The page streams in behind loading.tsx, so until React drops the
+				// server's hidden copy the filter can be in the DOM twice.
 				cy.get('[data-testid="discussions-book-filter"]')
-					.should("be.visible")
+					.should("have.length", 1)
+					.and("be.visible")
 					.within(() => {
 						cy.contains("option", "Todos os livros").should("exist");
 						cy.contains("option", bookFixture.book.name).should("exist");
