@@ -120,7 +120,7 @@ export const CHAPTER_TUTORIAL: DriveStep[] = [
 		popover: {
 			title: "Ferramentas do leitor",
 			description:
-				"Ajuste o tamanho do texto (A- / A+) para uma leitura confortável. Para ouvir o capítulo, use a barra de áudio na parte de baixo da tela.",
+				"Toque em Aa para ajustar o tamanho do texto, a fonte, a largura (em telas maiores), a cor da página, o alinhamento e as maiúsculas. Para ouvir o capítulo, use a barra de áudio na parte de baixo da tela.",
 			side: "bottom",
 		},
 	},

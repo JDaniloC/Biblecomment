@@ -1,7 +1,7 @@
 /**
  * Accessibility font-size control now zooms the whole interface.
  *
- * The FontSizeControl writes `--bc-text-scale` to <html> (+ localStorage).
+ * The reading settings write `--bc-text-scale` to <html> (+ localStorage).
  * A global rule `body { zoom: var(--bc-text-scale, 1) }` makes that scale the
  * entire app, not just the verse text. The verse text itself is a fixed 17px
  * so it is no longer double-scaled.
@@ -23,8 +23,16 @@ describe("Accessibility — global zoom", () => {
 			verses: bookFixture.verses,
 		});
 		cy.loginAs(users.alice.email, users.alice.password);
-		cy.viewport(1280, 800); // FontSizeControl is desktop-only (md:inline-flex)
+		cy.viewport(1280, 800);
 	});
+
+	function openSettings() {
+		cy.get('[data-testid="reading-settings-button"]').click();
+	}
+
+	function closeSettings() {
+		cy.findByLabelText("Fechar").click();
+	}
 
 	function bodyZoom(): Cypress.Chainable<string> {
 		return cy
@@ -40,6 +48,7 @@ describe("Accessibility — global zoom", () => {
 
 		bodyZoom().should("eq", "1");
 
+		openSettings();
 		cy.findByLabelText("Aumentar tamanho do texto").click();
 
 		bodyZoom().should("eq", "1.1");
@@ -48,7 +57,8 @@ describe("Accessibility — global zoom", () => {
 		bodyZoom().should("eq", "1.1");
 
 		// Reset returns the whole UI to 1.
-		cy.findByLabelText("Resetar tamanho do texto").click();
+		openSettings();
+		cy.contains("button", "Restaurar padrão").click();
 		bodyZoom().should("eq", "1");
 	});
 
@@ -85,14 +95,19 @@ describe("Accessibility — global zoom", () => {
 
 		assertSidebarFillsViewport();
 
+		// The window opens over the panel, which stays open behind it.
+		openSettings();
 		cy.findByLabelText("Diminuir tamanho do texto").click();
 		cy.findByLabelText("Diminuir tamanho do texto").click();
+		closeSettings();
 		assertSidebarFillsViewport();
 
-		cy.findByLabelText("Resetar tamanho do texto").click();
+		openSettings();
+		cy.contains("button", "Restaurar padrão").click();
 		cy.findByLabelText("Aumentar tamanho do texto").click();
 		cy.findByLabelText("Aumentar tamanho do texto").click();
 		cy.findByLabelText("Aumentar tamanho do texto").click();
+		closeSettings();
 		assertSidebarFillsViewport();
 	});
 });

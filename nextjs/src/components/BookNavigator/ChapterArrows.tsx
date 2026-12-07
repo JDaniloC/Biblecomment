@@ -31,8 +31,8 @@ function Arrow({
 }) {
 	const destination = `${target.name} ${target.chapter}`;
 	const label = `${side === "prev" ? "Capítulo anterior" : "Próximo capítulo"}: ${destination}`;
-	// 340px is half of the reading column; max() keeps them on screen when text is zoomed.
-	const offset = "max(8px, calc(50% - 408px))";
+	// Half the reading column plus 68px; max() keeps them on screen when text is zoomed.
+	const offset = "max(8px, calc(50% - var(--bc-measure, 680px) / 2 - 68px))";
 	return (
 		<Link
 			href={chapterHref(target)}

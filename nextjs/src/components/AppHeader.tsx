@@ -22,7 +22,7 @@ interface Props {
 	user: SessionUser | null;
 	/** Pass-through to AuthMenu for the post-login bounce-back. */
 	loginCallbackUrl?: string;
-	/** Optional extra controls rendered before the AuthMenu (e.g. FontSizeControl on chapter pages). */
+	/** Optional page control rendered before the bell (the chapter's "Aa" button). */
 	trailing?: React.ReactNode;
 }
 
@@ -47,7 +47,10 @@ const NAV_LINK_CLASS = buttonClass({
 export function AppHeader({ user, loginCallbackUrl, trailing }: Props) {
 	return (
 		<header className="h-[68px] bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-50 flex-shrink-0">
-			<div className="h-full max-w-6xl mx-auto flex items-center px-3 md:px-6 gap-3 md:gap-4">
+			{/* Media queries do not see the reader's text size: where it leaves the
+			    row too narrow (a small phone with large text), the gaps close up
+			    so the search icon and "Aa" stay apart. */}
+			<div className="h-full max-w-6xl mx-auto flex items-center px-3 md:px-6 gap-[clamp(0px,calc((100%_-_220px)/2),0.75rem)] md:gap-4">
 				<Link
 					href="/"
 					className="flex items-center gap-3 flex-shrink-0 no-underline"
@@ -152,16 +155,10 @@ export function AppHeader({ user, loginCallbackUrl, trailing }: Props) {
 					<MobileSearchTrigger />
 				</div>
 
-				{/* Desktop (lg+): trailing inline. Below lg (< 1024px): behind a "⋮"
-				    popover so page tools (e.g. FontSizeControl/zoom)
-				    don't crowd OmniSearch. */}
 				{trailing && (
-					<>
-						<div data-tour="chapter-tools" className="hidden lg:contents">
-							{trailing}
-						</div>
-						<MobileToolsMenu>{trailing}</MobileToolsMenu>
-					</>
+					<div data-tour="chapter-tools" className="flex-shrink-0">
+						{trailing}
+					</div>
 				)}
 				{/* Notifications: desktop bell only — phones get the tab-bar tab. */}
 				{user && (
@@ -173,57 +170,6 @@ export function AppHeader({ user, loginCallbackUrl, trailing }: Props) {
 				<AuthMenu user={user} loginCallbackUrl={loginCallbackUrl} />
 			</div>
 		</header>
-	);
-}
-
-/**
- * Overflow "⋮" that surfaces the page's `trailing` controls
- * (e.g. FontSizeControl/zoom) when the screen is below 1024px (lg),
- * keeping the search bar prominent and easy to click.
- */
-function MobileToolsMenu({ children }: { children: React.ReactNode }) {
-	const [open, setOpen] = useState(false);
-	return (
-		<div className="lg:hidden relative flex-shrink-0">
-			<button
-				type="button"
-				onClick={() => setOpen((v) => !v)}
-				aria-label="Ferramentas da página"
-				aria-expanded={open}
-				data-testid="header-tools-menu"
-				className={NAV_LINK_CLASS}
-			>
-				<svg
-					width="20"
-					height="20"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					strokeWidth="2"
-					strokeLinecap="round"
-					strokeLinejoin="round"
-					aria-hidden="true"
-				>
-					<circle cx="12" cy="5" r="1" />
-					<circle cx="12" cy="12" r="1" />
-					<circle cx="12" cy="19" r="1" />
-				</svg>
-			</button>
-			{open && (
-				<>
-					<div
-						className="fixed inset-0 z-[49]"
-						onClick={() => setOpen(false)}
-					/>
-					<div
-						data-testid="header-tools-panel"
-						className="absolute right-0 top-11 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-[0px_8px_30px_0px_rgba(0,0,0,0.14),0px_2px_8px_0px_rgba(0,0,0,0.06)] p-2 flex items-center gap-2"
-					>
-						{children}
-					</div>
-				</>
-			)}
-		</div>
 	);
 }
 

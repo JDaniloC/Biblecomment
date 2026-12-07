@@ -13,7 +13,7 @@ import { Book } from "@/domain/entities/Book";
 import { Verse } from "@/domain/entities/Verse";
 import type { CommentData } from "@/lib/comment-data";
 import { ChapterReader } from "@/components/ChapterReader/ChapterReader";
-import { FontSizeControl } from "@/components/FontSizeControl";
+import { ReadingSettingsButton } from "@/components/ReadingSettings";
 import { AppHeader } from "@/components/AppHeader";
 import Tutorial from "@/components/Tutorial/Tutorial";
 import { useTutorial } from "@/lib/use-tutorial";
@@ -120,7 +120,7 @@ function VerseQuote({
 			data-testid={testId}
 			className={`bg-slate-50 dark:bg-slate-800 border-l-[2.667px] border-solid border-slate-300 dark:border-slate-600 rounded-r-md py-[9px] px-3 ${className}`}
 		>
-			<p className="text-[13px] text-slate-600 dark:text-slate-300 leading-5 m-0">
+			<p className="bc-text text-[13px] text-slate-600 dark:text-slate-300 leading-5 m-0">
 				{verse.verseNumber}. {verse.text}
 			</p>
 		</div>
@@ -803,6 +803,10 @@ export default function ChapterClient({
 	// modifier key is pressed (so browser shortcuts still work).
 	useEffect(() => {
 		function onKey(e: KeyboardEvent) {
+			// An open window owns the keys. On Escape it may be gone by now, hence
+			// both checks.
+			if (e.defaultPrevented || document.querySelector('[aria-modal="true"]'))
+				return;
 			if (e.metaKey || e.ctrlKey || e.altKey) return;
 			const target = e.target as HTMLElement | null;
 			const tag = target?.tagName;
@@ -931,7 +935,7 @@ export default function ChapterClient({
 			<AppHeader
 				user={user}
 				loginCallbackUrl={`/verses/${book.abbrev}/${chapter}`}
-				trailing={<FontSizeControl />}
+				trailing={<ReadingSettingsButton />}
 			/>
 			{!showSidebar && (
 				<ChapterListenBar abbrev={book.abbrev} chapter={chapter} />
@@ -945,9 +949,9 @@ export default function ChapterClient({
 					id="main-content"
 					onTouchStart={onTouchStart}
 					onTouchEnd={onTouchEnd}
-					className={`flex-1 overflow-y-auto transition-[padding] duration-200 ${showSidebar ? "md:pr-[420px]" : ""} ${audioElsewhere ? "pb-28" : audioBarVisible ? "pb-16" : ""}`}
+					className={`bc-reading flex-1 overflow-y-auto transition-[padding] duration-200 ${showSidebar ? "md:pr-[var(--bc-panel,420px)]" : ""} ${audioElsewhere ? "pb-28" : audioBarVisible ? "pb-16" : ""}`}
 				>
-					<div className="max-w-[680px] mx-auto px-6 py-10">
+					<div className="max-w-[var(--bc-measure,680px)] mx-auto px-6 py-10">
 						<div className="lg:hidden flex items-center gap-4 mb-2 text-sm text-gray-400 dark:text-gray-500">
 							<button
 								type="button"
@@ -1153,7 +1157,7 @@ export default function ChapterClient({
 					<aside
 						ref={sidebarRef2}
 						data-testid="comments-sidebar"
-						className="fixed top-[calc(68px/var(--bc-text-scale,1))] left-0 right-0 bottom-0 md:inset-auto md:right-0 bg-white dark:bg-slate-900 md:border-l border-slate-200 dark:border-slate-700 z-30 flex flex-col md:w-[420px] md:top-[calc(68px/var(--bc-text-scale,1))] md:h-[calc((100vh-68px)/var(--bc-text-scale,1))]"
+						className="bc-reading fixed top-[calc(68px/var(--bc-text-scale,1))] left-0 right-0 bottom-0 md:inset-auto md:right-0 bg-white dark:bg-slate-900 md:border-l border-slate-200 dark:border-slate-700 z-30 flex flex-col md:w-[var(--bc-panel,420px)] md:top-[calc(68px/var(--bc-text-scale,1))] md:h-[calc((100vh-68px)/var(--bc-text-scale,1))]"
 					>
 						<div className="border-b border-slate-200 dark:border-slate-700 px-5 py-3.5 flex items-center gap-3">
 							<div className="flex-1 min-w-0">
@@ -1265,7 +1269,7 @@ export default function ChapterClient({
 							{composing && (
 								<div className="px-6 pt-4 pb-5">
 									{/* Composer card */}
-									<div className="bg-white dark:bg-slate-900 border border-[#d1d9e8] dark:border-slate-700 rounded-[10px] shadow-[0px_4px_20px_0px_rgba(19,125,219,0.10)] overflow-hidden">
+									<div className="bc-card bg-white dark:bg-slate-900 border border-[#d1d9e8] dark:border-slate-700 rounded-[10px] shadow-[0px_4px_20px_0px_rgba(19,125,219,0.10)] overflow-hidden">
 										{/* Header bar: "Comentando em Ref [Alterar]" */}
 										<div className="bg-[rgba(26,54,93,0.04)] dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center px-4 pt-[11px] pb-[10px] gap-1 min-h-[41.167px]">
 											<svg
@@ -1321,14 +1325,19 @@ export default function ChapterClient({
 																}))
 															}
 															aria-pressed={active}
-															className="flex items-center gap-2 h-[41.5px] px-[14px] rounded-[7px] border-2 border-solid"
-															style={{
-																borderColor: active ? meta.border : "#e2e8f0",
-																background: active ? meta.bg : "transparent",
-															}}
+															// `bc-category`: how the dark theme draws it (globals.css).
+															className="bc-category flex items-center gap-2 h-[41.5px] px-[14px] rounded-[7px] border-2 border-solid"
+															data-selected={active || undefined}
+															style={
+																{
+																	borderColor: active ? meta.border : "#e2e8f0",
+																	background: active ? meta.bg : "transparent",
+																	"--bc-category": meta.color,
+																} as React.CSSProperties
+															}
 														>
 															<span
-																className="flex-shrink-0 inline-flex"
+																className="bc-category-icon flex-shrink-0 inline-flex"
 																style={{ color: meta.color }}
 															>
 																<TagIcon
@@ -1338,10 +1347,13 @@ export default function ChapterClient({
 																/>
 															</span>
 															<span
-																className="font-normal text-[13px]"
-																style={{
-																	color: active ? meta.color : "#64748b",
-																}}
+																className="bc-category-label bc-tag font-normal text-[13px]"
+																style={
+																	{
+																		color: active ? meta.color : "#64748b",
+																		"--bc-tag": active ? meta.color : "#64748b",
+																	} as React.CSSProperties
+																}
 															>
 																{meta.label}
 															</span>
@@ -1458,7 +1470,7 @@ export default function ChapterClient({
 											return (
 												<div
 													key={comment._id}
-													className="bg-white dark:bg-slate-900 rounded-xl border border-[#e2e8f0] dark:border-slate-700 p-4"
+													className="bc-card bg-white dark:bg-slate-900 rounded-xl border border-[#e2e8f0] dark:border-slate-700 p-4"
 												>
 													<p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-2">
 														Editando
@@ -1477,18 +1489,30 @@ export default function ChapterClient({
 																			[tag]: !prev[tag],
 																		}))
 																	}
-																	className="flex items-center gap-2 px-3 py-2 rounded-lg border text-[13px] font-medium transition"
-																	style={{
-																		borderColor: active ? tm.border : "#e2e8f0",
-																		background: active ? tm.bg : "white",
-																		color: active ? tm.color : "#64748b",
-																	}}
+																	aria-pressed={active}
+																	className="bc-category bc-tag flex items-center gap-2 px-3 py-2 rounded-lg border text-[13px] font-medium transition"
+																	data-selected={active || undefined}
+																	style={
+																		{
+																			borderColor: active
+																				? tm.border
+																				: "#e2e8f0",
+																			background: active
+																				? tm.bg
+																				: "var(--bc-card, white)",
+																			color: active ? tm.color : "#64748b",
+																			"--bc-tag": active ? tm.color : "#64748b",
+																			"--bc-category": tm.color,
+																		} as React.CSSProperties
+																	}
 																>
 																	<span
-																		className="w-2 h-2 rounded-full flex-shrink-0"
+																		className="bc-category-dot w-2 h-2 rounded-full flex-shrink-0"
 																		style={{ background: tm.border }}
 																	/>
-																	{tm.label}
+																	<span className="bc-category-label">
+																		{tm.label}
+																	</span>
 																</button>
 															);
 														})}
@@ -1550,7 +1574,7 @@ export default function ChapterClient({
 										return (
 											<div
 												key={comment._id}
-												className="bg-white dark:bg-slate-900 border-l-4 border border-solid rounded-r-lg overflow-visible shadow-[0px_1px_4px_0px_rgba(0,0,0,0.06)]"
+												className="bc-card bg-white dark:bg-slate-900 border-l-4 border border-solid rounded-r-lg overflow-visible shadow-[0px_1px_4px_0px_rgba(0,0,0,0.06)]"
 												style={{ borderColor }}
 											>
 												{/* Header row: category pills + username + date.
@@ -1644,7 +1668,7 @@ export default function ChapterClient({
 
 												{/* Paragraph */}
 												<div className="pt-2.5 px-[18px]">
-													<p className="font-normal text-[14px] text-gray-700 dark:text-gray-300 leading-[25.2px] m-0 whitespace-pre-wrap">
+													<p className="bc-text font-normal text-[14px] text-gray-700 dark:text-gray-300 leading-[25.2px] m-0 whitespace-pre-wrap">
 														<CommentText
 															text={comment.text}
 															bookReference={comment.bookReference}

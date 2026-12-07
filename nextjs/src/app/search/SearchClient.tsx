@@ -8,6 +8,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { PageTutorial } from "@/components/Tutorial/PageTutorial";
 import { SEARCH_TUTORIAL, SEARCH_TUTORIAL_NAME } from "@/lib/tutorial-config";
 import { Button } from "@/components/Button";
+import { CloseIcon } from "@/components/CloseIcon";
 
 interface SessionUser {
 	name: string;
@@ -158,13 +159,7 @@ export default function SearchClient({ user }: { user: SessionUser }) {
 							variant="muted"
 							className="absolute right-3 top-1/2 -translate-y-1/2"
 						>
-							<Image
-								src="/assets/x.svg"
-								alt=""
-								aria-hidden="true"
-								width={16}
-								height={16}
-							/>
+							<CloseIcon size={16} />
 						</Button>
 					)}
 				</div>

@@ -82,13 +82,18 @@ export function ChapterReader({
 							>
 								<span
 									className="font-sans font-bold text-[14px] md:text-[13px] w-5 md:w-5 flex-shrink-0 text-right mt-[2px] transition"
-									style={{ color: isLit || isSelected ? "#137ddb" : "#94a3b8" }}
+									style={{
+										color:
+											isLit || isSelected
+												? "var(--bc-number-active, #137ddb)"
+												: "var(--bc-number-ink, #94a3b8)",
+									}}
 								>
 									{verse.verseNumber}
 								</span>
 								<span
 									data-testid="verse-text"
-									className="flex-1 font-serif leading-[1.85] transition text-[#1a1a1a] dark:text-slate-100"
+									className="bc-text flex-1 min-w-0 font-serif leading-[1.85] transition text-[#1a1a1a] dark:text-slate-100"
 									style={{ fontSize: "17px" }}
 								>
 									{verse.text}
@@ -135,7 +140,7 @@ export function ChapterReader({
 									</span>
 								</span>
 							)}
-							<div className="absolute right-[-10px] top-1 rounded-md bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm md:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity opacity-60">
+							<div className="bc-card absolute right-[-10px] top-1 rounded-md bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm md:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity opacity-60">
 								<CopyVerseButton
 									verse={{
 										abbrev,

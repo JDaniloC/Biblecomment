@@ -100,8 +100,8 @@ export default function LeituraOfflinePage() {
 				</span>
 			</div>
 
-			<main id="main-content" className="flex-1 overflow-y-auto">
-				<div className="max-w-[680px] mx-auto px-6 py-10">
+			<main id="main-content" className="bc-reading flex-1 overflow-y-auto">
+				<div className="max-w-[var(--bc-measure,680px)] mx-auto px-6 py-10">
 					{state.kind === "loading" && (
 						<div className="flex justify-center py-16">
 							<div className="w-6 h-6 border-2 border-[#137ddb] border-t-transparent rounded-full animate-spin" />

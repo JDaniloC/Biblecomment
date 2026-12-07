@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, type CSSProperties } from "react";
 import { useNotification } from "@/contexts/NotificationContext";
 import { commentsService } from "@/services/comments";
 import { TagIcon } from "@/components/TagIcon";
+import { CloseIcon } from "@/components/CloseIcon";
 import { TAG_META, TAG_ORDER, normalizeTags } from "@/lib/tag-meta";
 import type { CommentData } from "@/lib/comment-data";
 import { Button } from "@/components/Button";
@@ -117,8 +117,13 @@ export default function NewCommentForm(props: Props) {
 				<h2 className="text-lg font-semibold text-gray-800 dark:text-slate-100">
 					{props.title}
 				</h2>
-				<Button type="button" onClick={props.onClose} variant="muted">
-					<Image src="/assets/x.svg" alt="Fechar" width={20} height={20} />
+				<Button
+					type="button"
+					onClick={props.onClose}
+					variant="muted"
+					aria-label="Fechar"
+				>
+					<CloseIcon />
 				</Button>
 			</div>
 
@@ -131,11 +136,16 @@ export default function NewCommentForm(props: Props) {
 								key={key}
 								title={meta.label}
 								aria-label={meta.label}
-								className={`cursor-pointer inline-flex items-center justify-center w-8 h-8 rounded-md transition ${active ? "scale-110" : "opacity-40"}`}
-								style={{
-									color: meta.color,
-									background: active ? meta.bg : "transparent",
-								}}
+								// `bc-category`: how the dark theme draws it (globals.css).
+								className={`bc-category cursor-pointer inline-flex items-center justify-center w-8 h-8 rounded-md transition ${active ? "scale-110" : "opacity-40"}`}
+								data-selected={active || undefined}
+								style={
+									{
+										color: meta.color,
+										background: active ? meta.bg : "transparent",
+										"--bc-category": meta.color,
+									} as CSSProperties
+								}
 							>
 								<input
 									type="checkbox"
@@ -143,7 +153,12 @@ export default function NewCommentForm(props: Props) {
 									checked={active}
 									onChange={() => handleTagToggle(key)}
 								/>
-								<TagIcon name={meta.icon} width={20} height={20} />
+								<TagIcon
+									name={meta.icon}
+									width={20}
+									height={20}
+									className="bc-category-icon"
+								/>
 							</label>
 						);
 					})}

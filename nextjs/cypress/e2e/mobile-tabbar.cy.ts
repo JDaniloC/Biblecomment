@@ -68,13 +68,14 @@ describe("Mobile bottom tab bar", () => {
 		cy.get('[data-testid="mobile-notif-sheet"]').should("be.visible");
 	});
 
-	it("page tools (zoom) reachable on mobile via header overflow", () => {
+	it("reading settings are one tap away in the mobile header", () => {
 		cy.loginAs(users.alice.email, users.alice.password);
 		cy.visit(`/verses/${abbrev}/1`);
-		cy.get('[data-testid="header-tools-menu"]').click();
-		cy.get('[data-testid="header-tools-panel"]').within(() => {
-			cy.findByLabelText("Aumentar tamanho do texto").click();
-		});
+		cy.get('[data-testid="header-tools-menu"]').should("not.exist");
+		cy.get('[data-testid="reading-settings-button"]')
+			.should("be.visible")
+			.click();
+		cy.findByLabelText("Aumentar tamanho do texto").click();
 		cy.window().then((win) =>
 			expect(
 				win.getComputedStyle(win.document.body).zoom as unknown as string,

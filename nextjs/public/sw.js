@@ -8,9 +8,10 @@
 // avoid /verses/ caching entirely.
 //
 // Bump CACHE_VERSION to force clients to drop old caches on activate.
-// Phase 1 shipped v5; Phase 2 → v6 (chapter offline routing + dataset shell).
-const CACHE_VERSION = "biblecomment-v6";
-const RUNTIME_CACHE = "biblecomment-runtime-v6";
+// Phase 1 shipped v5; Phase 2 → v6 (chapter offline routing + dataset shell);
+// v7: an older shell or chapter snapshot would ignore the reading settings.
+const CACHE_VERSION = "biblecomment-v7";
+const RUNTIME_CACHE = "biblecomment-runtime-v7";
 const SHELL_ASSETS = [
 	"/",
 	"/offline",
@@ -76,7 +77,7 @@ function offlineFallback() {
 // and slightly-stale offline comments are an acceptable trade for not
 // re-rendering the page on every visit (which would also load the DB).
 async function cacheChapterSnapshot(pathname) {
-	const snapshotUrl = pathname + "?offline=1";
+	const snapshotUrl = `${pathname}?offline=1`;
 	const cache = await caches.open(RUNTIME_CACHE);
 	const existing = await cache.match(snapshotUrl);
 	if (existing) return;
@@ -145,7 +146,7 @@ self.addEventListener("fetch", (event) => {
 						// one; otherwise the generic offline page.
 						return caches
 							.open(RUNTIME_CACHE)
-							.then((cache) => cache.match(url.pathname + "?offline=1"))
+							.then((cache) => cache.match(`${url.pathname}?offline=1`))
 							.then((snap) => {
 								// snapshot (has comments) wins; else the precached
 								// /leitura-offline shell renders this chapter from the

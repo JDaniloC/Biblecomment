@@ -2,7 +2,7 @@
 
 import { memo, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { CloseIcon } from "@/components/CloseIcon";
 
 interface Props {
 	abbrev: string;
@@ -41,12 +41,8 @@ function ChapterChooser({
 				<h2 className="text-base font-semibold text-gray-800">
 					Escolha o capítulo
 				</h2>
-				<button
-					type="button"
-					onClick={onCloseButtonClick}
-					className="text-gray-400 hover:text-gray-600"
-				>
-					<Image src="/assets/x.svg" alt="Fechar" width={20} height={20} />
+				<button type="button" onClick={onCloseButtonClick} aria-label="Fechar">
+					<CloseIcon />
 				</button>
 			</div>
 			<div className="grid grid-cols-6 gap-1.5 max-h-60 overflow-y-auto">

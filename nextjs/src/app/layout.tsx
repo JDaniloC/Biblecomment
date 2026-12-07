@@ -9,6 +9,7 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { InstallBanner } from "@/components/InstallBanner";
 import { StructuredData } from "@/components/StructuredData";
+import { READING_INIT_SCRIPT } from "@/lib/reading-settings";
 import { SITE_DESCRIPTION } from "@/lib/site-copy";
 
 // Inter: app default sans (was inlined in 50+ places as a fontFamily
@@ -106,10 +107,6 @@ export const viewport: Viewport = {
 	],
 };
 
-// Runs before first paint; see the <script> in RootLayout.
-const TEXT_SCALE_SCRIPT =
-	"try{var s=parseFloat(localStorage.getItem('bc-text-scale'));if(s>=0.85&&s<=1.4)document.documentElement.style.setProperty('--bc-text-scale',String(s));}catch(e){}";
-
 export default function RootLayout({
 	children,
 }: {
@@ -122,11 +119,10 @@ export default function RootLayout({
 			className={`${inter.variable} ${merriweather.variable} ${lora.variable}`}
 		>
 			<body className="font-sans">
-				{/* Anti-FOUC: apply the saved text scale before first paint so the
-            global `body { zoom: var(--bc-text-scale) }` is correct on load
-            instead of flashing at 100% until FontSizeControl hydrates. */}
+				{/* Anti-FOUC: apply the saved reading settings before first paint,
+            instead of flashing the default look until the page hydrates. */}
 				<script
-					dangerouslySetInnerHTML={{ __html: TEXT_SCALE_SCRIPT }} // skipcq: JS-0440 - fixed script written above, no outside input
+					dangerouslySetInnerHTML={{ __html: READING_INIT_SCRIPT }} // skipcq: JS-0440 - constant script, no user input
 				/>
 				<StructuredData />
 				<a
