@@ -9,6 +9,7 @@ import { GetDiscussionsByCommentUseCase } from "@/application/use-cases/Discussi
 import { AppHeader } from "@/components/AppHeader";
 import { DiscussionCard } from "@/components/DiscussionCard";
 import { buttonClass } from "@/components/Button";
+import { CommentText } from "@/components/CommentText";
 
 type Params = { abbrev: string; commentId: string };
 
@@ -69,7 +70,10 @@ export default async function CommentDiscussionsPage({
 						data-testid="comment-snapshot"
 						className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap"
 					>
-						{comment.text}
+						<CommentText
+							text={comment.text}
+							bookReference={comment.bookReference}
+						/>
 					</p>
 					<p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
 						por {comment.username}

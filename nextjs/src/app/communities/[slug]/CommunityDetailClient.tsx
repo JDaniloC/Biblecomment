@@ -15,6 +15,9 @@ import {
 	COMMUNITY_DETAIL_TUTORIAL_NAME,
 } from "@/lib/tutorial-config";
 import { Button } from "@/components/Button";
+import { CommentText } from "@/components/CommentText";
+import { parseBookRef } from "@/lib/parse-book-ref";
+import { verseDeepLinkPath } from "@/lib/share-comment";
 
 type CommunityTab =
 	"comentarios" | "membros" | "seguidores" | "solicitacoes" | "configuracoes";
@@ -104,23 +107,15 @@ interface Props {
 }
 
 /**
- * Convert a `bookReference` ("GN 1:1" / "GN 1") into a verse permalink so
- * each comment in the list can jump back to its source verse.
+ * Convert a `bookReference` ("GN 1:1") into a verse permalink so each comment
+ * in the list can jump back to its source verse.
  * Falls back to the community page when the parse fails.
  */
 function refToHref(ref: string, fallback: string): string {
-	const parts = ref.trim().split(/\s+/);
-	if (parts.length < 2) return fallback;
-	const abbrev = parts[0].toLowerCase();
-	const tail = parts[1];
-	const colon = tail.indexOf(":");
-	const chapter = colon >= 0 ? tail.slice(0, colon) : tail;
-	const verse = colon >= 0 ? tail.slice(colon + 1) : null;
-	if (!/^\d+$/.test(chapter)) return fallback;
-	if (verse && /^\d+$/.test(verse)) {
-		return `/chapter/${abbrev}/${chapter}#verse-${verse}`;
-	}
-	return `/chapter/${abbrev}/${chapter}`;
+	const parsed = parseBookRef(ref);
+	return parsed
+		? verseDeepLinkPath({ ...parsed, verseNumber: parsed.verse })
+		: fallback;
 }
 
 function formatDate(iso: string | null): string {
@@ -791,8 +786,11 @@ export default function CommunityDetailClient({
 										>
 											{c.bookReference}
 										</Link>
-										<p className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap line-clamp-6">
-											{c.text}
+										<p className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap line-clamp-6 overflow-clip">
+											<CommentText
+												text={c.text}
+												bookReference={c.bookReference}
+											/>
 										</p>
 									</li>
 								))}

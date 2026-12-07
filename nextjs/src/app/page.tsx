@@ -12,6 +12,7 @@ import OmniSearch from "./_components/OmniSearch";
 import { ExitConfirmation } from "./_components/ExitConfirmation";
 import { MobileOnboardingTour } from "./_components/MobileOnboardingTour";
 import { LandingTutorial } from "./_components/LandingTutorial";
+import { CommentText } from "@/components/CommentText";
 import type { Book } from "@/domain/entities/Book";
 import type { Verse } from "@/domain/entities/Verse";
 import type { Comment } from "@/domain/entities/Comment";
@@ -199,8 +200,11 @@ export default async function RootPage() {
 													? "Comentário Devocional"
 													: "Comentário em destaque"}
 										</p>
-										<p className="text-sm text-stone-600 dark:text-stone-300 leading-relaxed line-clamp-4">
-											{comment.text}
+										<p className="text-sm text-stone-600 dark:text-stone-300 leading-relaxed line-clamp-4 overflow-clip">
+											<CommentText
+												text={comment.text}
+												bookReference={comment.bookReference}
+											/>
 										</p>
 										<p className="text-xs text-stone-400 dark:text-stone-500 mt-2">
 											por {comment.username}

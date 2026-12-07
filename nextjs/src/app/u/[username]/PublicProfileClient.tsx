@@ -16,6 +16,7 @@ import {
 	PUBLIC_PROFILE_TUTORIAL_NAME,
 } from "@/lib/tutorial-config";
 import { Button, buttonClass } from "@/components/Button";
+import { CommentText } from "@/components/CommentText";
 
 interface ViewerSession {
 	name: string;
@@ -395,7 +396,10 @@ export default function PublicProfileClient({
 										</span>
 									</div>
 									<p className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap">
-										{c.text}
+										<CommentText
+											text={c.text}
+											bookReference={c.bookReference}
+										/>
 									</p>
 								</article>
 							))}
