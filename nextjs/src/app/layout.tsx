@@ -105,6 +105,10 @@ export const viewport: Viewport = {
 	],
 };
 
+// Runs before first paint; see the <script> in RootLayout.
+const TEXT_SCALE_SCRIPT =
+	"try{var s=parseFloat(localStorage.getItem('bc-text-scale'));if(s>=0.85&&s<=1.4)document.documentElement.style.setProperty('--bc-text-scale',String(s));}catch(e){}";
+
 export default function RootLayout({
 	children,
 }: {
@@ -121,9 +125,7 @@ export default function RootLayout({
             global `body { zoom: var(--bc-text-scale) }` is correct on load
             instead of flashing at 100% until FontSizeControl hydrates. */}
 				<script
-					dangerouslySetInnerHTML={{
-						__html: `try{var s=parseFloat(localStorage.getItem('bc-text-scale'));if(s>=0.85&&s<=1.4)document.documentElement.style.setProperty('--bc-text-scale',String(s));}catch(e){}`,
-					}}
+					dangerouslySetInnerHTML={{ __html: TEXT_SCALE_SCRIPT }} // skipcq: JS-0440 - fixed script written above, no outside input
 				/>
 				<StructuredData />
 				<a
