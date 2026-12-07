@@ -455,3 +455,33 @@ describe("the queue with many comments saved at the same instant", () => {
 		},
 	);
 });
+
+// The maximum does not count a source, so this comment is exactly at it.
+describe("a verified comment that carries a source", () => {
+	const BODY = "a".repeat(1000);
+	const SOURCED = `${BODY}[Fonte: Autor Inventado, Obra Inventada, p. 3]`;
+	const OTHER_PAGE = `${BODY}[Fonte: Autor Inventado, Obra Inventada, p. 7]`;
+
+	it("keeps the seal when only the categories change", async () => {
+		const id = await sealed({ text: SOURCED });
+
+		const updated = await edit(id, SOURCED, "ana", ["exegese"]);
+
+		expect(updated).toMatchObject({ verified: true, tags: ["exegese"] });
+		expect(await kept()).toEqual([]);
+	});
+
+	it("loses it when only the source changes, and waits with both versions", async () => {
+		const id = await sealed({ text: SOURCED });
+
+		const updated = await edit(id, OTHER_PAGE);
+
+		expect(updated.verified).toBe(false);
+		const { items } = await queue();
+		expect(items).toHaveLength(1);
+		expect(items[0]).toMatchObject({
+			comment: { text: OTHER_PAGE },
+			textWhenVerified: SOURCED,
+		});
+	});
+});

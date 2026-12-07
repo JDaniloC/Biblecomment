@@ -17,6 +17,7 @@ import {
 } from "@/services/feed";
 import { Button, buttonClass } from "@/components/Button";
 import { CommentText } from "@/components/CommentText";
+import { TermsNotice } from "@/components/TermsNotice";
 
 interface Props {
 	books: Book[];
@@ -510,6 +511,7 @@ export default function HomeClient({
 	return (
 		<div className="min-h-screen bg-gray-50 dark:bg-slate-950">
 			<AppHeader user={user} />
+			<TermsNotice />
 
 			<main id="main-content" className="max-w-6xl mx-auto px-4 py-6">
 				{user ? (

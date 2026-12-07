@@ -327,3 +327,46 @@ describe("The reader's composer footer", () => {
 		});
 	});
 });
+
+describe("The composer's publish button while it cannot publish", () => {
+	const button = () => cy.contains("button", "Publicar comentário");
+
+	it("is a quiet dark button in the dark theme", () => {
+		openComposer("dark");
+		cy.get("html").should("have.class", "dark");
+
+		button()
+			.should("be.disabled")
+			.and(($publish) => {
+				const doc = $publish[0].ownerDocument;
+				const style = getComputedStyle($publish[0]);
+				const fill = luminance(doc, style.backgroundColor);
+				const text = luminance(doc, style.color);
+				expect(fill, "fill is dark").to.be.lessThan(0.05);
+				expect(text, "label still shows").to.be.greaterThan(fill * 2);
+				expect(text, "label is quiet").to.be.lessThan(0.25);
+			});
+
+		// Long enough to publish, it is the blue button of always.
+		cy.get('[data-testid="comment-composer-textarea"]').type(TEXT, {
+			delay: 0,
+		});
+		button()
+			.should("be.enabled")
+			.and("have.css", "background-color", "rgb(16, 117, 211)");
+	});
+
+	it("is as before in the light theme", () => {
+		openComposer("light");
+
+		button()
+			.should("be.disabled")
+			.and(($publish) => {
+				const doc = $publish[0].ownerDocument;
+				const style = getComputedStyle($publish[0]);
+				// Tailwind's slate-100 and slate-400.
+				expect(painted(doc, style.backgroundColor)).to.deep.eq([241, 245, 249]);
+				expect(painted(doc, style.color)).to.deep.eq([144, 161, 185]);
+			});
+	});
+});

@@ -1423,7 +1423,7 @@ export default function ChapterClient({
 															composeSubmitting
 														}
 														variant="primary"
-														className="h-9 px-4 rounded-[7px] border-none font-semibold text-[13px] whitespace-nowrap disabled:cursor-default disabled:bg-slate-100 disabled:text-slate-400"
+														className="h-9 px-4 rounded-[7px] border-none font-semibold text-[13px] whitespace-nowrap disabled:cursor-default disabled:bg-slate-100 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
 													>
 														{composeSubmitting
 															? "Publicando…"

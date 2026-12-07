@@ -117,3 +117,96 @@ describe("Admin moderation — tabs + user listing", () => {
 		});
 	});
 });
+
+describe("Admin moderation — the tab bar's width", () => {
+	const TABS = ["reports", "review", "comments", "users"];
+
+	beforeEach(() => {
+		cy.resetDb();
+		cy.seedDb({
+			users: [users.alice, users.mod],
+			books: [bookFixture.book],
+			verses: bookFixture.verses,
+		});
+		cy.loginAs(users.mod.email, users.mod.password);
+	});
+
+	// The counts arrive after the page and widen their tabs.
+	const loaded = () => {
+		cy.get("[data-testid='tab-reports']").should("contain", "(0)");
+		cy.get("[data-testid='tab-review']").should("contain", "(0)");
+	};
+
+	for (const width of [320, 375]) {
+		it(`shows the four tabs side by side at ${width}px, nothing to scroll`, () => {
+			cy.viewport(width, 740);
+			cy.visit("/admin/moderation");
+			loaded();
+
+			cy.get("[role='tablist']").should(($list) => {
+				const list = $list[0];
+				expect(list.scrollWidth, "no sideways scroll").to.be.lte(
+					list.clientWidth,
+				);
+				const page = list.ownerDocument.documentElement.clientWidth;
+				const boxes = TABS.map((id) =>
+					(
+						list.querySelector(`[data-testid='tab-${id}']`) as Element
+					).getBoundingClientRect(),
+				);
+				boxes.forEach((tab, i) => {
+					expect(tab.left, `${TABS[i]} left`).to.be.gte(0);
+					expect(tab.right, `${TABS[i]} right`).to.be.lte(page);
+					expect(tab.top, `${TABS[i]} on the one line`).to.eq(boxes[0].top);
+				});
+			});
+			cy.get("[data-testid='tab-users']").should("be.visible").click();
+			cy.contains("h2", "Usuários cadastrados").should("be.visible");
+		});
+	}
+
+	it("keeps them reachable with the text at 140%", () => {
+		cy.viewport(320, 740);
+		cy.visit("/admin/moderation", {
+			onBeforeLoad(win) {
+				win.localStorage.setItem("bc-text-scale", "1.4");
+			},
+		});
+		loaded();
+
+		cy.get("[role='tablist']").should(($list) => {
+			const list = $list[0];
+			expect(list.scrollWidth, "no sideways scroll").to.be.lte(
+				list.clientWidth,
+			);
+		});
+		cy.get("[data-testid='tab-users']").should("be.visible");
+	});
+
+	it("looks as before on a desktop", () => {
+		cy.viewport(1280, 800);
+		cy.visit("/admin/moderation");
+		loaded();
+
+		cy.get("[data-testid='tab-reports']")
+			.should("have.css", "padding-left", "16px")
+			.and("have.css", "font-size", "14px")
+			.and("have.css", "display", "block");
+		cy.get("[data-testid='tab-reports'] span").should(
+			"have.css",
+			"margin-left",
+			"6px",
+		);
+		cy.get("[role='tablist']")
+			.should("have.css", "flex-wrap", "nowrap")
+			.and("have.css", "justify-content", "normal")
+			.and("have.css", "column-gap", "4px");
+		cy.get("[data-testid='tab-reports']").then(($first) => {
+			const height = $first[0].getBoundingClientRect().height;
+			cy.get("[data-testid='tab-users']").should(($last) => {
+				expect($last[0].getBoundingClientRect().height).to.eq(height);
+				expect(height, "one line of text").to.be.lessThan(45);
+			});
+		});
+	});
+});

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { termsEffectiveDateLabel } from "@/lib/terms";
 
 export const metadata: Metadata = {
 	title: "Termos de Uso",
@@ -8,7 +9,6 @@ export const metadata: Metadata = {
 };
 
 const DPO_EMAIL = "contato@biblecomment.com.br";
-const EFFECTIVE_DATE = "7 de dezembro de 2026";
 
 export default function TermsPage() {
 	return (
@@ -23,7 +23,7 @@ export default function TermsPage() {
 					Termos de Uso
 				</h1>
 				<p className="text-sm text-stone-500 dark:text-stone-400 mb-8">
-					Vigente a partir de {EFFECTIVE_DATE}.
+					Vigente a partir de {termsEffectiveDateLabel()}.
 				</p>
 
 				<section className="space-y-3 text-stone-700 dark:text-stone-300 leading-relaxed">

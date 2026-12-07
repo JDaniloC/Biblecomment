@@ -230,6 +230,27 @@ describe("A comment hidden by moderation", () => {
 		});
 	});
 
+	it("leaves 'Citado em' and the printed chapter once it is hidden", () => {
+		const citing = () =>
+			cy
+				.request<{ citations: unknown[] }>("/api/comments/citing/gn/1/2")
+				.its("body.citations");
+		seedAliceComment({ verseNumber: 3, text: `${TEXT} Veja Gn 1:2.` }).then(
+			(commentId) => {
+				citing().should("have.length", 1);
+				cy.visit("/verses/gn/1/imprimir");
+				cy.contains(EXCERPT).should("exist");
+
+				moderate(commentId, "hide");
+
+				citing().should("have.length", 0);
+				cy.visit("/verses/gn/1/imprimir");
+				cy.contains("h1", "Gênesis").should("be.visible");
+				cy.contains(EXCERPT).should("not.exist");
+			},
+		);
+	});
+
 	it("stays out of its discussion after its author deletes it", () => {
 		seedAliceComment().then((commentId) => {
 			openThread(commentId).then((discussionId) => {

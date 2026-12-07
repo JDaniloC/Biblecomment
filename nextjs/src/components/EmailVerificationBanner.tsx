@@ -11,10 +11,11 @@ export function EmailVerificationBanner() {
 	const [dismissed, setDismissed] = useState(false);
 
 	useEffect(() => {
-		setDismissed(
-			typeof window !== "undefined" &&
-				sessionStorage.getItem(DISMISS_KEY) === "1",
-		);
+		try {
+			setDismissed(sessionStorage.getItem(DISMISS_KEY) === "1");
+		} catch {
+			// Blocked storage: the reminder shows.
+		}
 	}, []);
 
 	if (status !== "authenticated") return null;
@@ -41,8 +42,12 @@ export function EmailVerificationBanner() {
 				type="button"
 				aria-label="Dispensar"
 				onClick={() => {
-					sessionStorage.setItem(DISMISS_KEY, "1");
 					setDismissed(true);
+					try {
+						sessionStorage.setItem(DISMISS_KEY, "1");
+					} catch {
+						// Nowhere to remember it: closed until the page is reloaded.
+					}
 				}}
 				className="text-amber-700 dark:text-amber-300 hover:opacity-70"
 			>

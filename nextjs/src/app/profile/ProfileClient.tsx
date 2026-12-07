@@ -1173,8 +1173,19 @@ function OfflineBibleCard() {
 
 	const onToggle = useCallback(
 		async (next: boolean) => {
+			try {
+				window.localStorage.setItem(OFFLINE_BIBLE_PREF_KEY, next ? "1" : "0");
+			} catch {
+				// Blocked or full storage: there is nowhere to download to.
+				if (next) {
+					handleNotification(
+						"error",
+						"O navegador não deixou guardar neste aparelho.",
+					);
+					return;
+				}
+			}
 			setEnabled(next);
-			window.localStorage.setItem(OFFLINE_BIBLE_PREF_KEY, next ? "1" : "0");
 			if (next) {
 				setStatus("syncing");
 				// Notify up front — the download runs in the background and the
