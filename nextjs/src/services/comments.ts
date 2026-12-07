@@ -2,6 +2,7 @@
 
 import axios from "axios";
 import type { Comment } from "@/domain/entities/Comment";
+import type { VerseCitation } from "@/lib/citations";
 import type {
 	ToggleLikeResult,
 	ReportCommentResult,
@@ -103,6 +104,18 @@ export const commentsService = {
 			`/api/comments/chapter/${abbrev}/${chapter}/${verse}${qs}`,
 		);
 		return res.data;
+	},
+
+	/** Comments of other places that cite the verse. */
+	async getCitations(
+		abbrev: string,
+		chapter: number,
+		verse: number,
+	): Promise<VerseCitation[]> {
+		const res = await axios.get<{ citations?: VerseCitation[] }>(
+			`/api/comments/citing/${abbrev}/${chapter}/${verse}`,
+		);
+		return res.data?.citations ?? [];
 	},
 };
 

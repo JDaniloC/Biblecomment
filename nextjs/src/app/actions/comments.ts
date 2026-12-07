@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { auth } from "@/lib/auth";
 import { MongoCommentRepository } from "@/infrastructure/repositories/MongoCommentRepository";
 import { MongoCommentLikeRepository } from "@/infrastructure/repositories/MongoCommentLikeRepository";
@@ -220,6 +220,8 @@ export async function createCommentAction(
 		});
 
 		revalidatePath("/verses/[abbrev]/[number]", "page");
+		// What the text cites should show on those verses without the expiry wait.
+		revalidateTag("citations");
 		// Fresh comments have no like rows — return well-formed stats so the
 		// client doesn't render `Útil · ` (undefined) on the optimistic insert.
 		return { ok: true, data: { ...comment, likeCount: 0, likedByMe: false } };
@@ -264,6 +266,7 @@ export async function updateCommentAction(
 			likeRepo.whichLiked(session.user.id, [commentId]),
 		]);
 		revalidatePath("/verses/[abbrev]/[number]", "page");
+		revalidateTag("citations");
 		return {
 			ok: true,
 			data: {

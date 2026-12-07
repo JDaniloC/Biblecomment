@@ -183,4 +183,26 @@ describe("commentsService", () => {
 			);
 		});
 	});
+
+	describe("getCitations", () => {
+		it("GETs /api/comments/citing/:abbrev/:chapter/:verse and returns the list", async () => {
+			const citation = { commentId: "c1" };
+			mockedAxios.get.mockResolvedValueOnce({
+				data: { citations: [citation] },
+			});
+
+			expect(await commentsService.getCitations("gn", 1, 2)).toEqual([
+				citation,
+			]);
+			expect(mockedAxios.get).toHaveBeenCalledWith(
+				"/api/comments/citing/gn/1/2",
+			);
+		});
+
+		it("is empty for an answer that is not the expected one", async () => {
+			mockedAxios.get.mockResolvedValueOnce({ data: "<html></html>" });
+
+			expect(await commentsService.getCitations("gn", 1, 2)).toEqual([]);
+		});
+	});
 });

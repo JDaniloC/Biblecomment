@@ -45,8 +45,10 @@ import { useBookNav } from "@/contexts/BookNavContext";
 import { adjacentChapter, chapterHref, type ChapterRef } from "@/lib/bible-nav";
 import { Button, buttonClass } from "@/components/Button";
 import { CommentText } from "@/components/CommentText";
+import { CitedInSection } from "@/components/CitedInSection";
 import { InsertSourceButton } from "@/components/InsertSourceButton";
 import type { BibleReference } from "@/lib/bible-references";
+import type { VerseCitation } from "@/lib/citations";
 import {
 	COMMENT_MAX_LENGTH,
 	COMMENT_MIN_LENGTH,
@@ -473,7 +475,7 @@ export default function ChapterClient({
 	// The open chapter is handled right here; anything else navigates. Letting
 	// the link go to the URL already shown would replace the panel's history entry.
 	const followReference = useCallback(
-		(reference: BibleReference) => {
+		(reference: Pick<BibleReference, "abbrev" | "chapter" | "verse">) => {
 			if (reference.abbrev !== book.abbrev || reference.chapter !== chapter) {
 				return false;
 			}
@@ -507,6 +509,26 @@ export default function ChapterClient({
 			openVersePanel,
 			handleClose,
 		],
+	);
+
+	// Goes to where a citing comment was written. No verse means a chapter's
+	// overview: the open chapter's is shown in this very panel.
+	const followCitation = useCallback(
+		(citation: VerseCitation) => {
+			if (
+				citation.verse !== undefined ||
+				citation.abbrev !== book.abbrev ||
+				citation.chapter !== chapter
+			) {
+				return followReference(citation);
+			}
+			openTitlePanel();
+			// As above: the followed link is about to leave the panel.
+			commentListRef.current?.focus({ preventScroll: true });
+			commentListRef.current?.scrollTo({ top: 0 });
+			return true;
+		},
+		[book.abbrev, chapter, followReference, openTitlePanel],
 	);
 
 	const resetCompose = useCallback(() => {
@@ -1896,6 +1918,25 @@ export default function ChapterClient({
 										</Button>
 									)}
 								</div>
+							)}
+
+							{selectedVerse && !isTitleMode && (
+								<CitedInSection
+									key={selectedVerse._id}
+									abbrev={book.abbrev}
+									chapter={chapter}
+									verse={selectedVerse.verseNumber}
+									hidden={loadingComments}
+									// The audio player is fixed over the bottom of the panel.
+									className={
+										audioElsewhere
+											? "mb-28"
+											: audioState.status !== "idle"
+												? "mb-16"
+												: ""
+									}
+									onOpen={followCitation}
+								/>
 							)}
 						</div>
 					</aside>
