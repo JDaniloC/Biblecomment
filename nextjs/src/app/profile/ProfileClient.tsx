@@ -1920,6 +1920,7 @@ export default function ProfileClient({
 						}}
 						commentId={editingComment._id}
 						initialText={editingComment.text}
+						initialTags={editingComment.tags}
 					/>
 				</Modal>
 			)}

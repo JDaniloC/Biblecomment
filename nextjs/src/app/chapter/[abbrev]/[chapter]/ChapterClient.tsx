@@ -19,7 +19,12 @@ import Tutorial from "@/components/Tutorial/Tutorial";
 import { useTutorial } from "@/lib/use-tutorial";
 import { CHAPTER_TUTORIAL, CHAPTER_TUTORIAL_NAME } from "@/lib/tutorial-config";
 import { MarkAsReadButton } from "@/components/MarkAsReadButton";
-import { TAG_META, TAG_ORDER, getTagMetaOrNeutral } from "@/lib/tag-meta";
+import {
+	TAG_META,
+	TAG_ORDER,
+	getTagMetaOrNeutral,
+	normalizeTags,
+} from "@/lib/tag-meta";
 import { TagIcon } from "@/components/TagIcon";
 import { TagBadges } from "@/components/TagBadges";
 import { ShareCommentButton } from "@/components/ShareCommentButton";
@@ -609,7 +614,7 @@ export default function ChapterClient({
 			pessoal: false,
 			inspirado: false,
 		};
-		comment.tags.forEach((t) => {
+		normalizeTags(comment.tags).forEach((t) => {
 			if (t in tagMap) tagMap[t] = true;
 		});
 		setEditTags(tagMap);

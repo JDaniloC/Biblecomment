@@ -17,10 +17,12 @@ export function getIconPath(tag: string): string {
 	}
 }
 
-export function dateFormat(dateString: string): string {
-	if (!dateString) return "";
+/** Takes the ISO string of an API response or the Date of a server action. */
+export function dateFormat(date: string | Date): string {
+	if (!date) return "";
 	const DATE_LENGTH = 10;
-	const part = dateString.slice(0, DATE_LENGTH);
+	const iso = typeof date === "string" ? date : date.toISOString();
+	const part = iso.slice(0, DATE_LENGTH);
 	const [year, month, day] = part.split("-");
 	return `${day}/${month}/${year}`;
 }

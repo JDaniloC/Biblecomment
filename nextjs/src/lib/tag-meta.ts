@@ -59,7 +59,7 @@ export const TAG_ORDER = [
 	"exegese",
 ] as const;
 
-function normalizeTags(tags: string[]): string[] {
+export function normalizeTags(tags: string[]): string[] {
 	// "exegetico" is a legacy alias for "exegese" (same TAG_META entry, but
 	// only "exegese" is in TAG_ORDER) — fold it so it isn't dropped.
 	return tags.map((t) => (t === "exegetico" ? "exegese" : t));

@@ -5,7 +5,7 @@ import { useState, useCallback } from "react";
 import { useNotification } from "@/contexts/NotificationContext";
 import { commentsService } from "@/services/comments";
 import { TagIcon } from "@/components/TagIcon";
-import { TAG_META, TAG_ORDER } from "@/lib/tag-meta";
+import { TAG_META, TAG_ORDER, normalizeTags } from "@/lib/tag-meta";
 import type { CommentData } from "@/lib/comment-data";
 
 const TAGS = TAG_ORDER.map((key) => ({ key, meta: TAG_META[key] }));
@@ -30,6 +30,7 @@ interface EditCommentFormProps {
 	post: false;
 	commentId: string;
 	initialText?: string;
+	initialTags: string[];
 }
 
 type Props = NewCommentFormProps | EditCommentFormProps;
@@ -37,11 +38,13 @@ type Props = NewCommentFormProps | EditCommentFormProps;
 export default function NewCommentForm(props: Props) {
 	const { handleNotification } = useNotification();
 	const [text, setText] = useState(props.initialText ?? "");
-	const [tags, setTags] = useState<Record<string, boolean>>({
-		devocional: false,
-		exegese: false,
-		inspirado: false,
-		pessoal: false,
+	// An edit opens with the comment's categories selected: saving sends the
+	// whole list, so a category left off here is removed from the comment.
+	const [tags, setTags] = useState<Record<string, boolean>>(() => {
+		const selected = props.post ? [] : normalizeTags(props.initialTags);
+		return Object.fromEntries(
+			TAG_ORDER.map((key) => [key, selected.includes(key)]),
+		);
 	});
 	const [submitting, setSubmitting] = useState(false);
 

@@ -133,6 +133,32 @@ describe("Email verification", () => {
 	});
 
 	// ─────────────────────────────────────────────────────────────────────────
+	// Publishing has a single path, so these two URLs are gone. 405 is the
+	// read-only /api/comments/[id]/[chapter]/[verse].
+	it("the removed verse-slug URLs publish nothing", () => {
+		cy.loginAs(email1, password);
+
+		["/api/comments/verse/gn/1", "/api/comments/verse/gn/1/1"].forEach(
+			(url) => {
+				cy.request({
+					method: "POST",
+					url,
+					body: { text: "Publicação por uma URL antiga.", tags: [] },
+					failOnStatusCode: false,
+				})
+					.its("status")
+					.should("be.oneOf", [404, 405]);
+			},
+		);
+
+		cy.task<string>("db:getUserId", email1).then((userId) => {
+			cy.task<Record<string, number>>("db:countUserRefs", { userId, username })
+				.its("comments")
+				.should("eq", 0);
+		});
+	});
+
+	// ─────────────────────────────────────────────────────────────────────────
 	it("global banner is visible on /home for unverified users", () => {
 		cy.loginAs(email1, password);
 		cy.visit("/home");
