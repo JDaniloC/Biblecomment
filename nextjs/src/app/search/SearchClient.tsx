@@ -40,8 +40,7 @@ interface UnifiedResponse {
 }
 
 type ResultRow =
-	| { kind: "verse"; data: VerseHit }
-	| { kind: "comment"; data: CommentHit };
+	{ kind: "verse"; data: VerseHit } | { kind: "comment"; data: CommentHit };
 
 export default function SearchClient({ user }: { user: SessionUser }) {
 	const router = useRouter();
@@ -66,9 +65,10 @@ export default function SearchClient({ user }: { user: SessionUser }) {
 				);
 				const merged: ResultRow[] = [
 					...data.verses.map((v): ResultRow => ({ kind: "verse", data: v })),
-					...data.comments.map(
-						(c): ResultRow => ({ kind: "comment", data: c }),
-					),
+					...data.comments.map((c): ResultRow => ({
+						kind: "comment",
+						data: c,
+					})),
 				];
 				setResults(merged);
 			} catch {

@@ -32,8 +32,7 @@ const MENTION_REGEX = /@[A-Za-z0-9_]+/;
  * serialize this directly to the client.
  */
 export type ActionResult<T> =
-	| { ok: true; data: T }
-	| { ok: false; error: string };
+	{ ok: true; data: T } | { ok: false; error: string };
 
 function authError(): ActionResult<never> {
 	return { ok: false, error: "Unauthorized" };

@@ -16,11 +16,7 @@ import {
 } from "@/lib/tutorial-config";
 
 type CommunityTab =
-	| "comentarios"
-	| "membros"
-	| "seguidores"
-	| "solicitacoes"
-	| "configuracoes";
+	"comentarios" | "membros" | "seguidores" | "solicitacoes" | "configuracoes";
 
 // Tab label is the user-facing string; the id key stays a-z slug for
 // stable data-testid / aria-labelledby selectors.
