@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 const DPO_EMAIL = "contato@biblecomment.com.br";
-const EFFECTIVE_DATE = "16 de outubro de 2026";
+const EFFECTIVE_DATE = "7 de dezembro de 2026";
 
 export default function PrivacyPage() {
 	return (
@@ -243,11 +243,12 @@ export default function PrivacyPage() {
 					funcionamento da autenticação. Tema (claro/escuro), tamanho da fonte,
 					voz da narração, modo experimental, vibração, filtro de comunidade, o
 					tempo de leitura do dia ainda não registrado, a marcação dos tutoriais
-					vistos neste aparelho e a Bíblia offline ficam só no armazenamento
-					local do seu navegador (<code>localStorage</code> e IndexedDB), nunca
-					são enviados ao servidor e, por isso, não aparecem na exportação dos
-					seus dados. Os tutoriais concluídos na sua conta e os dias de leitura
-					registrados ficam no servidor e estão na exportação.
+					vistos neste aparelho, a dispensa da sugestão de instalar o app e a
+					Bíblia offline ficam só no armazenamento local do seu navegador (
+					<code>localStorage</code> e IndexedDB), nunca são enviados ao servidor
+					e, por isso, não aparecem na exportação dos seus dados. Os tutoriais
+					concluídos na sua conta e os dias de leitura registrados ficam no
+					servidor e estão na exportação.
 				</p>
 
 				<h2 className="mt-8 text-xl font-semibold text-stone-800 dark:text-stone-100">

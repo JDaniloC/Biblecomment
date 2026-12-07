@@ -29,7 +29,7 @@ export function OfflineBanner() {
 		<div
 			role="status"
 			data-testid="offline-banner"
-			className="sticky top-0 z-[150] bg-amber-500 text-amber-950 text-center text-[13px] font-semibold py-1.5 px-3"
+			className="bc-offline-banner sticky top-0 z-[150] bg-amber-500 text-amber-950 text-center text-[13px] font-semibold py-1.5 px-3"
 		>
 			Você está offline — vendo conteúdo salvo.
 		</div>
