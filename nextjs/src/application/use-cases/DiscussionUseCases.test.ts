@@ -199,15 +199,12 @@ function editableDiscussionRepo(seed: Partial<Discussion> & { _id: string }) {
 	let current = { ...seed } as Discussion & { _id: string };
 	return {
 		repo: {
-			findById: async (id: string) =>
-				id === current._id ? { ...current } : null,
-			update: async (
-				id: string,
-				patch: { title: string; question: string },
-			) => {
-				if (id !== current._id) return null;
+			findById: (id: string) =>
+				Promise.resolve(id === current._id ? { ...current } : null),
+			update: (id: string, patch: { title: string; question: string }) => {
+				if (id !== current._id) return Promise.resolve(null);
 				current = { ...current, ...patch, updatedAt: new Date() };
-				return { ...current };
+				return Promise.resolve({ ...current });
 			},
 		},
 		get: () => current,
@@ -413,9 +410,8 @@ describe("GetDiscussionsByCommentUseCase", () => {
 
 	it("short-circuits on an empty list", async () => {
 		const userRepo = {
-			findByUsernames: async () => {
-				throw new Error("should not be called for an empty list");
-			},
+			findByUsernames: () =>
+				Promise.reject(new Error("should not be called for an empty list")),
 		} as unknown as IUserRepository;
 		const uc = new GetDiscussionsByCommentUseCase(
 			discussionRepoStub(discussions),
@@ -427,9 +423,8 @@ describe("GetDiscussionsByCommentUseCase", () => {
 
 	it("enriches authorEmailVerified in batch while passing counts through", async () => {
 		const userRepo = {
-			findByUsernames: async () => [
-				{ username: "bob", emailVerifiedAt: new Date() },
-			],
+			findByUsernames: () =>
+				Promise.resolve([{ username: "bob", emailVerifiedAt: new Date() }]),
 		} as unknown as IUserRepository;
 
 		const uc = new GetDiscussionsByCommentUseCase(

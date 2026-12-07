@@ -133,30 +133,30 @@ export class UpdateUsernameUseCase {
 			throw new Error("Invalid username format");
 		}
 
-		const r = this.repos;
-		const user = await r.user.findByEmail(currentEmail);
+		const { repos } = this;
+		const user = await repos.user.findByEmail(currentEmail);
 		// A rename racing an account deletion would move content out from
 		// under the deletion cascade.
 		if (!user?._id || !isActiveAccount(user)) throw new Error("User not found");
 
 		if (user.renameFrom) {
 			await this.cascade(user.renameFrom, user.username, user._id ?? "");
-			await r.user.clearRenameFrom(user._id ?? "");
+			await repos.user.clearRenameFrom(user._id ?? "");
 		}
 		if (user.username === newUsername)
 			return { ...user, renameFrom: undefined };
 
-		if (await r.user.isUsernameHeld(newUsername)) {
+		if (await repos.user.isUsernameHeld(newUsername)) {
 			throw new Error("Username already taken");
 		}
 
 		await Promise.all([
-			r.pushSubscription.deleteAllByUsername(newUsername),
-			r.readingReminder.deleteByUsername(newUsername),
-			r.notification.deleteForUser(newUsername),
+			repos.pushSubscription.deleteAllByUsername(newUsername),
+			repos.readingReminder.deleteByUsername(newUsername),
+			repos.notification.deleteForUser(newUsername),
 		]);
 		const oldUsername = user.username;
-		const updated = await r.user.beginRename(
+		const updated = await repos.user.beginRename(
 			user._id,
 			oldUsername,
 			newUsername,
@@ -165,22 +165,22 @@ export class UpdateUsernameUseCase {
 		if (!updated) throw new Error("Rename conflict");
 
 		await this.cascade(oldUsername, newUsername, updated._id ?? "");
-		await r.user.clearRenameFrom(updated._id ?? "");
+		await repos.user.clearRenameFrom(updated._id ?? "");
 		return { ...updated, renameFrom: undefined };
 	}
 
 	private async cascade(from: string, to: string, userId: string) {
-		const r = this.repos;
+		const { repos } = this;
 		await Promise.all([
-			r.comment.anonymizeByUsername(from, to),
-			r.comment.replaceModeratorRefs(from, to),
-			r.commentReport.renameUsername(from, to),
-			r.discussion.anonymizeByUsername(from, to),
-			r.discussionAnswer.anonymizeByUser(userId, to),
-			r.notification.renameUsername(from, to),
-			r.pushSubscription.renameUsername(from, to),
-			r.readingReminder.renameUsername(from, to),
-			r.user.replaceDisabledBy(from, to),
+			repos.comment.anonymizeByUsername(from, to),
+			repos.comment.replaceModeratorRefs(from, to),
+			repos.commentReport.renameUsername(from, to),
+			repos.discussion.anonymizeByUsername(from, to),
+			repos.discussionAnswer.anonymizeByUser(userId, to),
+			repos.notification.renameUsername(from, to),
+			repos.pushSubscription.renameUsername(from, to),
+			repos.readingReminder.renameUsername(from, to),
+			repos.user.replaceDisabledBy(from, to),
 		]);
 	}
 }
@@ -272,12 +272,12 @@ export class DeleteUserUseCase {
 	): Promise<{ userId: string }> {
 		if (requestorEmail !== targetEmail && !isModerator)
 			throw new Error("Unauthorized");
-		const r = this.repos;
-		const user = await r.user.findByEmail(targetEmail);
+		const { repos } = this;
+		const user = await repos.user.findByEmail(targetEmail);
 		if (!user?._id) throw new Error("User not found");
 		const userId = user._id;
 
-		const marked = await r.user.beginDeletion(userId, {
+		const marked = await repos.user.beginDeletion(userId, {
 			communityIds: [],
 			discussionIds: [],
 		});
@@ -289,9 +289,9 @@ export class DeleteUserUseCase {
 			// (beginRename refuses a marked account), so these are final. A
 			// rename whose cascade never finished leaves records under the old
 			// slug too; both must be cleaned before the slug is released.
-			const current = (await r.user.findByEmail(targetEmail)) ?? user;
+			const current = (await repos.user.findByEmail(targetEmail)) ?? user;
 			const usernames = [current.renameFrom, current.username].filter(
-				(u): u is string => !!u,
+				(u): u is string => Boolean(u),
 			);
 			await this.cascade(userId, usernames);
 		} catch (err) {
@@ -301,14 +301,14 @@ export class DeleteUserUseCase {
 	}
 
 	private async cascade(userId: string, usernames: string[]): Promise<void> {
-		const r = this.repos;
+		const { repos } = this;
 		const [memberships, followedCommunityIds, likedDiscussionIds] =
 			await Promise.all([
-				r.communityMembership.listForUser(userId),
-				r.communityFollow.followedCommunityIds(userId),
-				r.discussionLike.findLikedDiscussionIds(userId),
+				repos.communityMembership.listForUser(userId),
+				repos.communityFollow.followedCommunityIds(userId),
+				repos.discussionLike.findLikedDiscussionIds(userId),
 			]);
-		const snapshot = await r.user.beginDeletion(userId, {
+		const snapshot = await repos.user.beginDeletion(userId, {
 			communityIds: [
 				...new Set([
 					...memberships.map((m) => m.communityId),
@@ -322,38 +322,38 @@ export class DeleteUserUseCase {
 
 		// Before anything is removed: the user document is the retry record,
 		// so a deletion can't complete without its tombstone.
-		await r.erasures.record(userId, snapshot.requestedAt);
+		await repos.erasures.record(userId, snapshot.requestedAt);
 
 		// First of the removals, so that a deletion which stops halfway has
 		// already erased them. They are found through the author's name, old
 		// slug first as below; no new one is kept for a marked account.
 		for (const username of usernames) {
-			await r.comment.forgetVerifiedTexts(username);
+			await repos.comment.forgetVerifiedTexts(username);
 		}
 
 		await new HandOverOwnedCommunitiesUseCase(
-			r.community,
-			r.communityMembership,
-			r.communityFollow,
-			r.user,
-			r.notification,
+			repos.community,
+			repos.communityMembership,
+			repos.communityFollow,
+			repos.user,
+			repos.notification,
 		).execute(userId);
 
 		await Promise.all([
-			r.communityMembership.removeAllByUser(userId),
-			r.communityFollow.removeAllByUser(userId),
-			r.follow.removeAllForUser(userId),
-			r.commentLike.deleteAllByUser(userId),
-			r.commentReport.deleteAllByUser(userId),
-			r.discussionLike.deleteAllByUser(userId),
-			r.discussionAnswer.detachUser(userId, {
+			repos.communityMembership.removeAllByUser(userId),
+			repos.communityFollow.removeAllByUser(userId),
+			repos.follow.removeAllForUser(userId),
+			repos.commentLike.deleteAllByUser(userId),
+			repos.commentReport.deleteAllByUser(userId),
+			repos.discussionLike.deleteAllByUser(userId),
+			repos.discussionAnswer.detachUser(userId, {
 				username: ANONYMIZED_USERNAME,
 				userId: DELETED_USER_ID,
 			}),
-			r.chapterRead.deleteAllByUser(userId),
-			r.readingSession.deleteAllByUser(userId),
-			r.emailVerificationToken.deleteByUserId(userId),
-			r.passwordResetToken.deleteByUserId(userId),
+			repos.chapterRead.deleteAllByUser(userId),
+			repos.readingSession.deleteAllByUser(userId),
+			repos.emailVerificationToken.deleteByUserId(userId),
+			repos.passwordResetToken.deleteByUserId(userId),
 		]);
 		// Slug by slug, the old one (renameFrom) first: a rename cascade still
 		// in flight moves rows old → new, so a row either is anonymized under
@@ -361,40 +361,40 @@ export class DeleteUserUseCase {
 		// swept.
 		for (const username of usernames) {
 			await Promise.all([
-				r.comment.anonymizeByUsername(username, ANONYMIZED_USERNAME),
-				r.comment.replaceModeratorRefs(username, ANONYMIZED_USERNAME),
-				r.discussion.anonymizeByUsername(username, ANONYMIZED_USERNAME),
+				repos.comment.anonymizeByUsername(username, ANONYMIZED_USERNAME),
+				repos.comment.replaceModeratorRefs(username, ANONYMIZED_USERNAME),
+				repos.discussion.anonymizeByUsername(username, ANONYMIZED_USERNAME),
 				// Notifications about the user (as recipient or actor) lose
 				// their meaning once the account is gone.
-				r.notification.deleteForUser(username),
-				r.user.replaceDisabledBy(username, ANONYMIZED_USERNAME),
-				r.readingReminder.deleteByUsername(username),
-				r.pushSubscription.deleteAllByUsername(username),
+				repos.notification.deleteForUser(username),
+				repos.user.replaceDisabledBy(username, ANONYMIZED_USERNAME),
+				repos.readingReminder.deleteByUsername(username),
+				repos.pushSubscription.deleteAllByUsername(username),
 			]);
 		}
 
 		// One community at a time: each needs two counts and the pool is small.
 		for (const communityId of snapshot.communityIds) {
 			const [memberCount, followerCount] = await Promise.all([
-				r.communityMembership.countApproved(communityId),
-				r.communityFollow.countByCommunity(communityId),
+				repos.communityMembership.countApproved(communityId),
+				repos.communityFollow.countByCommunity(communityId),
 			]);
-			await r.community.setCounters(communityId, {
+			await repos.community.setCounters(communityId, {
 				memberCount,
 				followerCount,
 			});
 		}
 		if (snapshot.discussionIds.length > 0) {
-			const likes = await r.discussionLike.countByTargets(
+			const likes = await repos.discussionLike.countByTargets(
 				"discussion",
 				snapshot.discussionIds,
 			);
-			await r.discussion.setLikeCounts(
+			await repos.discussion.setLikeCounts(
 				new Map(snapshot.discussionIds.map((id) => [id, likes.get(id) ?? 0])),
 			);
 		}
 
-		await r.user.deleteById(userId);
+		await repos.user.deleteById(userId);
 	}
 }
 
@@ -420,12 +420,15 @@ export class FinishPendingDeletionsUseCase {
 		);
 		const result: PendingRunResult = { finished: [], failed: [] };
 		// One at a time: each cascade already saturates the small pool.
-		for (const u of pending) {
+		for (const user of pending) {
 			try {
-				await this.deleteUser.execute(u.email, u.email, false);
-				result.finished.push(u._id ?? "");
+				await this.deleteUser.execute(user.email, user.email, false);
+				result.finished.push(user._id ?? "");
 			} catch (err) {
-				result.failed.push({ userId: u._id ?? "", error: describeError(err) });
+				result.failed.push({
+					userId: user._id ?? "",
+					error: describeError(err),
+				});
 			}
 		}
 		return result;
@@ -446,13 +449,16 @@ export class FinishPendingRenamesUseCase {
 	async execute(opts: { limit: number }): Promise<PendingRunResult> {
 		const pending = await this.userRepo.findPendingRenames(opts.limit);
 		const result: PendingRunResult = { finished: [], failed: [] };
-		for (const u of pending) {
+		for (const user of pending) {
 			try {
 				// Same target: the use case only finishes the pending cascade.
-				await this.updateUsername.execute(u.email, u.username);
-				result.finished.push(u._id ?? "");
+				await this.updateUsername.execute(user.email, user.username);
+				result.finished.push(user._id ?? "");
 			} catch (err) {
-				result.failed.push({ userId: u._id ?? "", error: describeError(err) });
+				result.failed.push({
+					userId: user._id ?? "",
+					error: describeError(err),
+				});
 			}
 		}
 		return result;

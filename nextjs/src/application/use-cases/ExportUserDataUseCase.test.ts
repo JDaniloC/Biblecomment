@@ -522,7 +522,7 @@ describe("ExportUserDataUseCase", () => {
 		const harness = makeHarness({
 			comments: [
 				comment({ _id: "c-edited", text: "Texto novo" }),
-				comment({ _id: "c-plain", createdAt: d("2020-01-01T00:00:00Z") }),
+				comment({ _id: "c-plain", createdAt: date("2020-01-01T00:00:00Z") }),
 			],
 			verifiedTexts: { "c-edited": "Texto verificado" },
 		});
