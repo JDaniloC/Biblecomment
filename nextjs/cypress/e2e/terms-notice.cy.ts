@@ -13,7 +13,7 @@ const CLOSE = '[aria-label="Fechar aviso sobre os Termos de Uso"]';
 const SIGN_UP = "Crie uma conta gratuita";
 const INSTALL = '[data-testid="install-banner"]';
 const TEXT =
-	"Os Termos de Uso mudaram: os comentários publicados podem ser impressos ou salvos em PDF para estudo pessoal e uso na igreja, citando o autor.";
+	"Os Termos de Uso mudaram: os comentários publicados podem ser impressos ou salvos em PDF para estudo pessoal e uso na igreja, citando o autor e sem fim comercial.";
 const ANDROID_UA =
 	"Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
 
@@ -74,11 +74,11 @@ describe("Notice of the change to the terms of use", () => {
 			const doc = $notice[0].ownerDocument;
 			const notice = box($notice[0]);
 			expect(notice.top, "below the header").to.be.gte(
-				box(doc.querySelector("header")!).bottom - 1,
+				box(doc.querySelector("header") as Element).bottom - 1,
 			);
 			const signUp = Array.from(doc.querySelectorAll("p")).find((p) =>
 				p.textContent?.includes(SIGN_UP),
-			)!;
+			) as HTMLParagraphElement;
 			expect(box(signUp).top, "above the sign-up strip").to.be.gte(
 				notice.bottom - 1,
 			);
@@ -185,7 +185,7 @@ describe("Notice of the change to the terms of use", () => {
 				expect(el.scrollWidth, "text wraps").to.be.lte(el.clientWidth);
 				expect(box(el).right, "right edge").to.be.lte(width + 1);
 				expect(
-					box(el.querySelector("button")!).right,
+					box(el.querySelector("button") as Element).right,
 					"close button on screen",
 				).to.be.lte(width);
 				expect(box(el).height, "leaves most of the screen").to.be.lte(320);
@@ -203,9 +203,9 @@ describe("Notice of the change to the terms of use", () => {
 		cy.get(INSTALL).should("be.visible");
 		cy.get(NOTICE).should(($notice) => {
 			const doc = $notice[0].ownerDocument;
-			const header = box(doc.querySelector("header")!);
+			const header = box(doc.querySelector("header") as Element);
 			expect(header.top, "install strip above the header").to.be.gte(
-				box(doc.querySelector(INSTALL)!).bottom - 1,
+				box(doc.querySelector(INSTALL) as Element).bottom - 1,
 			);
 			expect(box($notice[0]).top, "notice below the header").to.be.gte(
 				header.bottom - 1,

@@ -13,9 +13,18 @@ describe("TermsNotice", () => {
 		const html = render();
 
 		expect(html).toContain(
-			"Os Termos de Uso mudaram: os comentários publicados podem ser impressos ou salvos em PDF para estudo pessoal e uso na igreja, citando o autor.",
+			"Os Termos de Uso mudaram: os comentários publicados podem ser impressos ou salvos em PDF para estudo pessoal e uso na igreja, citando o autor e sem fim comercial.",
 		);
 		expect(html).toMatch(/<a[^>]*href="\/terms"[^>]*>Ver os Termos<\/a>/);
+	});
+
+	it("announces no use that the terms do not give", () => {
+		const terms = renderToStaticMarkup(createElement(TermsPage));
+
+		// Section 5 asks for both: the author named, and no commercial purpose.
+		expect(terms).toContain("desde que cite o autor");
+		expect(terms).toContain("não haja fim comercial");
+		expect(render()).toContain("citando o autor e sem fim comercial.");
 	});
 
 	it("is a named landmark with a named close button", () => {

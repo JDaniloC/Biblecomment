@@ -50,12 +50,12 @@ export function TermsNotice() {
 			    Google reads it on div, span and section only, not on <aside>. */}
 			<div
 				data-nosnippet
-				className="mx-auto flex max-w-6xl items-start gap-2 px-4 py-1.5"
+				className="mx-auto flex max-w-6xl items-start gap-2 px-4 py-1.5 max-[359px]:gap-1 max-[359px]:px-3"
 			>
-				<p className="m-0 min-w-0 flex-1 py-2 text-sm text-stone-700 dark:text-slate-200 sm:text-center">
+				<p className="m-0 min-w-0 flex-1 py-2 text-sm text-stone-700 dark:text-slate-200 sm:text-center max-[359px]:text-[13px]">
 					Os Termos de Uso mudaram: os comentários publicados podem ser
 					impressos ou salvos em PDF para estudo pessoal e uso na igreja,
-					citando o autor.{" "}
+					citando o autor e sem fim comercial.{" "}
 					<Link
 						href="/terms"
 						className="whitespace-nowrap font-semibold text-accent underline"

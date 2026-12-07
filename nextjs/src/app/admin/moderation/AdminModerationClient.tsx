@@ -544,11 +544,12 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 				id="main-content"
 				className="max-w-4xl mx-auto px-6 pt-8 pb-16 flex flex-col gap-6"
 			>
-				{/* Tab bar — horizontal scroll on narrow viewports. */}
+				{/* Tab bar. On a phone the four share the width, each count under its
+            name; with very large text they wrap rather than scroll away. */}
 				<nav
 					role="tablist"
 					aria-label="Seções da moderação"
-					className="flex gap-1 border-b border-slate-200 dark:border-slate-700 overflow-x-auto"
+					className="flex gap-1 border-b border-slate-200 dark:border-slate-700 overflow-x-auto max-sm:flex-wrap max-sm:justify-between max-sm:gap-0 max-[359px]:-mx-3"
 				>
 					{tabs.map((t) => {
 						const active = tab === t.id;
@@ -560,15 +561,15 @@ export default function AdminModerationClient({ user }: { user: SessionUser }) {
 								aria-selected={active}
 								data-testid={`tab-${t.id}`}
 								onClick={() => setTab(t.id)}
-								className={
+								className={`${
 									active
 										? "px-4 py-2.5 text-sm font-semibold border-b-2 border-brand text-accent whitespace-nowrap"
 										: "px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 whitespace-nowrap"
-								}
+								} max-sm:flex max-sm:flex-col max-sm:items-center max-sm:px-1 max-sm:text-[length:clamp(12px,3.5vw,13px)]`}
 							>
 								{t.label}
 								{typeof t.count === "number" && (
-									<span className="ml-1.5 text-xs font-normal text-slate-400 dark:text-slate-500">
+									<span className="ml-1.5 text-xs font-normal text-slate-400 dark:text-slate-500 max-sm:ml-0">
 										({t.count})
 									</span>
 								)}

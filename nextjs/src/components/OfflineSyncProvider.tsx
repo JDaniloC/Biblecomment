@@ -11,8 +11,13 @@ export const OFFLINE_BIBLE_PREF_KEY = "bc-offline-bible";
 
 export function isOfflineBibleEnabled(): boolean {
 	if (typeof window === "undefined") return false;
-	// Default ON — only an explicit "0" disables it.
-	return window.localStorage.getItem(OFFLINE_BIBLE_PREF_KEY) !== "0";
+	try {
+		// Default ON — only an explicit "0" disables it.
+		return window.localStorage.getItem(OFFLINE_BIBLE_PREF_KEY) !== "0";
+	} catch {
+		// Blocked storage: nowhere to keep the Bible, nor a choice to turn it off.
+		return false;
+	}
 }
 
 // Kicks off the background dataset download and warms the /leitura-offline
