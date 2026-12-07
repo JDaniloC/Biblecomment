@@ -161,9 +161,10 @@ export default async function RootPage() {
 							30.000+ versículos · Comentários · Reflexões
 						</p>
 						<p className="text-stone-500 dark:text-stone-400 text-sm md:text-base max-w-xl mx-auto pt-2">
-							O Bible Comment é um espaço para o ensino e a propagação da
-							Bíblia, a Palavra de Deus — uma bíblia comentada pela comunidade,
-							com comentário bíblico, exegese e estudos bíblicos compartilhados.
+							Aqui, os comentários são escritos por pessoas da comunidade, que
+							assinam o que publicam. O Bible Comment é um espaço para o ensino
+							e a propagação da Bíblia, a Palavra de Deus: uma bíblia comentada,
+							com comentário bíblico, exegese e estudos bíblicos.
 						</p>
 					</div>
 					<div data-tour="landing-search">
