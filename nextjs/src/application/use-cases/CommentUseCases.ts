@@ -9,7 +9,11 @@ import { ICommunityMembershipRepository } from "@/domain/repositories/ICommunity
 import { IUserRepository } from "@/domain/repositories/IUserRepository";
 import { IVerseRepository } from "@/domain/repositories/IVerseRepository";
 import { Comment } from "@/domain/entities/Comment";
-import { isActiveAccount, isEmailVerified, EmailNotVerifiedError } from "@/lib/auth-guards";
+import {
+	isActiveAccount,
+	isEmailVerified,
+	EmailNotVerifiedError,
+} from "@/lib/auth-guards";
 
 export class GetVerseCommentsUseCase {
 	constructor(private readonly commentRepo: ICommentRepository) {}

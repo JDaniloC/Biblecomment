@@ -6,20 +6,20 @@ import { Verse } from "@/domain/entities/Verse";
 import { parseBookRef } from "@/lib/parse-book-ref";
 import { ImportCommentItemSchema } from "@/lib/schemas";
 import {
-  EmailNotVerifiedError,
-  isActiveAccount,
-  isEmailVerified,
+	EmailNotVerifiedError,
+	isActiveAccount,
+	isEmailVerified,
 } from "@/lib/auth-guards";
 
 export interface ImportResult {
-  imported: number;
-  /** Already present (same verse + same text). */
-  skipped: number;
-  /**
-   * Couldn't be created: malformed row, over a per-row limit (text, tags,
-   * reference), bad reference, missing verse, or empty text.
-   */
-  failed: number;
+	imported: number;
+	/** Already present (same verse + same text). */
+	skipped: number;
+	/**
+	 * Couldn't be created: malformed row, over a per-row limit (text, tags,
+	 * reference), bad reference, missing verse, or empty text.
+	 */
+	failed: number;
 }
 
 /**
@@ -46,86 +46,103 @@ export interface ImportResult {
  * content that already existed, not new activity.
  */
 export class ImportUserCommentsUseCase {
-  constructor(
-    private readonly commentRepo: ICommentRepository,
-    private readonly verseRepo: IVerseRepository,
-    private readonly userRepo: IUserRepository,
-  ) {}
+	constructor(
+		private readonly commentRepo: ICommentRepository,
+		private readonly verseRepo: IVerseRepository,
+		private readonly userRepo: IUserRepository,
+	) {}
 
-  async execute(userId: string, items: readonly unknown[]): Promise<ImportResult> {
-    const user = await this.userRepo.findById(userId);
-    if (!user || !isActiveAccount(user)) throw new Error("Unauthorized");
-    if (!isEmailVerified(user)) throw new EmailNotVerifiedError();
-    const username = user.username;
+	async execute(
+		userId: string,
+		items: readonly unknown[],
+	): Promise<ImportResult> {
+		const user = await this.userRepo.findById(userId);
+		if (!user || !isActiveAccount(user)) throw new Error("Unauthorized");
+		if (!isEmailVerified(user)) throw new EmailNotVerifiedError();
+		const username = user.username;
 
-    if (items.length === 0) return { imported: 0, skipped: 0, failed: 0 };
+		if (items.length === 0) return { imported: 0, skipped: 0, failed: 0 };
 
-    const existing = await this.commentRepo.findByUsername(username);
-    const seen = new Set(existing.map((c) => `${c.verseId}::${c.text.trim()}`));
+		const existing = await this.commentRepo.findByUsername(username);
+		const seen = new Set(existing.map((c) => `${c.verseId}::${c.text.trim()}`));
 
-    // One lookup per distinct chapter instead of one per row.
-    const chapters = new Map<string, Promise<Verse[]>>();
-    const findVerse = async (abbrev: string, chapter: number, verseNumber: number) => {
-      const key = `${abbrev}:${chapter}`;
-      let verses = chapters.get(key);
-      if (!verses) {
-        verses = this.verseRepo.findByAbbrevAndChapter(abbrev, chapter);
-        chapters.set(key, verses);
-      }
-      return (await verses).find((v) => v.verseNumber === verseNumber) ?? null;
-    };
+		// One lookup per distinct chapter instead of one per row.
+		const chapters = new Map<string, Promise<Verse[]>>();
+		const findVerse = async (
+			abbrev: string,
+			chapter: number,
+			verseNumber: number,
+		) => {
+			const key = `${abbrev}:${chapter}`;
+			let verses = chapters.get(key);
+			if (!verses) {
+				verses = this.verseRepo.findByAbbrevAndChapter(abbrev, chapter);
+				chapters.set(key, verses);
+			}
+			return (await verses).find((v) => v.verseNumber === verseNumber) ?? null;
+		};
 
-    const toCreate: Omit<Comment, "_id" | "createdAt" | "updatedAt">[] = [];
-    let skipped = 0;
-    let failed = 0;
+		const toCreate: Omit<Comment, "_id" | "createdAt" | "updatedAt">[] = [];
+		let skipped = 0;
+		let failed = 0;
 
-    for (const raw of items) {
-      const row = ImportCommentItemSchema.safeParse(raw);
-      if (!row.success) {
-        failed++;
-        continue;
-      }
-      const { text, tags, onTitle } = row.data;
+		for (const raw of items) {
+			const row = ImportCommentItemSchema.safeParse(raw);
+			if (!row.success) {
+				failed++;
+				continue;
+			}
+			const { text, tags, onTitle } = row.data;
 
-      const parsed = parseBookRef(row.data.bookReference);
-      if (!parsed) {
-        failed++;
-        continue;
-      }
+			const parsed = parseBookRef(row.data.bookReference);
+			if (!parsed) {
+				failed++;
+				continue;
+			}
 
-      const verse = await findVerse(parsed.abbrev, parsed.chapter, parsed.verse);
-      if (!verse?._id) {
-        failed++;
-        continue;
-      }
+			const verse = await findVerse(
+				parsed.abbrev,
+				parsed.chapter,
+				parsed.verse,
+			);
+			if (!verse?._id) {
+				failed++;
+				continue;
+			}
 
-      const key = `${verse._id}::${text}`;
-      if (seen.has(key)) {
-        skipped++;
-        continue;
-      }
-      seen.add(key);
+			const key = `${verse._id}::${text}`;
+			if (seen.has(key)) {
+				skipped++;
+				continue;
+			}
+			seen.add(key);
 
-      toCreate.push({
-        verseId: verse._id,
-        username,
-        onTitle: onTitle ?? false,
-        bookReference: verse.reference ?? `${verse.abbrev} ${verse.chapter}:${verse.verseNumber}`,
-        text,
-        tags,
-      });
-    }
+			toCreate.push({
+				verseId: verse._id,
+				username,
+				onTitle: onTitle ?? false,
+				bookReference:
+					verse.reference ??
+					`${verse.abbrev} ${verse.chapter}:${verse.verseNumber}`,
+				text,
+				tags,
+			});
+		}
 
-    if (toCreate.length === 0) return { imported: 0, skipped, failed };
+		if (toCreate.length === 0) return { imported: 0, skipped, failed };
 
-    // The loop above can take a while; a deletion, disable or rename that
-    // started meanwhile must win, or the rows would escape its cascade.
-    const current = await this.userRepo.findById(userId);
-    if (!current || !isActiveAccount(current) || current.username !== username) {
-      throw new Error("Unauthorized");
-    }
+		// The loop above can take a while; a deletion, disable or rename that
+		// started meanwhile must win, or the rows would escape its cascade.
+		const current = await this.userRepo.findById(userId);
+		if (
+			!current ||
+			!isActiveAccount(current) ||
+			current.username !== username
+		) {
+			throw new Error("Unauthorized");
+		}
 
-    const imported = await this.commentRepo.createMany(toCreate);
-    return { imported, skipped, failed };
-  }
+		const imported = await this.commentRepo.createMany(toCreate);
+		return { imported, skipped, failed };
+	}
 }

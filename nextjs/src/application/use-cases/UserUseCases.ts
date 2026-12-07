@@ -77,10 +77,12 @@ export class UpdateUserProfileUseCase {
 		// Copy only the editable profile fields: `data` reaches us from a
 		// server action, and the repo $sets whatever it is given (moderator,
 		// emailVerifiedAt, renameFrom…).
-		const patch: Pick<User, "state" | "belief" | "displayName" | "showBelief"> = {};
+		const patch: Pick<User, "state" | "belief" | "displayName" | "showBelief"> =
+			{};
 		if (typeof data.state === "string") patch.state = data.state;
 		if (typeof data.belief === "string") patch.belief = data.belief;
-		if (typeof data.showBelief === "boolean") patch.showBelief = data.showBelief;
+		if (typeof data.showBelief === "boolean")
+			patch.showBelief = data.showBelief;
 		if (data.displayName !== undefined) {
 			const trimmed = String(data.displayName).trim();
 			if (trimmed.length < 1 || trimmed.length > 80) {
@@ -141,7 +143,8 @@ export class UpdateUsernameUseCase {
 			await this.cascade(user.renameFrom, user.username, user._id ?? "");
 			await r.user.clearRenameFrom(user._id ?? "");
 		}
-		if (user.username === newUsername) return { ...user, renameFrom: undefined };
+		if (user.username === newUsername)
+			return { ...user, renameFrom: undefined };
 
 		if (await r.user.isUsernameHeld(newUsername)) {
 			throw new Error("Username already taken");
@@ -153,7 +156,11 @@ export class UpdateUsernameUseCase {
 			r.notification.deleteForUser(newUsername),
 		]);
 		const oldUsername = user.username;
-		const updated = await r.user.beginRename(user._id, oldUsername, newUsername);
+		const updated = await r.user.beginRename(
+			user._id,
+			oldUsername,
+			newUsername,
+		);
 		// Another rename of this account got there first.
 		if (!updated) throw new Error("Rename conflict");
 
@@ -365,7 +372,10 @@ export class DeleteUserUseCase {
 				r.communityMembership.countApproved(communityId),
 				r.communityFollow.countByCommunity(communityId),
 			]);
-			await r.community.setCounters(communityId, { memberCount, followerCount });
+			await r.community.setCounters(communityId, {
+				memberCount,
+				followerCount,
+			});
 		}
 		if (snapshot.discussionIds.length > 0) {
 			const likes = await r.discussionLike.countByTargets(
@@ -448,7 +458,8 @@ export interface PendingRunResult {
 }
 
 function describeError(err: unknown): string {
-	const cause = err instanceof Error && err.cause !== undefined ? err.cause : err;
+	const cause =
+		err instanceof Error && err.cause !== undefined ? err.cause : err;
 	return cause instanceof Error ? cause.message : String(cause);
 }
 

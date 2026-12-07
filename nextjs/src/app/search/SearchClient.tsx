@@ -250,4 +250,3 @@ function ResultBadge({ kind }: { kind: "verse" | "comment" }) {
 		</span>
 	);
 }
-

@@ -18,7 +18,10 @@ import { PushToggle } from "@/components/PushToggle";
 const SEEN_KEY = "bc:onboarding-twa-v1-seen";
 
 function isStandalone(): boolean {
-	if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+	if (
+		typeof window === "undefined" ||
+		typeof window.matchMedia !== "function"
+	) {
 		return false;
 	}
 	return window.matchMedia("(display-mode: standalone)").matches;
@@ -83,7 +86,10 @@ export function MobileOnboardingTour() {
 			size="sm"
 			ariaLabel="Tour de boas-vindas"
 		>
-			<div className="flex flex-col items-center text-center" data-testid="onboarding-tour">
+			<div
+				className="flex flex-col items-center text-center"
+				data-testid="onboarding-tour"
+			>
 				<div className="flex justify-end w-full">
 					<button
 						type="button"
@@ -129,9 +135,7 @@ export function MobileOnboardingTour() {
 						<span
 							key={i}
 							className={`w-1.5 h-1.5 rounded-full ${
-								i === index
-									? "bg-brand"
-									: "bg-slate-300 dark:bg-slate-600"
+								i === index ? "bg-brand" : "bg-slate-300 dark:bg-slate-600"
 							}`}
 						/>
 					))}

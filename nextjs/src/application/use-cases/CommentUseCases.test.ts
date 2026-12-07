@@ -235,11 +235,7 @@ describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 			findByUsername: vi.fn().mockResolvedValue(fakeUser()),
 		} as unknown as IUserRepository;
 
-		const uc = new CreateCommentUseCase(
-			commentRepo,
-			verseRepo,
-			userRepo,
-		);
+		const uc = new CreateCommentUseCase(commentRepo, verseRepo, userRepo);
 		const c = await uc.execute({
 			verseId: "v1",
 			username: "stranger",
@@ -263,11 +259,7 @@ describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 				.mockResolvedValue(fakeUser({ emailVerifiedAt: undefined })),
 		} as unknown as IUserRepository;
 
-		const uc = new CreateCommentUseCase(
-			commentRepo,
-			verseRepo,
-			userRepo,
-		);
+		const uc = new CreateCommentUseCase(commentRepo, verseRepo, userRepo);
 
 		await expect(
 			uc.execute({
@@ -282,7 +274,16 @@ describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 	});
 
 	it.each([
-		["being deleted", { deletion: { requestedAt: new Date(), communityIds: [], discussionIds: [] } }],
+		[
+			"being deleted",
+			{
+				deletion: {
+					requestedAt: new Date(),
+					communityIds: [],
+					discussionIds: [],
+				},
+			},
+		],
 		["disabled", { disabledAt: new Date() }],
 	])("rejects a verified account that is %s", async (_label, state) => {
 		const create = vi.fn();
@@ -295,7 +296,12 @@ describe("CreateCommentUseCase (plan_community: no community gate)", () => {
 		);
 
 		await expect(
-			uc.execute({ verseId: "v1", username: "stranger", text: "olá", tags: [] }),
+			uc.execute({
+				verseId: "v1",
+				username: "stranger",
+				text: "olá",
+				tags: [],
+			}),
 		).rejects.toThrow("Unauthorized");
 		expect(create).not.toHaveBeenCalled();
 	});

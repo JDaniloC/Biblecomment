@@ -194,7 +194,8 @@ export async function findUserByEmail(email: string): Promise<FoundUser> {
 			: [],
 		sessionVersion:
 			typeof doc.sessionVersion === "number" ? doc.sessionVersion : 0,
-		pendingEmail: typeof doc.pendingEmail === "string" ? doc.pendingEmail : null,
+		pendingEmail:
+			typeof doc.pendingEmail === "string" ? doc.pendingEmail : null,
 	};
 }
 
@@ -254,7 +255,9 @@ export async function insertEmailVerificationToken(
 		.collection("users")
 		.findOne({ email: input.email.toLowerCase().trim() });
 	if (!user) {
-		throw new Error(`insertEmailVerificationToken: user ${input.email} not found`);
+		throw new Error(
+			`insertEmailVerificationToken: user ${input.email} not found`,
+		);
 	}
 	const tokenHash = crypto
 		.createHash("sha256")
@@ -678,7 +681,9 @@ export async function countUserRefs(input: {
 		["communityfollows", count("communityfollows", { userId })],
 		[
 			"follows",
-			count("follows", { $or: [{ followerId: userId }, { followingId: userId }] }),
+			count("follows", {
+				$or: [{ followerId: userId }, { followingId: userId }],
+			}),
 		],
 		["commentlikes", count("commentlikes", { userId })],
 		["commentreports", count("commentreports", { userId })],
@@ -689,10 +694,15 @@ export async function countUserRefs(input: {
 		["passwordresettokens", count("passwordresettokens", { userId })],
 		["emailverificationtokens", count("emailverificationtokens", { userId })],
 		["pushsubscriptions", count("pushsubscriptions", { username })],
-		["readingreminderpreferences", count("readingreminderpreferences", { username })],
+		[
+			"readingreminderpreferences",
+			count("readingreminderpreferences", { username }),
+		],
 		[
 			"notifications",
-			count("notifications", { $or: [{ recipient: username }, { actor: username }] }),
+			count("notifications", {
+				$or: [{ recipient: username }, { actor: username }],
+			}),
 		],
 		["comments", count("comments", { username })],
 		["discussions", count("discussions", { username })],
@@ -756,7 +766,8 @@ export async function seedDiscussionLike(
 	const user = await db
 		.collection("users")
 		.findOne({ username: input.username }, { projection: { _id: 1 } });
-	if (!user) throw new Error(`seedDiscussionLike: user ${input.username} not seeded`);
+	if (!user)
+		throw new Error(`seedDiscussionLike: user ${input.username} not seeded`);
 	await db.collection("discussionlikes").insertOne({
 		userId: String(user._id),
 		targetType: input.targetType,

@@ -31,12 +31,17 @@ function importComments(
 }
 
 /** Comment rows currently stored under `username`. */
-function commentCount(email: string, username: string): Cypress.Chainable<number> {
-	return cy.task<string>("db:getUserId", email).then((userId) =>
-		cy
-			.task<Record<string, number>>("db:countUserRefs", { userId, username })
-			.then((refs) => refs.comments),
-	);
+function commentCount(
+	email: string,
+	username: string,
+): Cypress.Chainable<number> {
+	return cy
+		.task<string>("db:getUserId", email)
+		.then((userId) =>
+			cy
+				.task<Record<string, number>>("db:countUserRefs", { userId, username })
+				.then((refs) => refs.comments),
+		);
 }
 
 describe("LGPD — self-service comment import", () => {
@@ -55,12 +60,12 @@ describe("LGPD — self-service comment import", () => {
 
 	it("refuses an unverified account with 403 and writes nothing", () => {
 		cy.loginAs(carol.email, carol.password);
-		importComments([{ bookReference: "Gn 1:1", text: "Não deveria entrar." }]).then(
-			(res) => {
-				expect(res.status).to.eq(403);
-				expect(JSON.stringify(res.body)).to.match(/verifique seu e-?mail/i);
-			},
-		);
+		importComments([
+			{ bookReference: "Gn 1:1", text: "Não deveria entrar." },
+		]).then((res) => {
+			expect(res.status).to.eq(403);
+			expect(JSON.stringify(res.body)).to.match(/verifique seu e-?mail/i);
+		});
 		commentCount(carol.email, carol.username).should("eq", 0);
 	});
 
@@ -167,7 +172,9 @@ describe("LGPD — self-service comment import", () => {
 			cy.get('[data-testid="import-requires-verification"]')
 				.should("be.visible")
 				.and("contain", "Verifique seu e-mail");
-			cy.contains("button", "Importar comentários (JSON)").should("be.disabled");
+			cy.contains("button", "Importar comentários (JSON)").should(
+				"be.disabled",
+			);
 			cy.contains("a", "Exportar meus dados (JSON)").should(
 				"have.attr",
 				"href",
@@ -178,13 +185,17 @@ describe("LGPD — self-service comment import", () => {
 		it("shows the API's reason when the import is refused", () => {
 			cy.loginAs(carol.email, carol.password);
 			cy.visit("/profile?tab=config");
-			cy.get('[data-testid="import-requires-verification"]').should("be.visible");
+			cy.get('[data-testid="import-requires-verification"]').should(
+				"be.visible",
+			);
 			// The button is disabled; drive the hidden input directly to prove
 			// the 403 message reaches the user instead of a generic error.
 			cy.get("#profile-import-file").selectFile(
 				{
 					contents: Cypress.Buffer.from(
-						JSON.stringify({ comments: [{ bookReference: "Gn 1:1", text: "Oi" }] }),
+						JSON.stringify({
+							comments: [{ bookReference: "Gn 1:1", text: "Oi" }],
+						}),
 					),
 					fileName: "backup.json",
 					mimeType: "application/json",
@@ -199,7 +210,9 @@ describe("LGPD — self-service comment import", () => {
 			cy.loginAs(users.alice.email, users.alice.password);
 			cy.visit("/profile?tab=config");
 			cy.contains("button", "Importar comentários (JSON)").should("be.enabled");
-			cy.get('[data-testid="import-requires-verification"]').should("not.exist");
+			cy.get('[data-testid="import-requires-verification"]').should(
+				"not.exist",
+			);
 		});
 	});
 });

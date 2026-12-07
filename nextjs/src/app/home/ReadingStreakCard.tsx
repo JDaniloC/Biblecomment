@@ -36,10 +36,7 @@ export function ReadingStreakCard({
 			data-read-today={readToday ? "true" : "false"}
 			className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 rounded-xl border border-orange-200 dark:border-orange-900/40 bg-orange-50 dark:bg-orange-950/20 px-5 py-4"
 		>
-			<div
-				aria-hidden="true"
-				className="shrink-0 text-3xl leading-none"
-			>
+			<div aria-hidden="true" className="shrink-0 text-3xl leading-none">
 				{readToday ? "🔥" : "📖"}
 			</div>
 			<div className="flex-1 min-w-0">

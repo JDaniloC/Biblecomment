@@ -571,8 +571,8 @@ function ChangePasswordCard({ onChanged }: { onChanged?: () => void }) {
 				Trocar senha
 			</div>
 			<p className="text-[13px] text-slate-500 dark:text-slate-400 leading-[19.5px] mb-4 mt-0">
-				Ao trocar a senha, encerramos as sessões abertas nos outros
-				dispositivos e cancelamos uma troca de e-mail pendente.
+				Ao trocar a senha, encerramos as sessões abertas nos outros dispositivos
+				e cancelamos uma troca de e-mail pendente.
 			</p>
 			<div className="flex flex-col gap-3">
 				<div className="flex flex-col gap-1.5">
@@ -867,8 +867,8 @@ function MyDataCard({
 			<p className="text-[13px] text-slate-500 dark:text-slate-400 leading-[19.5px] mb-2 mt-0">
 				Baixe um arquivo JSON com todos os dados que guardamos sobre você:
 				perfil, comentários, discussões e respostas, curtidas e denúncias,
-				comunidades, quem você segue e quem segue você, histórico e lembretes
-				de leitura, notificações e dispositivos com notificações ativas.
+				comunidades, quem você segue e quem segue você, histórico e lembretes de
+				leitura, notificações e dispositivos com notificações ativas.
 				Credenciais (como o hash da senha) ficam de fora.
 			</p>
 			<p className="text-[13px] text-slate-500 dark:text-slate-400 leading-[19.5px] mb-2 mt-0">
@@ -1870,7 +1870,9 @@ export default function ProfileClient({
 
 							{/* ── Card: Meus dados (LGPD Art. 18 - portabilidade) ── */}
 							<MyDataCard
-								emailVerified={profile ? (profile.emailVerified ?? false) : undefined}
+								emailVerified={
+									profile ? (profile.emailVerified ?? false) : undefined
+								}
 								onCommentsImported={loadComments}
 							/>
 

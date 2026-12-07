@@ -10,7 +10,10 @@ import { useConfirm } from "@/contexts/ConfirmContext";
 import type { Community } from "@/domain/entities/Community";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { PageTutorial } from "@/components/Tutorial/PageTutorial";
-import { COMMUNITY_DETAIL_TUTORIAL, COMMUNITY_DETAIL_TUTORIAL_NAME } from "@/lib/tutorial-config";
+import {
+	COMMUNITY_DETAIL_TUTORIAL,
+	COMMUNITY_DETAIL_TUTORIAL_NAME,
+} from "@/lib/tutorial-config";
 
 type CommunityTab =
 	| "comentarios"
@@ -183,7 +186,9 @@ export default function CommunityDetailClient({
 					setRole(r.role);
 				}
 			})
-			.catch(() => { /* ignore */ });
+			.catch(() => {
+				/* ignore */
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -203,7 +208,9 @@ export default function CommunityDetailClient({
 			.then((r) => {
 				if (!cancelled) setFollowing(r.following);
 			})
-			.catch(() => { /* ignore */ });
+			.catch(() => {
+				/* ignore */
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -335,7 +342,9 @@ export default function CommunityDetailClient({
 			.then((reqs) => {
 				if (!cancelled) setPending(reqs);
 			})
-			.catch(() => { /* ignore */ });
+			.catch(() => {
+				/* ignore */
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -375,7 +384,9 @@ export default function CommunityDetailClient({
 				setCommentsTotal(json.total);
 				setCommentsPage(1);
 			})
-			.catch(() => { /* ignore */ });
+			.catch(() => {
+				/* ignore */
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -553,7 +564,10 @@ export default function CommunityDetailClient({
 					← Comunidades
 				</Link>
 
-				<header data-tour="community-header" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-5">
+				<header
+					data-tour="community-header"
+					className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-5"
+				>
 					<div className="flex flex-wrap items-start justify-between gap-3">
 						<div className="min-w-0">
 							<h1
@@ -764,7 +778,10 @@ export default function CommunityDetailClient({
 												>
 													@{c.username}
 												</Link>
-												<VerifiedBadge verified={c.authorEmailVerified} size="xs" />
+												<VerifiedBadge
+													verified={c.authorEmailVerified}
+													size="xs"
+												/>
 											</span>
 											<span className="text-xs text-slate-400 dark:text-slate-500 flex-shrink-0">
 												{formatDate(c.createdAt)}

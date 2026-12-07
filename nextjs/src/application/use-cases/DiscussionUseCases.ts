@@ -8,7 +8,11 @@ import { IDiscussionLikeRepository } from "@/domain/repositories/IDiscussionLike
 import { IUserRepository } from "@/domain/repositories/IUserRepository";
 import { Discussion } from "@/domain/entities/Discussion";
 import { DiscussionAnswer } from "@/domain/entities/DiscussionAnswer";
-import { isActiveAccount, isEmailVerified, EmailNotVerifiedError } from "@/lib/auth-guards";
+import {
+	isActiveAccount,
+	isEmailVerified,
+	EmailNotVerifiedError,
+} from "@/lib/auth-guards";
 
 /**
  * Batch-enrich a list of discussions with `authorEmailVerified` (userRepo).
