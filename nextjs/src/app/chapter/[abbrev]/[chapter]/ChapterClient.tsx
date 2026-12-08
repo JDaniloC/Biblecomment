@@ -182,6 +182,9 @@ export default function ChapterClient({
 	const [listGroup, setListGroup] = useState<string | null>(null);
 	// Counts the list requests, so that only the latest answer is shown.
 	const listRequestRef = useRef(0);
+	// The latest list request failed, and the verse `comments` belongs to.
+	const [listFailed, setListFailed] = useState(false);
+	const listVerseRef = useRef<number | null>(null);
 	const [countMap, setCountMap] = useState<Record<string, number>>(
 		initialCountMap ?? {},
 	);
@@ -293,6 +296,8 @@ export default function ChapterClient({
 
 	const reading = groupInfo?.slug === community.active ? groupInfo : null;
 	const activeComments = isTitleMode ? titleComments : comments;
+	// Nothing to show because it did not come, which is not the same as none.
+	const notLoaded = listFailed && activeComments.length === 0;
 	// With a group on, its comments come first and the rest follow a heading,
 	// which stands where `rows` has a null. Nothing is left out.
 	const split =
@@ -385,6 +390,7 @@ export default function ChapterClient({
 					: await commentsService.getForChapter(book.abbrev, chapter, asked);
 				if (ticket !== listRequestRef.current) return;
 				if (verse) {
+					listVerseRef.current = verse.verseNumber;
 					setComments([
 						...((res.prioritized ?? []) as unknown as CommentData[]),
 						...((res.others ?? []) as unknown as CommentData[]),
@@ -394,17 +400,36 @@ export default function ChapterClient({
 						(res.titleComments ?? []) as unknown as CommentData[],
 					);
 				}
+				setListFailed(false);
 				setListGroup(asked);
 				applyGroup(asked, res.group);
 			} catch {
-				if (failure && ticket === listRequestRef.current) {
-					handleNotification("error", failure);
+				if (ticket !== listRequestRef.current) return;
+				// What was on screen may be another verse's: it must not stay under
+				// this one's name. A reload for another group keeps this verse's own.
+				if (!verse) {
+					if (failure) setTitleComments([]);
+				} else if (failure || listVerseRef.current !== verse.verseNumber) {
+					listVerseRef.current = null;
+					setComments([]);
 				}
+				setListFailed(true);
+				if (failure) handleNotification("error", failure);
 			} finally {
 				if (ticket === listRequestRef.current) setLoadingComments(false);
 			}
 		},
 		[book.abbrev, chapter, community.active, applyGroup, handleNotification],
+	);
+
+	/** Asks again for the list the panel is showing. */
+	const reloadList = useCallback(
+		() =>
+			loadList(
+				isTitleMode ? null : selectedVerse,
+				"Erro ao carregar comentários.",
+			),
+		[loadList, isTitleMode, selectedVerse],
 	);
 
 	// Reload the open panel's comments whenever the group changes, so the
@@ -451,6 +476,8 @@ export default function ChapterClient({
 		setComposing(false);
 		setComments([]);
 		setTitleComments([]);
+		setListFailed(false);
+		listVerseRef.current = null;
 	}, []);
 
 	// The open chapter is handled right here; anything else navigates. Letting
@@ -556,6 +583,7 @@ export default function ChapterClient({
 				.filter(([, v]) => v)
 				.map(([k]) => k);
 			setComposeSubmitting(true);
+			const listed = listRequestRef.current;
 			try {
 				const verseId = isTitleMode
 					? `${book.abbrev}/${chapter}`
@@ -588,6 +616,9 @@ export default function ChapterClient({
 					}
 				}
 				resetCompose();
+				// The list never came: the new comment alone would pass for all of
+				// it. Not if the reader has asked for another list meanwhile.
+				if (listFailed && listed === listRequestRef.current) await reloadList();
 			} finally {
 				setComposeSubmitting(false);
 			}
@@ -604,6 +635,8 @@ export default function ChapterClient({
 			handleNotification,
 			resetCompose,
 			reading,
+			listFailed,
+			reloadList,
 		],
 	);
 
@@ -1157,12 +1190,14 @@ export default function ChapterClient({
 									<span className="text-[13px] font-semibold text-slate-700 dark:text-slate-200 truncate">
 										{sidebarTitle}
 									</span>
-									<span
-										data-testid="panel-comment-count"
-										className="bg-[rgba(19,125,219,0.09)] text-brand text-[11px] font-semibold rounded-[10px] min-w-[21px] h-[18.5px] inline-flex items-center justify-center px-[7px]"
-									>
-										{activeComments.length}
-									</span>
+									{!notLoaded && (
+										<span
+											data-testid="panel-comment-count"
+											className="bg-[rgba(19,125,219,0.09)] text-brand text-[11px] font-semibold rounded-[10px] min-w-[21px] h-[18.5px] inline-flex items-center justify-center px-[7px]"
+										>
+											{activeComments.length}
+										</span>
+									)}
 								</div>
 							</div>
 							{selectedVerse &&
@@ -1448,6 +1483,20 @@ export default function ChapterClient({
 							{loadingComments ? (
 								<div className="flex justify-center py-12">
 									<div className="w-6 h-6 border-2 border-[#137ddb] border-t-transparent rounded-full animate-spin" />
+								</div>
+							) : notLoaded && !composing ? (
+								<div className="text-center py-12 px-6">
+									<p className="text-slate-500 dark:text-slate-400 text-sm">
+										Não foi possível carregar os comentários.
+									</p>
+									<Button
+										type="button"
+										onClick={reloadList}
+										variant="link"
+										className="mt-4 text-[13px]"
+									>
+										Tentar de novo
+									</Button>
 								</div>
 							) : activeComments.length === 0 && !composing ? (
 								<div className="text-center py-12 px-6">

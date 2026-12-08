@@ -56,6 +56,7 @@ const SILENT_VERSE = "Ninguém do grupo comentou este versículo ainda.";
 const SILENT_OVERVIEW =
 	"Ninguém do grupo comentou a visão geral deste capítulo ainda.";
 const OTHERS = "De outras pessoas";
+const NOT_LOADED = "Não foi possível carregar os comentários.";
 const NOT_OFFICIAL =
 	"Grupo criado por leitores. Não é um canal oficial de nenhuma igreja.";
 
@@ -215,6 +216,72 @@ describe("Comments while reading with a group", () => {
 		shouldReadInOrder(OF_GROUP, OTHERS, OVERVIEW);
 		cy.get(MARK).should("have.length", 1);
 		cy.get(PANEL).should("not.contain.text", SILENT_OVERVIEW);
+	});
+
+	it("a list that did not load is not taken from the verse before", () => {
+		visitAs(davi, CHAPTER, GROUP);
+		hydrated();
+		openVerse(2);
+		shouldReadInOrder(SILENT_VERSE, OTHERS, WATERS, DARKNESS);
+		cy.intercept(
+			{ method: "GET", pathname: VERSE_API, times: 1 },
+			{ statusCode: 500 },
+		);
+		openVerse(1);
+
+		cy.get(LIST).should("contain.text", NOT_LOADED);
+		cy.get(LIST)
+			.should("not.contain.text", DARKNESS)
+			.and("not.contain.text", SILENT_VERSE)
+			.and("not.contain.text", "Nenhum comentário ainda.");
+		cy.get(COUNT).should("not.exist");
+
+		cy.contains(`${LIST} button`, "Tentar de novo").click();
+		shouldReadInOrder(OF_GROUP, OTHERS, OUTSIDE);
+		cy.get(COUNT).should("have.text", "2");
+		cy.get(LIST).should("not.contain.text", NOT_LOADED);
+	});
+
+	it("writing after a failed load brings the whole list back", () => {
+		const written = "Comentário escrito antes de a lista aparecer.";
+		visitAs(davi, CHAPTER, GROUP);
+		hydrated();
+		openVerse(2);
+		shouldReadInOrder(SILENT_VERSE, OTHERS, WATERS, DARKNESS);
+		cy.intercept(
+			{ method: "GET", pathname: VERSE_API, times: 1 },
+			{ statusCode: 500 },
+		);
+		openVerse(1);
+		cy.get(LIST).should("contain.text", NOT_LOADED);
+
+		cy.contains(`${PANEL} button`, "Comentar").click();
+		cy.get('[data-testid="comment-composer-textarea"]').type(
+			longEnough(written),
+			{ delay: 0 },
+		);
+		cy.contains("button", "Publicar comentário").click();
+
+		shouldReadInOrder(OF_GROUP, OTHERS, written, OUTSIDE);
+		cy.get(COUNT).should("have.text", "3");
+		cy.get(PANEL).should("not.contain.text", SILENT_VERSE);
+	});
+
+	it("an overview that did not load does not say there is none", () => {
+		visitAs(davi, CHAPTER, GROUP);
+		hydrated();
+		openVerse(2);
+		cy.get(STRIP).should("be.visible");
+		cy.intercept(
+			{ method: "GET", pathname: "/api/comments/chapter/gn/1", times: 1 },
+			{ statusCode: 500 },
+		);
+		openOverview();
+
+		cy.get(LIST)
+			.should("contain.text", NOT_LOADED)
+			.and("not.contain.text", "Nenhum comentário ainda.")
+			.and("not.contain.text", DARKNESS);
 	});
 
 	it("without a group the comments show as one list", () => {
