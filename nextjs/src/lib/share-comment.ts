@@ -9,6 +9,7 @@ import {
 	clipSources,
 	countedLength,
 } from "./comment-sources";
+import { parseBookRef } from "./parse-book-ref";
 
 export interface ShareableComment {
 	_id?: string;
@@ -63,6 +64,23 @@ export function formatCommentReference(
 /** In-app verse hash path (no origin) for client-side forwarding. */
 export function verseDeepLinkPath(verse: ShareVerseCoords): string {
 	return `/verses/${verse.abbrev}/${verse.chapter}#${verse.verseNumber}`;
+}
+
+/**
+ * The chapter with one comment to be shown: the reader opens the comments of
+ * the verse in the address, or of the whole chapter when there is none. Null
+ * when the reference names no passage.
+ */
+export function commentDeepLinkPath(comment: {
+	_id: string;
+	bookReference: string;
+	onTitle?: boolean;
+}): string | null {
+	const passage = parseBookRef(comment.bookReference);
+	if (!passage) return null;
+	const chapter = `/verses/${passage.abbrev}/${passage.chapter}`;
+	const verse = comment.onTitle ? "" : `#${passage.verse}`;
+	return `${chapter}?c=${encodeURIComponent(comment._id)}${verse}`;
 }
 
 /**
