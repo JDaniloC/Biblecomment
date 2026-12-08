@@ -169,6 +169,29 @@ describe("Who participates in a group", () => {
 			.and("not.contain.text", "@marta");
 	});
 
+	it("a leader who leaves loses the tab of requests as well", () => {
+		login(marta);
+		cy.request(MEMBERS_API).then((res) => {
+			const row = (
+				res.body.members as { userId: string; username: string }[]
+			).find((member) => member.username === noemi.username);
+			cy.request("POST", `/api/communities/${GROUP}/moderators/${row?.userId}`);
+		});
+		login(noemi);
+		cy.visit(PAGE);
+		cy.get('[data-testid="community-tab-solicitacoes"]').click();
+		cy.get('[data-testid="community-moderation"]').should(
+			"contain.text",
+			"@lia",
+		);
+
+		cy.get(TOGGLE).find("button").click();
+
+		cy.get('[data-testid="community-comments"]').should("be.visible");
+		cy.get('[data-testid="community-tab-solicitacoes"]').should("not.exist");
+		cy.get("main").should("not.contain.text", "@lia");
+	});
+
 	it("the API gives the list to participants and site moderators only", () => {
 		status(MEMBERS_API).should("eq", 401);
 		for (const outsider of [davi, lia]) {

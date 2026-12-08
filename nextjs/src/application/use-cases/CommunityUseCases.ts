@@ -327,14 +327,14 @@ export class ListCommunityMembersUseCase {
 		// (alphabetical). Tie-breaking on username keeps the order stable
 		// between refreshes so the UI doesn't visually shuffle on re-fetch.
 		return rows
-			.map((m): CommunityMemberView => {
-				const user = userById.get(m.userId);
+			.map((row): CommunityMemberView => {
+				const user = userById.get(row.userId);
 				return {
-					userId: m.userId,
+					userId: row.userId,
 					username: user?.username ?? null,
-					role: m.role ?? "member",
-					isCreator: m.userId === c.createdBy,
-					joinedAt: m.joinedAt,
+					role: row.role ?? "member",
+					isCreator: row.userId === c.createdBy,
+					joinedAt: row.joinedAt,
 					emailVerified: !!user?.emailVerifiedAt,
 				};
 			})

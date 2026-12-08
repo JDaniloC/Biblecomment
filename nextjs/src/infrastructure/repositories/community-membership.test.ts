@@ -15,14 +15,14 @@ beforeAll(async () => {
 	server = await MongoMemoryServer.create();
 	// The connection reads the address when it is first imported.
 	vi.stubEnv("MONGODB_URI", server.getUri("biblecomment-join"));
-	const { MongoCommunityMembershipRepository } =
+	const { MongoCommunityMembershipRepository: Memberships } =
 		await import("./MongoCommunityMembershipRepository");
 	const { MongoNotificationRepository } =
 		await import("./MongoNotificationRepository");
 	const { connectToDatabase } =
 		await import("@/infrastructure/database/connection");
 	await connectToDatabase();
-	memberships = new MongoCommunityMembershipRepository();
+	memberships = new Memberships();
 	notices = new MongoNotificationRepository();
 }, 120_000);
 

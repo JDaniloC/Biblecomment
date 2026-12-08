@@ -171,11 +171,15 @@ export default function CommunityDetailClient({
 	>([]);
 
 	// Participants and site moderators get the people of the community; the
-	// others get counts. Leaving takes the "Membros" tab away, so the notes
-	// are shown in its place.
+	// others get counts. Requests are for its leaders. Leaving takes those
+	// tabs away, so the notes are shown in their place.
 	const showPeople = canSeeMemberNames(viewer, status);
-	const shownTab =
-		activeTab === "membros" && !showPeople ? "comentarios" : activeTab;
+	const isModerator =
+		isCreator || (role === "moderator" && status === "approved");
+	const tabIsGone =
+		(activeTab === "membros" && !showPeople) ||
+		(activeTab === "solicitacoes" && !isModerator);
+	const shownTab = tabIsGone ? "comentarios" : activeTab;
 
 	// Resolve the viewer's role (the server only sends the status).
 	useEffect(() => {
@@ -491,8 +495,6 @@ export default function CommunityDetailClient({
 					),
 		[members, memberFilter],
 	);
-
-	const isModerator = role === "moderator" || isCreator;
 
 	const participants = (
 		<>
