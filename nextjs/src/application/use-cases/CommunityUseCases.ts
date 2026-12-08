@@ -15,6 +15,15 @@ export const MAX_COMMUNITIES_PER_USER = 3;
 
 export const COMMUNITY_SLUG_PATTERN = /^[a-z0-9-]{2,40}$/;
 
+/** Addresses the site keeps for its own pages and endpoints. */
+const RESERVED_COMMUNITY_SLUGS = new Set([
+	"new",
+	"mine",
+	"me",
+	"novo",
+	"criar",
+]);
+
 export interface CreateCommunityInput {
 	actorEmail: string;
 	slug: string;
@@ -32,7 +41,8 @@ export class CreateCommunityUseCase {
 
 	async execute(input: CreateCommunityInput): Promise<Community> {
 		const actor = await this.userRepo.findByEmail(input.actorEmail);
-		if (!actor?._id || !isActiveAccount(actor)) throw new Error("Actor not found");
+		if (!actor?._id || !isActiveAccount(actor))
+			throw new Error("Actor not found");
 
 		// Gate: only verified users may create communities.
 		if (!isEmailVerified(actor)) {
@@ -42,6 +52,9 @@ export class CreateCommunityUseCase {
 		const slug = input.slug.trim().toLowerCase();
 		if (!COMMUNITY_SLUG_PATTERN.test(slug)) {
 			throw new Error("Invalid slug");
+		}
+		if (RESERVED_COMMUNITY_SLUGS.has(slug)) {
+			throw new Error("Slug already in use");
 		}
 		const name = input.name.trim();
 		if (name.length < 2 || name.length > 60) throw new Error("Invalid name");
@@ -286,19 +299,17 @@ export class ListCommunityMembersUseCase {
 		// (alphabetical). Tie-breaking on username keeps the order stable
 		// between refreshes so the UI doesn't visually shuffle on re-fetch.
 		return rows
-			.map(
-				(m): CommunityMemberView => {
-					const user = userById.get(m.userId);
-					return {
-						userId: m.userId,
-						username: user?.username ?? null,
-						role: m.role ?? "member",
-						isCreator: m.userId === c.createdBy,
-						joinedAt: m.joinedAt,
-						emailVerified: !!user?.emailVerifiedAt,
-					};
-				},
-			)
+			.map((m): CommunityMemberView => {
+				const user = userById.get(m.userId);
+				return {
+					userId: m.userId,
+					username: user?.username ?? null,
+					role: m.role ?? "member",
+					isCreator: m.userId === c.createdBy,
+					joinedAt: m.joinedAt,
+					emailVerified: !!user?.emailVerifiedAt,
+				};
+			})
 			.sort((a, b) => {
 				if (a.isCreator !== b.isCreator) return a.isCreator ? -1 : 1;
 				if (a.role !== b.role) return a.role === "moderator" ? -1 : 1;
@@ -629,9 +640,9 @@ export class HandOverOwnedCommunitiesUseCase {
 		).filter((m) => m.userId !== leavingUserId);
 		if (candidates.length === 0) return null;
 		const live = new Map(
-			(
-				await this.userRepo.findManyByIds(candidates.map((m) => m.userId))
-			).map((u) => [u._id, u]),
+			(await this.userRepo.findManyByIds(candidates.map((m) => m.userId))).map(
+				(u) => [u._id, u],
+			),
 		);
 		for (const m of candidates) {
 			const user = live.get(m.userId);

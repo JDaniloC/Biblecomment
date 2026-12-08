@@ -144,6 +144,29 @@ describe("CreateCommunityUseCase", () => {
 		).rejects.toThrow(/slug/i);
 	});
 
+	it.each(["new", "mine", "me", "novo", "criar", "NEW"])(
+		"treats the reserved address %s as taken",
+		async (slug) => {
+			await expect(
+				usecase.execute({
+					actorEmail: "alice@example.com",
+					slug,
+					name: "Reservado",
+				}),
+			).rejects.toThrow("Slug already in use");
+			expect(await communityRepo.countCreatedBy("u-alice")).toBe(0);
+		},
+	);
+
+	it("accepts an address that only starts like a reserved one", async () => {
+		const c = await usecase.execute({
+			actorEmail: "alice@example.com",
+			slug: "news",
+			name: "News",
+		});
+		expect(c.slug).toBe("news");
+	});
+
 	it("rejects duplicate slugs", async () => {
 		await usecase.execute({
 			actorEmail: "alice@example.com",
@@ -189,7 +212,11 @@ describe("CreateCommunityUseCase", () => {
 	it("rejects an actor whose account is being deleted", async () => {
 		const deleting: User = {
 			...alice,
-			deletion: { requestedAt: new Date(), communityIds: [], discussionIds: [] },
+			deletion: {
+				requestedAt: new Date(),
+				communityIds: [],
+				discussionIds: [],
+			},
 		};
 		const uc = new CreateCommunityUseCase(
 			communityRepo,
@@ -199,14 +226,20 @@ describe("CreateCommunityUseCase", () => {
 		);
 
 		await expect(
-			uc.execute({ actorEmail: "alice@example.com", slug: "reformados", name: "Reformados" }),
+			uc.execute({
+				actorEmail: "alice@example.com",
+				slug: "reformados",
+				name: "Reformados",
+			}),
 		).rejects.toThrow(/actor/i);
 		expect(await communityRepo.findBySlug("reformados")).toBeNull();
 	});
 
 	it("rejects when actor email is not verified", async () => {
 		const unverifiedAlice: User = { ...alice, emailVerifiedAt: undefined };
-		const localUserRepo = makeUserRepo({ "alice@example.com": unverifiedAlice });
+		const localUserRepo = makeUserRepo({
+			"alice@example.com": unverifiedAlice,
+		});
 		const uc = new CreateCommunityUseCase(
 			communityRepo,
 			localUserRepo,
@@ -507,7 +540,9 @@ describe("Community follow use-cases (plan_community follow-up)", () => {
 					targetUserId: "u1",
 				}),
 			).rejects.toThrow(/não encontrada/i);
-			expect(await membershipRepo.getStatus("u1", communityId)).toBe("approved");
+			expect(await membershipRepo.getStatus("u1", communityId)).toBe(
+				"approved",
+			);
 			expect((await communityRepo.findBySlug("alpha"))?.memberCount).toBe(1);
 		});
 	});
@@ -554,7 +589,7 @@ describe("ListCommunityMembersUseCase", () => {
 				),
 			findAll: async () => [],
 			findAllPaginated: async () => [],
-		findForModeration: async () => ({ items: [], nextCursor: null }),
+			findForModeration: async () => ({ items: [], nextCursor: null }),
 			create: async () => ({}) as User,
 			updatePasswordById: async () => null,
 			update: async () => null,
@@ -646,7 +681,7 @@ describe("ListCommunityFollowersUseCase", () => {
 				),
 			findAll: async () => [],
 			findAllPaginated: async () => [],
-		findForModeration: async () => ({ items: [], nextCursor: null }),
+			findForModeration: async () => ({ items: [], nextCursor: null }),
 			create: async () => ({}) as User,
 			updatePasswordById: async () => null,
 			update: async () => null,
