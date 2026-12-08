@@ -134,7 +134,7 @@ function toState(user: User | null, fetchedAt: number): CachedState {
 			username: user.username,
 			name: user.displayName ?? user.username,
 			moderator: user.moderator ?? false,
-			emailVerified: !!user.emailVerifiedAt,
+			emailVerified: Boolean(user.emailVerifiedAt),
 			pendingEmail: user.pendingEmail ?? null,
 			sessionVersion: user.sessionVersion ?? 0,
 		},
@@ -211,11 +211,11 @@ export function createSessionRevalidator(
 			if (!opts?.fresh) {
 				const notBefore = opts?.notBefore ?? -Infinity;
 				const minVersion = opts?.minSessionVersion ?? 0;
-				const t = now();
+				const currentTime = now();
 				const hit = cache.get(userId);
 				if (hit) {
 					if (
-						hit.fetchedAt + ttlMs > t &&
+						hit.fetchedAt + ttlMs > currentTime &&
 						hit.fetchedAt >= notBefore &&
 						!predatesVersion(hit, minVersion)
 					) {
@@ -227,7 +227,7 @@ export function createSessionRevalidator(
 				if (
 					pending &&
 					pending.startedAt >= notBefore &&
-					t - pending.startedAt < maxInflightAgeMs
+					currentTime - pending.startedAt < maxInflightAgeMs
 				) {
 					const joined = await pending.promise;
 					// The shared read started before the bump: read again, once.
@@ -249,8 +249,8 @@ export function createSessionRevalidator(
 }
 
 declare global {
-	// eslint-disable-next-line no-var
-	var sessionRevalidator: SessionRevalidator | undefined;
+	// skipcq: JS-0102 - a global is declared with "var"
+	var sessionRevalidator: SessionRevalidator | undefined; // eslint-disable-line no-var
 }
 
 let userRepo: MongoUserRepository | null = null;
