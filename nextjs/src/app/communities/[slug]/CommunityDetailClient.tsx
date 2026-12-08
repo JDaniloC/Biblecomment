@@ -21,10 +21,7 @@ import { verseDeepLinkPath } from "@/lib/share-comment";
 import { canSeeMemberNames } from "@/lib/auth-guards";
 
 type CommunityTab =
-	| "comentarios"
-	| "membros"
-	| "solicitacoes"
-	| "configuracoes";
+	"comentarios" | "membros" | "solicitacoes" | "configuracoes";
 
 type Status = "none" | "pending" | "approved";
 

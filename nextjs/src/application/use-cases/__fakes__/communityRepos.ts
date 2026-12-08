@@ -106,13 +106,11 @@ export function makeFollowRepo(): ICommunityFollowRepository & {
 		async listForUser(userId) {
 			return [...rows.entries()]
 				.filter(([k]) => k.startsWith(`${userId}::`))
-				.map(
-					([k, t]): CommunityFollow => ({
-						userId: k.split("::")[0],
-						communityId: k.split("::")[1],
-						followedAt: t,
-					}),
-				);
+				.map(([k, t]): CommunityFollow => ({
+					userId: k.split("::")[0],
+					communityId: k.split("::")[1],
+					followedAt: t,
+				}));
 		},
 		async countByCommunity(communityId) {
 			return [...rows.keys()].filter((k) => k.endsWith(`::${communityId}`))
