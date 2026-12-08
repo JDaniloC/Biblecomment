@@ -258,11 +258,7 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		return docs.map((d) => d.userId);
 	}
 
-	/**
-	 * `approvedUserIds` for many communities in one query, keyed by
-	 * communityId; communities without approved members are absent. Feeds
-	 * the sitemap, so it lives here rather than on the interface.
-	 */
+	// skipcq: JS-0105
 	async approvedUserIdsByCommunity(
 		communityIds: string[],
 	): Promise<Record<string, string[]>> {

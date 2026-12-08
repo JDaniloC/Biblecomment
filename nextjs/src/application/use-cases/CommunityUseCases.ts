@@ -335,7 +335,8 @@ export class ListCommunityMembersUseCase {
 	async execute(slug: string): Promise<CommunityMemberView[]> {
 		const c = await this.communities.findBySlug(slug);
 		if (!c?._id) return [];
-		const rows = await this.memberships.listByStatus(c._id, "approved");
+		// Whoever is counted as participating is listed, status written or not.
+		const rows = await this.memberships.listApprovedOrdered(c._id);
 		if (rows.length === 0) return [];
 		const users = await this.userRepo.findManyByIds(rows.map((m) => m.userId));
 		const userById = new Map(users.map((u) => [u._id ?? "", u]));

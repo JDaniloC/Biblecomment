@@ -197,6 +197,28 @@ export class MongoCommentRepository implements ICommentRepository {
 	}
 
 	// skipcq: JS-0105
+	async lastCreatedAtByUsernames(
+		usernames: string[],
+	): Promise<Record<string, string>> {
+		if (usernames.length === 0) return {};
+		await connectToDatabase();
+		const rows = await CommentModel.aggregate<{
+			_id: string;
+			last: Date | null;
+		}>([
+			{ $match: { username: { $in: usernames }, ...NOT_HIDDEN } },
+			{ $group: { _id: "$username", last: { $max: "$createdAt" } } },
+		]);
+		const byUsername: Record<string, string> = {};
+		for (const row of rows) {
+			if (row.last instanceof Date) {
+				byUsername[row._id] = row.last.toISOString();
+			}
+		}
+		return byUsername;
+	}
+
+	// skipcq: JS-0105
 	async findByUsername(username: string): Promise<Comment[]> {
 		await connectToDatabase();
 		const docs = await CommentModel.find({ username }).sort({ createdAt: -1 });

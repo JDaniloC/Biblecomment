@@ -62,6 +62,7 @@ vi.mock("@/application/use-cases/CommentUseCases", () => ({
 						username: "noemi",
 						bookReference: "Gn 1:1",
 						tags: [],
+						onTitle: true,
 					},
 				],
 				total: 1,
@@ -71,6 +72,7 @@ vi.mock("@/application/use-cases/CommentUseCases", () => ({
 vi.mock("./CommunityDetailClient", () => ({ default: vi.fn() }));
 
 const { default: DetailPage } = await import("./page");
+const notesRoute = await import("@/app/api/communities/[slug]/comments/route");
 
 const render = async () =>
 	(await DetailPage({ params: Promise.resolve({ slug: "Alpha" }) })).props;
@@ -112,6 +114,16 @@ describe("the community page", () => {
 		const props = await render();
 
 		expect(props.initialComments[0].username).toBe("noemi");
+	});
+
+	it("tells a comment about the whole chapter apart", async () => {
+		const res = await notesRoute.GET(
+			new Request("http://localhost/api/communities/alpha/comments"),
+			{ params: Promise.resolve({ slug: "alpha" }) },
+		);
+
+		expect((await render()).initialComments[0].onTitle).toBe(true);
+		expect((await res.json()).items[0].onTitle).toBe(true);
 	});
 
 	it("keeps the creator's name from a visitor", async () => {

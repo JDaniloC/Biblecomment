@@ -87,6 +87,13 @@ export interface ICommunityMembershipRepository {
 	): Promise<CommunityMembership | null>;
 	countApproved(communityId: string): Promise<number>;
 	approvedUserIds(communityId: string): Promise<string[]>;
+	/**
+	 * `approvedUserIds` for many communities in one query, keyed by
+	 * communityId; communities without approved members are absent.
+	 */
+	approvedUserIdsByCommunity(
+		communityIds: string[],
+	): Promise<Record<string, string[]>>;
 	setRole(
 		userId: string,
 		communityId: string,

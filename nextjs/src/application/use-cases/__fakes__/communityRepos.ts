@@ -269,6 +269,16 @@ export function makeMembershipRepo(): ICommunityMembershipRepository & {
 				)
 				.map(([k]) => split(k)[0]);
 		},
+		approvedUserIdsByCommunity(communityIds) {
+			const byCommunity: Record<string, string[]> = {};
+			for (const [rowKey, row] of rows) {
+				const [userId, communityId] = split(rowKey);
+				if (row.status !== "approved") continue;
+				if (!communityIds.includes(communityId)) continue;
+				(byCommunity[communityId] ??= []).push(userId);
+			}
+			return Promise.resolve(byCommunity);
+		},
 		async setRole(userId, communityId, role) {
 			const r = rows.get(key(userId, communityId));
 			if (!r || r.role === role) return false;
