@@ -223,7 +223,7 @@ The TWA inherits these from the PWA automatically:
   follower, badge). Requires VAPID env (below); disabled gracefully when
   absent.
 - **Manifest**: `id`, `screenshots`, `shortcuts` (Ler/Buscar/Discussões/
-  Comunidades), `share_target` (shared text → `/search?q=`),
+  Grupos), `share_target` (shared text → `/search?q=`),
   `launch_handler` (navigate-existing).
 
 ### Web Push setup

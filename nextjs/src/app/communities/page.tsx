@@ -39,6 +39,6 @@ export default async function CommunitiesPage() {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-	title: "Comunidades — Bible Comment",
-	description: "Descubra e participe de comunidades de estudo bíblico.",
+	title: "Grupos",
+	description: "Grupos para ler a Bíblia juntos.",
 };

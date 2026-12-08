@@ -13,6 +13,7 @@ import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCom
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import { MongoVerseRepository } from "@/infrastructure/repositories/MongoVerseRepository";
 import { BRAND_NAME } from "@/lib/brand";
+import { GROUP_NOT_OFFICIAL } from "@/lib/group-copy";
 import { buildPrintableChapter, printHref } from "@/lib/print-chapter";
 import { PrintActions } from "./PrintActions";
 import { PrintDocument } from "./PrintDocument";
@@ -113,7 +114,7 @@ export default async function PrintChapterPage({
 	if (community && showAll) {
 		subtitle = "Todos os comentários";
 	} else if (community) {
-		subtitle = `Somente membros da comunidade ${community.name}`;
+		subtitle = `Somente membros do grupo ${community.name}`;
 		emptyMessage = `Nenhum comentário de membros de ${community.name} neste capítulo.`;
 	}
 
@@ -142,7 +143,7 @@ export default async function PrintChapterPage({
 						{[
 							{
 								all: false,
-								label: "Só da comunidade",
+								label: "Só do grupo",
 								count: select(true).total,
 							},
 							{ all: true, label: "Todos", count: select(false).total },
@@ -173,6 +174,7 @@ export default async function PrintChapterPage({
 				chapter={chapter}
 				data={data}
 				subtitle={subtitle}
+				note={community && !showAll ? GROUP_NOT_OFFICIAL : undefined}
 				emptyMessage={emptyMessage}
 				address={`${base}${chapterPath}`}
 				generatedAt={new Date()}

@@ -3,35 +3,14 @@ import { connectToDatabase } from "@/infrastructure/database/connection";
 import { CommentModel } from "@/infrastructure/database/models/CommentModel";
 import { VerseModel } from "@/infrastructure/database/models/VerseModel";
 import { auth } from "@/lib/auth";
-import { buildLikeStats } from "@/lib/comment-enrich";
+import { buildLikeStats, findReadingGroup } from "@/lib/comment-enrich";
 import { badRequest, serverError } from "@/lib/get-session";
-import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCommunityRepository";
-import { MongoCommunityMembershipRepository } from "@/infrastructure/repositories/MongoCommunityMembershipRepository";
-import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import { MongoDiscussionRepository } from "@/infrastructure/repositories/MongoDiscussionRepository";
 import { partitionByApproved } from "@/lib/community-prioritization";
 
 type Params = { abbrev: string; chapter: string; verse: string };
 
 export const dynamic = "force-dynamic";
-
-/**
- * Usernames approved in the reader's active community (`?community=slug`).
- * Empty / missing / unknown slug → empty set ⇒ everything in `others`.
- * Comment↔community is derived from approved membership (plan_community).
- */
-async function approvedUsernames(url: URL): Promise<Set<string>> {
-	const slug = url.searchParams.get("community")?.trim().toLowerCase();
-	if (!slug) return new Set();
-	const community = await new MongoCommunityRepository().findBySlug(slug);
-	if (!community?._id) return new Set();
-	const ids = await new MongoCommunityMembershipRepository().approvedUserIds(
-		community._id,
-	);
-	if (ids.length === 0) return new Set();
-	const users = await new MongoUserRepository().findManyByIds(ids);
-	return new Set(users.map((u) => u.username));
-}
 
 export async function GET(
 	req: Request,
@@ -76,6 +55,8 @@ export async function GET(
 			comments.map((c) => c._id.toString()),
 		);
 
+		const { group, usernames } = await findReadingGroup(req, session?.user?.id);
+
 		const titleComments = comments
 			.filter((c) => c.onTitle)
 			.map((c) => ({
@@ -89,7 +70,7 @@ export async function GET(
 				likedByMe: stats.likedByViewer.has(c._id.toString()),
 				verified: c.verified ?? false,
 				verifiedBy: c.verifiedBy,
-				communitySlug: c.communitySlug,
+				fromGroup: usernames.has(c.username),
 				onTitle: c.onTitle,
 				discussionCount: discCounts.get(c._id.toString()) ?? 0,
 			}));
@@ -107,7 +88,7 @@ export async function GET(
 				likedByMe: stats.likedByViewer.has(c._id.toString()),
 				verified: c.verified ?? false,
 				verifiedBy: c.verifiedBy,
-				communitySlug: c.communitySlug,
+				fromGroup: usernames.has(c.username),
 				verseId: c.verseId.toString(),
 				onTitle: c.onTitle,
 				discussionCount: discCounts.get(c._id.toString()) ?? 0,
@@ -115,10 +96,10 @@ export async function GET(
 
 		const { prioritized, others } = partitionByApproved(
 			verseComments,
-			await approvedUsernames(new URL(req.url)),
+			usernames,
 		);
 
-		return NextResponse.json({ titleComments, prioritized, others });
+		return NextResponse.json({ titleComments, prioritized, others, group });
 	} catch (err) {
 		return serverError(err);
 	}

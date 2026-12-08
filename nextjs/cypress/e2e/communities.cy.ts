@@ -81,7 +81,7 @@ describe("Communities — Phase 4.2 (CRUD + join/leave)", () => {
 		cy.get('[data-testid="community-member-count"]').should("have.text", "1");
 		cy.get('[data-testid="community-membership-toggle"]')
 			.should("have.attr", "data-status", "none")
-			.and("contain.text", "Solicitar entrada")
+			.and("contain.text", "Pedir para participar")
 			.find("button")
 			.click();
 
@@ -159,7 +159,7 @@ describe("Communities — Phase 4.2 (CRUD + join/leave)", () => {
 		});
 	});
 
-	it("anonymous users see no Criar / Entrar controls", () => {
+	it("anonymous users see no create or membership controls", () => {
 		cy.loginAs(users.alice.email, users.alice.password);
 		cy.request("POST", "/api/communities", {
 			slug: "public",
@@ -171,5 +171,6 @@ describe("Communities — Phase 4.2 (CRUD + join/leave)", () => {
 		cy.get('[data-testid="community-create-link"]').should("not.exist");
 		cy.visit("/communities/public");
 		cy.get('[data-testid="community-membership-toggle"]').should("not.exist");
+		cy.get('[data-testid="read-with-group-login"]').should("be.visible");
 	});
 });

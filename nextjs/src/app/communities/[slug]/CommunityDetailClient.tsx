@@ -19,6 +19,9 @@ import { CommentText } from "@/components/CommentText";
 import { parseBookRef } from "@/lib/parse-book-ref";
 import { verseDeepLinkPath } from "@/lib/share-comment";
 import { canSeeMemberNames } from "@/lib/auth-guards";
+import { GROUP_NOT_OFFICIAL } from "@/lib/group-copy";
+import { GroupActions } from "./GroupActions";
+import { useReadWithGroup } from "./useReadWithGroup";
 
 type CommunityTab =
 	"comentarios" | "membros" | "solicitacoes" | "configuracoes";
@@ -102,6 +105,9 @@ export interface CommunityCommentItem {
 interface Props {
 	community: PublicCommunity;
 	initialStatus: Status;
+	initialRole: "member" | "moderator";
+	/** The group is on the viewer's list. */
+	initialFollowing: boolean;
 	isCreator: boolean;
 	/** Sent only to who may see the people of the community. */
 	creatorUsername?: string;
@@ -148,6 +154,8 @@ function isStaleRequestError(err: unknown): boolean {
 export default function CommunityDetailClient({
 	community,
 	initialStatus,
+	initialRole,
+	initialFollowing,
 	isCreator,
 	creatorUsername,
 	viewer,
@@ -158,7 +166,7 @@ export default function CommunityDetailClient({
 	const confirm = useConfirm();
 	const router = useRouter();
 	const [status, setStatus] = useState<Status>(initialStatus);
-	const [role, setRole] = useState<"member" | "moderator">("member");
+	const [role, setRole] = useState(initialRole);
 	const [memberCount, setMemberCount] = useState(community.memberCount);
 	const [busy, setBusy] = useState(false);
 	const [activeTab, setActiveTab] = useState<CommunityTab>("comentarios");
@@ -178,7 +186,7 @@ export default function CommunityDetailClient({
 		(activeTab === "solicitacoes" && !isModerator);
 	const shownTab = tabIsGone ? "comentarios" : activeTab;
 
-	// Resolve the viewer's role (the server only sends the status).
+	// Asked again on arrival: the server's page may be an older copy.
 	useEffect(() => {
 		if (!viewer) return undefined;
 		let cancelled = false;
@@ -198,26 +206,12 @@ export default function CommunityDetailClient({
 		};
 	}, [viewer, community.slug]);
 
-	// Follow is orthogonal to membership (plan_community follow-up). Resolve
-	// the follow flag separately so the "Seguir/Seguindo" toggle reflects
-	// the viewer's actual state on first paint after hydration.
-	const [following, setFollowing] = useState(false);
-	const [followBusy, setFollowBusy] = useState(false);
-	useEffect(() => {
-		if (!viewer) return undefined;
-		let cancelled = false;
-		communityService
-			.myFollowStatus(community.slug)
-			.then((r) => {
-				if (!cancelled) setFollowing(r.following);
-			})
-			.catch(() => {
-				/* ignore */
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [viewer, community.slug]);
+	// Reading with the group is apart from taking part in it.
+	const reader = useReadWithGroup(
+		community.slug,
+		viewer?.username,
+		initialFollowing,
+	);
 
 	// Approved members list, asked for only when the "Membros" tab exists. Mod
 	// toggle stays gated to the creator below.
@@ -257,21 +251,21 @@ export default function CommunityDetailClient({
 	async function handleDeleteCommunity() {
 		if (busy) return;
 		const ok = await confirm({
-			title: `Excluir a comunidade "${community.name}"?`,
+			title: `Excluir o grupo "${community.name}"?`,
 			description:
-				"Esta ação é irreversível. Os vínculos de membros e seguidores serão removidos, e a página da comunidade deixará de existir. Os comentários dos integrantes permanecem em seus versículos, mas perdem a priorização desta comunidade.",
-			confirmLabel: "Excluir comunidade",
+				"Não dá para desfazer. A página e a lista de participantes são apagadas. Os comentários continuam nos versículos, mas deixam de aparecer primeiro para quem lê com o grupo.",
+			confirmLabel: "Excluir grupo",
 			variant: "danger",
 		});
 		if (!ok) return;
 		setBusy(true);
 		try {
 			await communityService.delete(community.slug);
-			handleNotification("success", "Comunidade excluída.");
+			reader.forget();
+			handleNotification("success", "Grupo excluído.");
 			router.push("/communities");
-		} catch (err) {
-			const msg = err instanceof Error ? err.message : "Erro ao excluir.";
-			handleNotification("error", msg);
+		} catch {
+			handleNotification("error", "Não foi possível excluir o grupo.");
 			setBusy(false);
 		}
 	}
@@ -398,7 +392,7 @@ export default function CommunityDetailClient({
 			const result = await communityService.requestJoin(community.slug);
 			setStatus(result.status);
 		} catch {
-			handleNotification("error", "Erro ao solicitar entrada.");
+			handleNotification("error", "Não foi possível enviar o pedido.");
 		} finally {
 			setBusy(false);
 		}
@@ -419,6 +413,17 @@ export default function CommunityDetailClient({
 		} finally {
 			setBusy(false);
 		}
+	}
+
+	async function handleLeave() {
+		const ok = await confirm({
+			title: "Sair do grupo?",
+			description:
+				"Seus comentários deixam de aparecer nas notas do grupo. Você pode continuar lendo com ele.",
+			confirmLabel: "Sair do grupo",
+			variant: "danger",
+		});
+		if (ok) await handleCancelOrLeave();
 	}
 
 	async function handleApprove(userId: string) {
@@ -445,23 +450,6 @@ export default function CommunityDetailClient({
 			}
 		} finally {
 			setBusy(false);
-		}
-	}
-
-	async function handleToggleFollow() {
-		if (!viewer || followBusy) return;
-		setFollowBusy(true);
-		const wasFollowing = following;
-		// Optimistic — flip locally; revert on failure.
-		setFollowing(!wasFollowing);
-		try {
-			if (wasFollowing) await communityService.unfollow(community.slug);
-			else await communityService.follow(community.slug);
-		} catch {
-			setFollowing(wasFollowing);
-			handleNotification("error", "Não foi possível atualizar o follow.");
-		} finally {
-			setFollowBusy(false);
 		}
 	}
 
@@ -530,7 +518,7 @@ export default function CommunityDetailClient({
 					href="/communities"
 					className="text-sm text-slate-500 dark:text-slate-400 hover:text-brand inline-flex items-center gap-1 mb-4"
 				>
-					← Comunidades
+					← Grupos
 				</Link>
 
 				<header
@@ -540,7 +528,7 @@ export default function CommunityDetailClient({
 					<div className="flex flex-wrap items-start justify-between gap-3">
 						<div className="min-w-0">
 							<h1
-								className="text-2xl font-bold text-slate-800 dark:text-slate-100 truncate"
+								className="text-2xl font-bold text-slate-800 dark:text-slate-100 break-words"
 								data-testid="community-name"
 							>
 								{community.name}
@@ -579,57 +567,6 @@ export default function CommunityDetailClient({
 								)}
 							</div>
 						</div>
-						{viewer && (
-							<div className="flex flex-col items-end gap-2 flex-shrink-0">
-								{/* Follow is independent from membership — anyone can follow,
-                    no moderation hop. Membership controls whose comments
-                    are exhibited on this page (see CommunityCommentsList). */}
-								<Button
-									type="button"
-									onClick={handleToggleFollow}
-									disabled={followBusy}
-									data-testid="community-follow-toggle"
-									data-following={following ? "true" : "false"}
-									variant={following ? "outline" : "primary"}
-									size="md"
-									className={`transition disabled:opacity-60${following ? " border" : ""}`}
-								>
-									{following ? "Seguindo" : "Seguir"}
-								</Button>
-								{!isCreator && (
-									<div
-										className="flex items-center gap-2"
-										data-testid="community-membership-toggle"
-										data-status={status}
-									>
-										{status === "pending" && (
-											<span className="text-xs text-amber-700 dark:text-amber-300 font-semibold">
-												Solicitação enviada
-											</span>
-										)}
-										<Button
-											type="button"
-											onClick={
-												status === "none"
-													? handleRequestJoin
-													: handleCancelOrLeave
-											}
-											disabled={busy}
-											variant={
-												status === "none" ? "secondary-accent" : "subtle-danger"
-											}
-											className="text-sm font-semibold px-3 py-1.5 rounded-md border transition disabled:opacity-60"
-										>
-											{status === "none"
-												? "Solicitar entrada"
-												: status === "pending"
-													? "Cancelar"
-													: "Sair"}
-										</Button>
-									</div>
-								)}
-							</div>
-						)}
 						{isCreator && (
 							<span
 								data-testid="community-creator-badge"
@@ -645,11 +582,30 @@ export default function CommunityDetailClient({
 							{community.description}
 						</p>
 					)}
+					<p
+						data-testid="group-not-official"
+						className="text-xs text-slate-500 dark:text-slate-400 mt-3"
+					>
+						{GROUP_NOT_OFFICIAL}
+					</p>
+					<GroupActions
+						slug={community.slug}
+						signedIn={Boolean(viewer)}
+						isCreator={isCreator}
+						reader={reader}
+						membership={{
+							status,
+							busy,
+							onJoin: handleRequestJoin,
+							onCancel: handleCancelOrLeave,
+							onLeave: handleLeave,
+						}}
+					/>
 				</header>
 
 				<nav
 					role="tablist"
-					aria-label="Seções da comunidade"
+					aria-label="Seções do grupo"
 					className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-700 mb-5"
 				>
 					<TabButton
@@ -700,7 +656,7 @@ export default function CommunityDetailClient({
 								value={commentQuery}
 								onChange={(e) => setCommentQuery(e.target.value)}
 								placeholder="Buscar nos comentários…"
-								aria-label="Buscar nos comentários da comunidade"
+								aria-label="Buscar nas notas do grupo"
 								data-testid="community-comments-search"
 								className="flex-1 min-w-[180px] max-w-[260px] px-3 py-1.5 rounded-md text-sm border border-slate-200 dark:border-slate-700 bg-transparent text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-brand"
 							/>
@@ -712,7 +668,7 @@ export default function CommunityDetailClient({
 								className="text-center text-sm text-slate-400 dark:text-slate-500 py-8"
 							>
 								{status === "approved"
-									? "Comente em qualquer versículo — seus comentários serão priorizados para os outros membros desta comunidade."
+									? "Comente em qualquer versículo: o comentário aparece aqui e primeiro para quem lê com o grupo."
 									: "Nenhum comentário ainda."}
 							</p>
 						) : (
@@ -836,12 +792,12 @@ export default function CommunityDetailClient({
 												<VerifiedBadge verified={m.emailVerified} size="xs" />
 												{m.isCreator && (
 													<span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-tint text-brand">
-														Criadora
+														lidera
 													</span>
 												)}
 												{mod && !m.isCreator && (
 													<span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">
-														Moderador
+														ajuda a liderar
 													</span>
 												)}
 											</div>
@@ -957,10 +913,8 @@ export default function CommunityDetailClient({
 							Zona de risco
 						</h3>
 						<p className="text-sm text-slate-700 dark:text-slate-200 mb-3">
-							Excluir esta comunidade remove a página, os pedidos de entrada, os
-							membros aprovados e os seguidores. Os comentários ficam
-							preservados nos versículos — apenas perdem a priorização desta
-							comunidade.
+							Excluir este grupo apaga a página, os pedidos de entrada e a lista
+							de participantes. Os comentários continuam nos versículos.
 						</p>
 						<Button
 							type="button"
@@ -971,7 +925,7 @@ export default function CommunityDetailClient({
 							size="md"
 							className="border transition disabled:opacity-60"
 						>
-							Excluir comunidade
+							Excluir grupo
 						</Button>
 					</section>
 				)}

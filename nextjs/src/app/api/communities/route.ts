@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { serverError } from "@/lib/get-session";
+import { EmailNotVerifiedError } from "@/lib/auth-guards";
 import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCommunityRepository";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import { MongoCommunityMembershipRepository } from "@/infrastructure/repositories/MongoCommunityMembershipRepository";
@@ -69,7 +71,10 @@ export async function POST(req: Request) {
 			{ status: 201 },
 		);
 	} catch (err) {
-		const msg = err instanceof Error ? err.message : "Unknown error";
+		if (err instanceof EmailNotVerifiedError) {
+			return NextResponse.json({ error: err.message }, { status: 403 });
+		}
+		const msg = err instanceof Error ? err.message : "";
 		if (msg.includes("in use")) {
 			return NextResponse.json(
 				{ error: "Slug already in use" },
@@ -78,13 +83,13 @@ export async function POST(req: Request) {
 		}
 		if (msg.includes("limit")) {
 			return NextResponse.json(
-				{ error: "Você atingiu o limite de 3 comunidades criadas." },
+				{ error: "Você atingiu o limite de 3 grupos criados." },
 				{ status: 403 },
 			);
 		}
-		if (msg.includes("Invalid")) {
+		if (msg === "Invalid slug" || msg === "Invalid name") {
 			return NextResponse.json({ error: msg }, { status: 400 });
 		}
-		return NextResponse.json({ error: msg }, { status: 500 });
+		return serverError(err);
 	}
 }

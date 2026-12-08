@@ -4,6 +4,7 @@ import type { ICommunityFollowRepository } from "@/domain/repositories/ICommunit
 import type { IUserRepository } from "@/domain/repositories/IUserRepository";
 import type { INotificationRepository } from "@/domain/repositories/INotificationRepository";
 import type { Community } from "@/domain/entities/Community";
+import type { ReadingGroup } from "@/lib/reading-group";
 import {
 	isActiveAccount,
 	isEmailVerified,
@@ -439,6 +440,44 @@ export class MyFollowStatusUseCase {
 	}
 }
 
+/**
+ * The group a reader chose to read with: how the screen should name it, and
+ * the usernames whose comments are its notes. No such group → null and nobody.
+ * Comment↔group is derived from approved membership (plan_community).
+ */
+export class GetReadingGroupUseCase {
+	constructor(
+		private readonly communities: ICommunityRepository,
+		private readonly memberships: ICommunityMembershipRepository,
+		private readonly follows: ICommunityFollowRepository,
+		private readonly userRepo: IUserRepository,
+	) {}
+
+	async execute(input: {
+		slug: string | null;
+		viewerId?: string | null;
+	}): Promise<{ group: ReadingGroup | null; usernames: Set<string> }> {
+		const slug = input.slug?.trim().toLowerCase();
+		const found = slug ? await this.communities.findBySlug(slug) : null;
+		if (!found?._id) return { group: null, usernames: new Set() };
+
+		const ids = await this.memberships.approvedUserIds(found._id);
+		const users = ids.length ? await this.userRepo.findManyByIds(ids) : [];
+		const { viewerId } = input;
+		return {
+			group: {
+				slug: found.slug,
+				name: found.name,
+				following: viewerId
+					? await this.follows.isFollowing(viewerId, found._id)
+					: null,
+				viewerIsMember: viewerId ? ids.includes(viewerId) : false,
+			},
+			usernames: new Set(users.map((row) => row.username)),
+		};
+	}
+}
+
 export class SetModeratorUseCase {
 	constructor(
 		private readonly communities: ICommunityRepository,
@@ -496,7 +535,7 @@ export class SetModeratorUseCase {
 			type: "community_role_promoted",
 			resourceType: "community",
 			resourceId: c._id,
-			message: `Você foi promovido a moderador em ${c.name}.`,
+			message: `Agora você ajuda a liderar o grupo ${c.name}.`,
 			url: `/communities/${c.slug}`,
 		});
 	}
@@ -616,7 +655,7 @@ export class HandOverOwnedCommunitiesUseCase {
 						type: "community_role_promoted",
 						resourceType: "community",
 						resourceId: c._id,
-						message: `Você agora é responsável pela comunidade ${c.name}.`,
+						message: `Você agora é responsável pelo grupo ${c.name}.`,
 						url: `/communities/${c.slug}`,
 					});
 				} catch {

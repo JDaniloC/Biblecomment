@@ -37,7 +37,6 @@ export async function GET(
 		tags: c.tags,
 		createdAt: c.createdAt?.toISOString() ?? null,
 		verseId: c.verseId,
-		communitySlug: c.communitySlug,
 		authorEmailVerified: c.authorEmailVerified,
 	}));
 	return NextResponse.json({

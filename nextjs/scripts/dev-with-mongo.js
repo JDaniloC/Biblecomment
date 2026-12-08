@@ -177,7 +177,7 @@ async function seed(uri) {
 	const commIns = await db.collection("communities").insertOne({
 		slug: "reformados",
 		name: "Reformados",
-		description: "Comunidade de demonstração (plan_community)",
+		description: "Grupo de demonstração (plan_community)",
 		createdBy: aliceId,
 		memberCount: 1,
 		// alice follows her own community by default (plan_community

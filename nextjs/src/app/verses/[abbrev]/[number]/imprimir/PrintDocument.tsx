@@ -217,8 +217,10 @@ interface PrintDocumentProps {
 	bookName: string;
 	chapter: number;
 	data: PrintableChapter;
-	/** Whose comments these are; null without a community. */
+	/** Whose comments these are; null without a group. */
 	subtitle: string | null;
+	/** What a sheet with a group's comments only says about the group. */
+	note?: string;
 	/** Shown instead of the sections when there is nothing to print. */
 	emptyMessage: string;
 	/** Public address of the chapter. */
@@ -231,6 +233,7 @@ export function PrintDocument({
 	chapter,
 	data,
 	subtitle,
+	note,
 	emptyMessage,
 	address,
 	generatedAt,
@@ -239,7 +242,7 @@ export function PrintDocument({
 	const hasOverview = data.overview.length > 0;
 
 	return (
-		// break-words: a username or community name may have nowhere to break.
+		// break-words: a username or group name may have nowhere to break.
 		<main
 			id="main-content"
 			data-testid="print-document"
@@ -256,6 +259,7 @@ export function PrintDocument({
 				Comentários de {chapterName}
 			</h1>
 			{subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}
+			{note && <p className="mt-0.5 text-xs text-slate-500">{note}</p>}
 
 			{data.total === 0 && (
 				<p className="mt-6 text-slate-600">{emptyMessage}</p>

@@ -1,10 +1,11 @@
 /**
  * What the community page sends to the browser: the creator's name only to who
- * may see the people of the community, and the viewer's real status.
+ * may see the people of the community, and where the viewer really stands.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	makeCommunityRepo,
+	makeFollowRepo,
 	makeMembershipRepo,
 } from "@/application/use-cases/__fakes__/communityRepos";
 
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 	auth: vi.fn(),
 	communities: {} as unknown,
 	memberships: {} as unknown,
+	follows: {} as unknown,
 }));
 
 vi.mock("@/lib/auth", () => ({ auth: mocks.auth }));
@@ -28,6 +30,11 @@ vi.mock(
 		}),
 	}),
 );
+vi.mock("@/infrastructure/repositories/MongoCommunityFollowRepository", () => ({
+	MongoCommunityFollowRepository: vi.fn(function repo() {
+		return mocks.follows;
+	}),
+}));
 vi.mock("@/infrastructure/repositories/MongoUserRepository", () => ({
 	MongoUserRepository: class {
 		// skipcq: JS-0105
@@ -82,7 +89,9 @@ beforeEach(async () => {
 	const communities = makeCommunityRepo();
 	const memberships = makeMembershipRepo();
 	mocks.communities = communities;
+	const follows = makeFollowRepo();
 	mocks.memberships = memberships;
+	mocks.follows = follows;
 	mocks.auth.mockResolvedValue(null);
 	const created = await communities.create({
 		slug: "alpha",
@@ -95,6 +104,7 @@ beforeEach(async () => {
 	await memberships.createRequest("u-noemi", communityId);
 	await memberships.setStatus("u-noemi", communityId, "approved");
 	await memberships.createRequest("u-lia", communityId);
+	await follows.follow("u-lia", communityId);
 });
 
 describe("the community page", () => {
@@ -134,4 +144,18 @@ describe("the community page", () => {
 		expect(props.creatorUsername).toBe("marta");
 		expect(props.initialStatus).toBe(status);
 	});
+
+	it.each([
+		["a visitor", null, "member", false],
+		["who asked to participate", "lia", "member", true],
+		["who participates", "noemi", "member", false],
+		["who created it", "marta", "moderator", false],
+	])(
+		"says where %s stands",
+		async (_who, name, initialRole, initialFollowing) => {
+			if (name) signIn(name);
+
+			expect(await render()).toMatchObject({ initialRole, initialFollowing });
+		},
+	);
 });

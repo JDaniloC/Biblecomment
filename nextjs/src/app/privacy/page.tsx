@@ -88,8 +88,8 @@ export default function PrivacyPage() {
 					</li>
 					<li>
 						<strong>Atividade social e de leitura</strong> &mdash; quem você
-						segue e quem segue você, comunidades (as que você criou, as de que
-						participa e as que segue), capítulos lidos, dias de leitura e, se
+						segue e quem segue você, grupos (os que você criou, os de que
+						participa e os que segue), capítulos lidos, dias de leitura e, se
 						ativado, o lembrete de leitura (horário e fuso).
 					</li>
 					<li>
@@ -97,7 +97,8 @@ export default function PrivacyPage() {
 						vista só por quem participa dele e pela moderação do site. Os seus
 						comentários continuam públicos, com o seu nome, nos capítulos, na
 						impressão e na página dos grupos de que você participa, onde
-						qualquer pessoa vê que são de quem participa.
+						qualquer pessoa vê que são de quem participa. Nos capítulos, quem lê
+						com um desses grupos vê quais são os seus.
 					</li>
 					<li>
 						<strong>Logs operacionais</strong> &mdash; endereço IP, timestamp e
@@ -225,14 +226,14 @@ export default function PrivacyPage() {
 						do usuário é apagado e seus comentários, discussões e respostas são
 						anonimizados como &ldquo;[usuário removido]&rdquo;. São removidos
 						também suas curtidas, denúncias, notificações, participações e
-						inscrições em comunidades, quem você segue e quem segue você, seu
+						inscrições em grupos, quem você segue e quem segue você, seu
 						histórico e lembretes de leitura e as inscrições de notificação dos
-						seus dispositivos. Comunidades que você criou passam para o
-						moderador (ou, na falta dele, o membro aprovado) mais antigo; sem
-						outros membros aprovados, a comunidade é excluída. Para que uma
-						conta excluída não seja recriada a partir de cópias de segurança,
-						guardamos apenas o identificador interno da conta e a data da
-						exclusão &mdash; sem e-mail, nome ou conteúdo.
+						seus dispositivos. Grupos que você criou passam para o moderador
+						(ou, na falta dele, o membro aprovado) mais antigo; sem outros
+						membros aprovados, o grupo é excluído. Para que uma conta excluída
+						não seja recriada a partir de cópias de segurança, guardamos apenas
+						o identificador interno da conta e a data da exclusão &mdash; sem
+						e-mail, nome ou conteúdo.
 					</li>
 					<li>
 						<strong>Revogação do consentimento</strong> &mdash; equivalente à
@@ -251,15 +252,17 @@ export default function PrivacyPage() {
 					Utilizamos apenas cookies estritamente necessários para o
 					funcionamento da autenticação. Tema (claro/escuro), ajustes de leitura
 					(tamanho do texto, fonte, largura, cor da página, alinhamento e
-					maiúsculas), voz da narração, modo experimental, vibração, filtro de
-					comunidade, o tempo de leitura do dia ainda não registrado, a marcação
-					dos tutoriais vistos neste aparelho, a dispensa da sugestão de
-					instalar o app, a dispensa do aviso de mudança nos Termos e a Bíblia
-					offline ficam só no armazenamento local do seu navegador (
-					<code>localStorage</code> e IndexedDB), nunca são enviados ao servidor
-					e, por isso, não aparecem na exportação dos seus dados. Os tutoriais
-					concluídos na sua conta e os dias de leitura registrados ficam no
-					servidor e estão na exportação.
+					maiúsculas), voz da narração, modo experimental, vibração, o tempo de
+					leitura do dia ainda não registrado, a marcação dos tutoriais vistos
+					neste aparelho, a dispensa da sugestão de instalar o app, a dispensa
+					do aviso de mudança nos Termos e a Bíblia offline ficam só no
+					armazenamento local do seu navegador (<code>localStorage</code> e
+					IndexedDB), nunca são enviados ao servidor e, por isso, não aparecem
+					na exportação dos seus dados. Os tutoriais concluídos na sua conta e
+					os dias de leitura registrados ficam no servidor e estão na
+					exportação. O grupo escolhido em &ldquo;Lendo com&rdquo; também fica
+					no navegador; ao abrir um capítulo, o nome dele no endereço vai junto
+					no pedido dos comentários, para destacar as notas do grupo.
 				</p>
 
 				<h2 className="mt-8 text-xl font-semibold text-stone-800 dark:text-stone-100">

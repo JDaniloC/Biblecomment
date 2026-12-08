@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCommunityRepository";
 import { MongoCommunityMembershipRepository } from "@/infrastructure/repositories/MongoCommunityMembershipRepository";
+import { MongoCommunityFollowRepository } from "@/infrastructure/repositories/MongoCommunityFollowRepository";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import { MongoCommentRepository } from "@/infrastructure/repositories/MongoCommentRepository";
 import { ListCommunityCommentsUseCase } from "@/application/use-cases/CommentUseCases";
@@ -25,17 +26,27 @@ export default async function CommunityDetailPage({ params }: PageProps) {
 
 	const session = await auth();
 	let status: "none" | "pending" | "approved" = "none";
+	let role: "member" | "moderator" = "member";
+	let following = false;
 	let isCreator = false;
 
 	const userRepo = new MongoUserRepository();
 	if (session?.user?.email) {
 		const viewer = await userRepo.findByEmail(session.user.email);
 		if (viewer?._id && community._id) {
-			status =
-				(await new MongoCommunityMembershipRepository().getStatus(
+			const [membership, follows] = await Promise.all([
+				new MongoCommunityMembershipRepository().findOne(
 					viewer._id,
 					community._id,
-				)) ?? "none";
+				),
+				new MongoCommunityFollowRepository().isFollowing(
+					viewer._id,
+					community._id,
+				),
+			]);
+			status = membership?.status ?? "none";
+			role = membership?.role ?? "member";
+			following = follows;
 			isCreator = community.createdBy === viewer._id;
 		}
 	}
@@ -77,6 +88,8 @@ export default async function CommunityDetailPage({ params }: PageProps) {
 		<CommunityDetailClient
 			community={toPublicCommunity(community)}
 			initialStatus={status}
+			initialRole={role}
+			initialFollowing={following}
 			isCreator={isCreator}
 			creatorUsername={creatorUsername}
 			viewer={viewer}
@@ -91,6 +104,6 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: PageProps) {
 	const { slug } = await params;
 	return {
-		title: `/${slug} — Comunidade — Bible Comment`,
+		title: `/${slug} · Grupo`,
 	};
 }

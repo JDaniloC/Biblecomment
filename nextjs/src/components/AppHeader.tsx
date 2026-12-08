@@ -123,8 +123,8 @@ export function AppHeader({ user, loginCallbackUrl, trailing }: Props) {
 					</Link>
 					<Link
 						href="/communities"
-						aria-label="Comunidades"
-						title="Comunidades"
+						aria-label="Grupos"
+						title="Grupos"
 						data-testid="header-communities-link"
 						className={NAV_LINK_CLASS}
 					>

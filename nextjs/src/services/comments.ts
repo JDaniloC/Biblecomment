@@ -3,6 +3,7 @@
 import axios from "axios";
 import type { Comment } from "@/domain/entities/Comment";
 import type { VerseCitation } from "@/lib/citations";
+import type { ReadingGroup } from "@/lib/reading-group";
 import type {
 	ToggleLikeResult,
 	ReportCommentResult,
@@ -28,6 +29,8 @@ export interface ChapterCommentsResponse {
 	prioritized: Comment[];
 	/** Comments by everyone else; full list when no active community. */
 	others: Comment[];
+	/** The group asked about; null when none was, or it does not exist. */
+	group?: ReadingGroup | null;
 }
 
 /**

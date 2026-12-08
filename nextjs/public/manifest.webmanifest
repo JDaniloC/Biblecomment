@@ -86,8 +86,8 @@
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Comunidades",
-      "short_name": "Comunidades",
+      "name": "Grupos",
+      "short_name": "Grupos",
       "url": "/communities",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
