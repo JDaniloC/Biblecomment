@@ -7,6 +7,7 @@ import type { RequestAsResult } from "../tasks/api";
 const SESSION_COOKIE = /authjs\.session-token|next-auth\.session-token/;
 
 declare global {
+	// skipcq: JS-0337
 	namespace Cypress {
 		interface Chainable {
 			/**
@@ -79,7 +80,7 @@ Cypress.Commands.add("loginAs", (email: string, password: string) => {
 		expect(
 			u.exists,
 			`loginAs(${email}) — user not in test DB. Forgot cy.seedDb()?`,
-		).to.be.true;
+		).to.equal(true);
 		// bcrypt hashes are exactly 60 chars: $2[aby]$<cost>$<22-char salt><31-char hash>.
 		expect(
 			u.passwordHashLength,
@@ -90,8 +91,9 @@ Cypress.Commands.add("loginAs", (email: string, password: string) => {
 	cy.request("/api/auth/csrf").then((csrfRes) => {
 		expect(csrfRes.status, "GET /api/auth/csrf").to.eq(200);
 		const csrfToken = csrfRes.body.csrfToken as string;
-		expect(csrfToken, "csrfToken from /api/auth/csrf").to.be.a("string").and.not
-			.be.empty;
+		expect(csrfToken, "csrfToken from /api/auth/csrf")
+			.to.be.a("string")
+			.and.not.equal("");
 
 		cy.request({
 			method: "POST",
@@ -132,7 +134,7 @@ Cypress.Commands.add("loginAs", (email: string, password: string) => {
 				session,
 				`loginAs(${email}) — expected a session cookie. ` +
 					`Cookies: ${cookies.map((c) => c.name).join(", ") || "none"}`,
-			).to.exist;
+			).to.be.an("object");
 		});
 	});
 });

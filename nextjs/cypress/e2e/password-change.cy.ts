@@ -158,7 +158,7 @@ describe("Password change", () => {
 		it("API change: the other session ends, this client keeps a fresh one", () => {
 			cy.loginAs(users.alice.email, users.alice.password);
 			cy.sessionCookies().then((other) => {
-				expect(other, "session A (another device)").to.not.be.empty;
+				expect(other, "session A (another device)").to.have.length.above(0);
 				cy.clearCookies();
 				cy.loginAs(users.alice.email, users.alice.password);
 
@@ -172,8 +172,10 @@ describe("Password change", () => {
 						.should("eq", 1);
 
 					cy.sessionCookies().then((after) => {
-						expect(after, "a new session cookie for this client").to.not.be
-							.empty;
+						expect(
+							after,
+							"a new session cookie for this client",
+						).to.have.length.above(0);
 						expect(after.map((c) => c.value).join()).to.not.eq(
 							before.map((c) => c.value).join(),
 						);
