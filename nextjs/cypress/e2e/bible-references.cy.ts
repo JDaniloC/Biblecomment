@@ -215,7 +215,11 @@ describe("Bible references inside comments", () => {
 		visit("/communities/leitores");
 		cy.get(`[data-testid="community-comment-${commentId}"]`).within(() => {
 			cy.get(toVerseTwo).should("be.visible");
-			cy.contains("a", "Gn 1:1").should("have.attr", "href", "/verses/gn/1#1");
+			cy.contains("a", "Gn 1:1").should(
+				"have.attr",
+				"href",
+				`/verses/gn/1?c=${commentId}#1`,
+			);
 		});
 
 		visit(`/discussion/gn/comment/${commentId}`);

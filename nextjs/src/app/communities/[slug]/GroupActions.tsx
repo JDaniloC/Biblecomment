@@ -1,15 +1,18 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, buttonClass } from "@/components/Button";
 import { rememberReadIntent, useReadWithGroup } from "./useReadWithGroup";
 
-const COLUMN = "flex flex-col items-stretch sm:items-start";
-const HINT = "text-xs text-slate-500 dark:text-slate-400";
+// Across a phone, beside the name from `md` up.
+const COLUMN = "flex flex-col items-stretch sm:items-start md:items-stretch";
+const HINT = "text-xs text-muted md:text-center";
 const MAIN = "inline-flex items-center justify-center gap-2 transition";
 const SECOND = "border transition disabled:opacity-60";
+/** For leaving: there to be found, not to be pressed by mistake. */
+const QUIET = "text-[13px] underline underline-offset-2 disabled:opacity-60";
 
 /** The main button for a visitor: signing in, then back here and reading. */
 function SignInToRead({ slug }: { slug: string }) {
@@ -57,7 +60,7 @@ function ReadButton({
 			title={reading ? "Parar de ler com este grupo" : undefined}
 			onClick={reading ? stop : start}
 			disabled={busy}
-			variant={reading ? "outline" : "primary"}
+			variant={reading ? "soft" : "primary"}
 			size="md"
 			className={`${MAIN} border disabled:opacity-60`}
 		>
@@ -107,11 +110,11 @@ function MembershipLine({
 			className={`${COLUMN} gap-1`}
 		>
 			{status === "pending" && (
-				<p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+				<p className="text-sm font-semibold text-amber-700 dark:text-amber-300 md:text-center">
 					Pedido enviado
 				</p>
 			)}
-			{status === "none" ? (
+			{status === "none" && (
 				<Button
 					type="button"
 					onClick={onJoin}
@@ -122,16 +125,28 @@ function MembershipLine({
 				>
 					Pedir para participar
 				</Button>
-			) : (
+			)}
+			{status === "pending" && (
 				<Button
 					type="button"
-					onClick={status === "pending" ? onCancel : onLeave}
+					onClick={onCancel}
 					disabled={busy}
 					variant="subtle-danger"
 					size="md"
 					className={SECOND}
 				>
-					{status === "pending" ? "Cancelar pedido" : "Sair do grupo"}
+					Cancelar pedido
+				</Button>
+			)}
+			{status === "approved" && (
+				<Button
+					type="button"
+					onClick={onLeave}
+					disabled={busy}
+					variant="muted"
+					className={QUIET}
+				>
+					Sair do grupo
 				</Button>
 			)}
 			{status === "none" && needsEmail && (
@@ -160,26 +175,29 @@ function MembershipLine({
 	);
 }
 
-/** What a person can do with a group, one column across a phone. */
+/** What a person can do with a group, in one column. */
 export function GroupActions({
 	slug,
 	signedIn,
 	isCreator,
 	reader,
 	membership,
+	children,
 }: {
 	slug: string;
 	signedIn: boolean;
 	isCreator: boolean;
 	reader: ReturnType<typeof useReadWithGroup>;
 	membership: Membership;
+	/** The leader's way into the tools. */
+	children?: ReactNode;
 }) {
 	const canTakeOffList =
 		reader.following && !isCreator && membership.status !== "approved";
 	return (
 		<div
 			data-testid="community-actions"
-			className={`${COLUMN} gap-4 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800`}
+			className={`${COLUMN} gap-3 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 md:w-[250px] md:shrink-0 md:mt-0 md:pt-0 md:border-t-0`}
 		>
 			<div className={`${COLUMN} gap-1`}>
 				{signedIn ? (
@@ -193,6 +211,7 @@ export function GroupActions({
 					</p>
 				)}
 			</div>
+			{children}
 			{signedIn && !isCreator && <MembershipLine {...membership} />}
 			{signedIn && canTakeOffList && (
 				<Button
@@ -201,7 +220,7 @@ export function GroupActions({
 					onClick={reader.removeFromList}
 					disabled={reader.busy}
 					variant="muted"
-					className="sm:self-start text-xs underline underline-offset-2"
+					className="sm:self-start md:self-center text-xs underline underline-offset-2"
 				>
 					Tirar dos meus grupos
 				</Button>

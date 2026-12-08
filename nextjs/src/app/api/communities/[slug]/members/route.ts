@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET — approved members of this community, enriched with username +
- * role + isCreator flag. Powers the "Membros" tab of CommunityDetailClient.
+ * role + isCreator flag. Powers "Pessoas" and "Gerenciar" on the group's page.
  *
  * For approved members and site moderators (`canSeeMemberNames`): 401 signed
  * out, 404 unknown community, 403 anyone else.

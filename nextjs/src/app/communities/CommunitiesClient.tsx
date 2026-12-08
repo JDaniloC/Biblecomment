@@ -1,17 +1,20 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
-import { communityService } from "@/services/communities";
 import { useNotification } from "@/contexts/NotificationContext";
+import { useActiveCommunity } from "@/lib/hooks/useCommunityFilter";
 import { PageTutorial } from "@/components/Tutorial/PageTutorial";
 import {
 	COMMUNITIES_TUTORIAL,
 	COMMUNITIES_TUTORIAL_NAME,
 } from "@/lib/tutorial-config";
-import type { PublicCommunity } from "@/lib/public-community";
+import type { ListedCommunity, MyListedGroup } from "@/lib/public-community";
 import { Button, buttonClass } from "@/components/Button";
+import { followAndRead, READ_FAILURE } from "./[slug]/useReadWithGroup";
+import { GroupRow, type RowState } from "./GroupRow";
+import { useGroupSearch } from "./useGroupSearch";
 
 interface ViewerSession {
 	name: string;
@@ -21,160 +24,205 @@ interface ViewerSession {
 }
 
 interface Props {
-	initialItems: PublicCommunity[];
+	initialItems: ListedCommunity[];
 	initialTotal: number;
+	/** Followed or asked to join; empty for a visitor. */
+	myGroups: MyListedGroup[];
 	viewer: ViewerSession | null;
 	tutorialAlreadyCompleted?: boolean;
+}
+
+const HEADING =
+	"mt-5 mb-2 font-lora text-base font-bold text-slate-800 dark:text-slate-100";
+const ROWS =
+	"bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl divide-y divide-slate-200 dark:divide-slate-700";
+
+/** The same groups, with this one on the viewer's list. */
+function withFollowed(
+	groups: MyListedGroup[],
+	group: ListedCommunity,
+): MyListedGroup[] {
+	if (groups.some((own) => own.slug === group.slug)) {
+		return groups.map((own) =>
+			own.slug === group.slug ? { ...own, following: true } : own,
+		);
+	}
+	return [...groups, { ...group, following: true, status: "none" }];
+}
+
+/**
+ * The viewer's own groups and starting to read with another from its row,
+ * which then joins them.
+ */
+function useMyGroups(myGroups: MyListedGroup[], username?: string) {
+	const { handleNotification } = useNotification();
+	const { active, setActive } = useActiveCommunity(username, {
+		withFollowed: false,
+	});
+	const [mine, setMine] = useState(myGroups);
+	const [starting, setStarting] = useState(false);
+
+	async function read(group: ListedCommunity) {
+		setStarting(true);
+		try {
+			await followAndRead(group.slug, setActive, () => {
+				setMine((before) => withFollowed(before, group));
+			});
+		} catch {
+			handleNotification("error", READ_FAILURE);
+		} finally {
+			setStarting(false);
+		}
+	}
+
+	const stateOf = (slug: string): RowState => {
+		const own = mine.find((group) => group.slug === slug);
+		if (own?.following && active === slug) return "reading";
+		return own?.status === "pending" ? "pending" : null;
+	};
+
+	return {
+		// The one being read with stands first.
+		mine: [...mine].sort(
+			(left, right) =>
+				Number(stateOf(right.slug) === "reading") -
+				Number(stateOf(left.slug) === "reading"),
+		),
+		has: (slug: string) => mine.some((group) => group.slug === slug),
+		stateOf,
+		read,
+		starting,
+	};
 }
 
 export default function CommunitiesClient({
 	initialItems,
 	initialTotal,
+	myGroups,
 	viewer,
 	tutorialAlreadyCompleted = false,
 }: Props) {
-	const { handleNotification } = useNotification();
-	const [items, setItems] = useState<PublicCommunity[]>(initialItems);
-	const [total, setTotal] = useState(initialTotal);
-	const [page, setPage] = useState(1);
-	const [query, setQuery] = useState("");
-	const [loading, setLoading] = useState(false);
+	const search = useGroupSearch(initialItems, initialTotal);
+	const own = useMyGroups(myGroups, viewer?.username);
 
-	const search = useCallback(
-		async (q: string) => {
-			setLoading(true);
-			try {
-				const res = await communityService.list({ page: 1, q });
-				setItems(res.items);
-				setTotal(res.total);
-				setPage(1);
-			} catch {
-				handleNotification("error", "Erro ao buscar grupos.");
-			} finally {
-				setLoading(false);
-			}
-		},
-		[handleNotification],
+	// While searching there is one list; else the viewer's own come first.
+	const sectioned = !search.searching && own.mine.length > 0;
+	const rest = sectioned
+		? search.items.filter((group) => !own.has(group.slug))
+		: search.items;
+
+	const row = (group: ListedCommunity) => (
+		<GroupRow
+			key={group.slug}
+			group={group}
+			state={own.stateOf(group.slug)}
+			onRead={viewer && !own.has(group.slug) ? () => own.read(group) : null}
+			busy={own.starting}
+		/>
 	);
-
-	// Debounce the query: cancel pending fetches when the user keeps typing.
-	useEffect(() => {
-		const trimmed = query.trim();
-		if (trimmed.length === 0 && items === initialItems) return;
-		const handle = setTimeout(() => {
-			search(trimmed);
-		}, 250);
-		return () => {
-			clearTimeout(handle);
-		};
-		// We only re-run when the query string changes; the rest is stable.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [query]);
-
-	async function loadMore() {
-		if (loading || items.length >= total) return;
-		setLoading(true);
-		try {
-			const next = page + 1;
-			const res = await communityService.list({ page: next, q: query.trim() });
-			setItems((prev) => [...prev, ...res.items]);
-			setPage(next);
-		} catch {
-			handleNotification("error", "Erro ao carregar mais grupos.");
-		} finally {
-			setLoading(false);
-		}
-	}
-
-	const hasMore = items.length < total;
 
 	return (
 		<div className="min-h-screen bg-gray-50 dark:bg-slate-950">
 			<AppHeader user={viewer} loginCallbackUrl="/communities" />
 
-			<main id="main-content" className="max-w-3xl mx-auto px-4 py-6">
-				<header className="flex flex-wrap items-center justify-between gap-3 mb-5">
-					<h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
+			<main
+				id="main-content"
+				className="max-w-4xl mx-auto px-4 py-6 flex flex-col sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-x-5"
+			>
+				<header>
+					<h1 className="font-lora text-[23px] sm:text-[28px] leading-tight font-bold text-slate-800 dark:text-slate-100">
 						Grupos
 					</h1>
-					{viewer && (
-						<Link
-							href="/communities/new"
-							data-testid="community-create-link"
-							data-tour="communities-create"
-							className={buttonClass({
-								variant: "primary",
-								size: "md",
-								className: "transition",
-							})}
-						>
-							Criar um grupo
-						</Link>
-					)}
+					<p className="mt-1.5 max-w-[68ch] text-[15px] text-slate-600 dark:text-slate-300">
+						Grupos para ler a Bíblia juntos.{" "}
+						<span className="hidden sm:inline">
+							As notas do grupo que você escolher aparecem primeiro em cada
+							capítulo.
+						</span>
+					</p>
 				</header>
+
+				{/* One link for both: at the end on a phone, by the title from there up. */}
+				{viewer && (
+					<Link
+						href="/communities/new"
+						data-testid="community-create-link"
+						data-tour="communities-create"
+						className={buttonClass({
+							variant: "outline-faint",
+							size: "md",
+							className:
+								"order-last mt-5 text-center border bg-white dark:bg-slate-900 transition sm:order-none sm:mt-0 sm:col-start-2 sm:row-start-1",
+						})}
+					>
+						Criar um grupo
+					</Link>
+				)}
 
 				<input
 					type="search"
 					placeholder="Buscar um grupo pelo nome..."
-					value={query}
-					onChange={(e) => setQuery(e.target.value)}
+					aria-label="Buscar um grupo pelo nome"
+					value={search.typed}
+					onChange={(event) => search.setTyped(event.target.value)}
 					data-testid="community-search-input"
 					data-tour="communities-search"
-					className="w-full mb-5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
+					className="mt-4 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 sm:col-span-2"
 				/>
 
-				{items.length === 0 ? (
+				{!sectioned && rest.length === 0 ? (
 					<p
 						data-testid="communities-empty"
-						className="text-center text-sm text-slate-400 dark:text-slate-500 py-10"
+						className="text-center text-sm text-muted py-10 sm:col-span-2"
 					>
 						Nenhum grupo encontrado.
 					</p>
 				) : (
-					<ul
+					<div
 						data-testid="communities-list"
 						data-tour="communities-list"
-						className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+						className="sm:col-span-2"
 					>
-						{items.map((c) => (
-							<li key={c.slug}>
-								<Link
-									href={`/communities/${c.slug}`}
-									data-testid={`community-card-${c.slug}`}
-									className="block p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-brand transition"
+						{sectioned ? (
+							<section aria-labelledby="my-groups-title">
+								<h2 id="my-groups-title" className={HEADING}>
+									Seus grupos
+								</h2>
+								<ul data-testid="my-groups" className={ROWS}>
+									{own.mine.map(row)}
+								</ul>
+							</section>
+						) : (
+							<h2 className="sr-only">
+								{search.searching ? "Resultado da busca" : "Todos os grupos"}
+							</h2>
+						)}
+						{rest.length > 0 && (
+							<section>
+								{sectioned && <h2 className={HEADING}>Outros grupos</h2>}
+								<ul
+									data-testid="other-groups"
+									className={sectioned ? ROWS : `mt-4 ${ROWS}`}
 								>
-									<h2 className="font-semibold text-slate-800 dark:text-slate-100 break-words">
-										{c.name}
-									</h2>
-									<p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-										/{c.slug} · {c.memberCount}{" "}
-										{c.memberCount === 1 ? "membro" : "membros"} ·{" "}
-										{c.followerCount}{" "}
-										{c.followerCount === 1 ? "seguidor" : "seguidores"}
-									</p>
-									{c.description && (
-										<p className="text-sm text-slate-600 dark:text-slate-300 mt-2 line-clamp-2">
-											{c.description}
-										</p>
-									)}
-								</Link>
-							</li>
-						))}
-					</ul>
+									{rest.map(row)}
+								</ul>
+							</section>
+						)}
+					</div>
 				)}
 
-				{hasMore && (
-					<div className="flex justify-center mt-5">
+				{search.hasMore && (
+					<div className="flex justify-center mt-5 sm:col-span-2">
 						<Button
 							type="button"
-							onClick={loadMore}
-							disabled={loading}
+							onClick={search.loadMore}
+							disabled={search.loading}
 							data-testid="communities-load-more"
 							variant="secondary"
 							size="md"
 							className="border transition disabled:opacity-50"
 						>
-							{loading ? "Carregando…" : "Carregar mais"}
+							{search.loading ? "Carregando…" : "Carregar mais"}
 						</Button>
 					</div>
 				)}
