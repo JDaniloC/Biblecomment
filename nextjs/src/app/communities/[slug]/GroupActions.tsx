@@ -83,6 +83,8 @@ function ReadButton({
 
 interface Membership {
 	status: "none" | "pending" | "approved";
+	/** The server's words when a request waits for a confirmed e-mail. */
+	needsEmail: string;
 	busy: boolean;
 	onJoin: () => void;
 	onCancel: () => void;
@@ -92,6 +94,7 @@ interface Membership {
 /** Taking part is apart from reading: it is about one's own comments. */
 function MembershipLine({
 	status,
+	needsEmail,
 	busy,
 	onJoin,
 	onCancel,
@@ -130,6 +133,21 @@ function MembershipLine({
 				>
 					{status === "pending" ? "Cancelar pedido" : "Sair do grupo"}
 				</Button>
+			)}
+			{status === "none" && needsEmail && (
+				<p
+					role="alert"
+					data-testid="join-needs-email"
+					className="text-sm text-amber-700 dark:text-amber-300"
+				>
+					{needsEmail}{" "}
+					<Link
+						href="/profile?verify=1"
+						className="font-semibold underline underline-offset-2 whitespace-nowrap"
+					>
+						Verificar agora
+					</Link>
+				</p>
 			)}
 			{status === "none" && (
 				<p className={HINT}>

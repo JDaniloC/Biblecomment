@@ -141,13 +141,18 @@ function formatDate(iso: string | null): string {
 	}
 }
 
+/** The HTTP status behind a failed call of the community service. */
+function statusOf(err: unknown): number | undefined {
+	return (err as { response?: { status?: number } })?.response?.status;
+}
+
 /**
  * Approve/reject answer 404 when the join request is no longer pending
  * (another moderator already handled it, or the requester deleted their
  * account) — the row is stale, not a failure.
  */
 function isStaleRequestError(err: unknown): boolean {
-	return (err as { response?: { status?: number } })?.response?.status === 404;
+	return statusOf(err) === 404;
 }
 
 // skipcq: JS-R1005 - splitting this component is a refactor of its own
@@ -169,6 +174,7 @@ export default function CommunityDetailClient({
 	const [role, setRole] = useState(initialRole);
 	const [memberCount, setMemberCount] = useState(community.memberCount);
 	const [busy, setBusy] = useState(false);
+	const [needsEmail, setNeedsEmail] = useState("");
 	const [activeTab, setActiveTab] = useState<CommunityTab>("comentarios");
 	// Pending join requests, fetched only when the viewer is a moderator.
 	const [pending, setPending] = useState<
@@ -391,8 +397,15 @@ export default function CommunityDetailClient({
 		try {
 			const result = await communityService.requestJoin(community.slug);
 			setStatus(result.status);
-		} catch {
-			handleNotification("error", "Não foi possível enviar o pedido.");
+			setNeedsEmail("");
+		} catch (err) {
+			// 403: the e-mail is not confirmed yet. The words stay on the page,
+			// with the way to confirm it.
+			if (statusOf(err) === 403) {
+				setNeedsEmail((err as Error).message);
+			} else {
+				handleNotification("error", "Não foi possível enviar o pedido.");
+			}
 		} finally {
 			setBusy(false);
 		}
@@ -595,6 +608,7 @@ export default function CommunityDetailClient({
 						reader={reader}
 						membership={{
 							status,
+							needsEmail,
 							busy,
 							onJoin: handleRequestJoin,
 							onCancel: handleCancelOrLeave,
