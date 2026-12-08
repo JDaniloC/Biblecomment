@@ -51,7 +51,7 @@ describe("Return after signing in", () => {
 	});
 
 	it("goes to /home for what is not the address of a page", () => {
-		cy.visit(loginReturningTo("javascript:void(0)"));
+		cy.visit(loginReturningTo("javascript:void(0)")); // skipcq: JS-0087
 		signIn(users.alice.email, users.alice.password);
 		shouldBeAt("/home");
 	});

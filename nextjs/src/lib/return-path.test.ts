@@ -45,9 +45,9 @@ describe("returnPath", () => {
 	});
 
 	it.each([
-		"javascript:alert(1)",
-		"JavaScript:alert(1)",
-		" javascript:alert(1)",
+		"javascript:alert(1)", // skipcq: JS-0087
+		"JavaScript:alert(1)", // skipcq: JS-0087
+		" javascript:alert(1)", // skipcq: JS-0087
 		"java\tscript:alert(1)",
 		"data:text/html,hello",
 		"blob:https://biblecomment.test/0b6f",
