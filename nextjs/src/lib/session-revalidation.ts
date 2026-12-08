@@ -53,15 +53,15 @@ import { logger } from "./logger";
 
 /** Claims the JWT mirrors from the user record. The DB is the source of truth. */
 export interface SessionUserClaims {
-  email: string;
-  username: string;
-  /** displayName, falling back to the username for legacy accounts. */
-  name: string;
-  moderator: boolean;
-  emailVerified: boolean;
-  pendingEmail: string | null;
-  /** User.sessionVersion (0 when absent); a token at another version is revoked. */
-  sessionVersion: number;
+	email: string;
+	username: string;
+	/** displayName, falling back to the username for legacy accounts. */
+	name: string;
+	moderator: boolean;
+	emailVerified: boolean;
+	pendingEmail: string | null;
+	/** User.sessionVersion (0 when absent); a token at another version is revoked. */
+	sessionVersion: number;
 }
 
 /**
@@ -74,45 +74,48 @@ export interface SessionUserClaims {
  * result reflects every write committed before that instant.
  */
 export type SessionUserState =
-  | { status: "active"; user: SessionUserClaims; fetchedAt: number }
-  | { status: "inactive"; fetchedAt: number }
-  | { status: "unknown" };
+	| { status: "active"; user: SessionUserClaims; fetchedAt: number }
+	| { status: "inactive"; fetchedAt: number }
+	| { status: "unknown" };
 
 type CachedState = Exclude<SessionUserState, { status: "unknown" }>;
 
 export interface LoadSessionUserOptions {
-  /** Skip the cache and any in-flight lookup (sign-in, or right after a write). */
-  fresh?: boolean;
-  /**
-   * Epoch ms. A cached entry or in-flight lookup whose data was fetched before
-   * this is treated as a miss. Pass the token's `claimsAt` so a token's claims
-   * never go back to an older read.
-   */
-  notBefore?: number;
-  /**
-   * The token's `sessionVersion`. A cached entry or joined in-flight lookup
-   * for an active account below it predates the bump that minted the token,
-   * so it is treated as a miss. A new read is returned as-is.
-   */
-  minSessionVersion?: number;
+	/** Skip the cache and any in-flight lookup (sign-in, or right after a write). */
+	fresh?: boolean;
+	/**
+	 * Epoch ms. A cached entry or in-flight lookup whose data was fetched before
+	 * this is treated as a miss. Pass the token's `claimsAt` so a token's claims
+	 * never go back to an older read.
+	 */
+	notBefore?: number;
+	/**
+	 * The token's `sessionVersion`. A cached entry or joined in-flight lookup
+	 * for an active account below it predates the bump that minted the token,
+	 * so it is treated as a miss. A new read is returned as-is.
+	 */
+	minSessionVersion?: number;
 }
 
 export interface SessionRevalidatorDeps {
-  findById: (userId: string) => Promise<User | null>;
-  /** Clock in ms; injectable for tests. */
-  now?: () => number;
-  ttlMs?: number;
-  maxEntries?: number;
-  /** In-flight lookups older than this are not joined; a new one starts. */
-  maxInflightAgeMs?: number;
+	findById: (userId: string) => Promise<User | null>;
+	/** Clock in ms; injectable for tests. */
+	now?: () => number;
+	ttlMs?: number;
+	maxEntries?: number;
+	/** In-flight lookups older than this are not joined; a new one starts. */
+	maxInflightAgeMs?: number;
 }
 
 export interface SessionRevalidator {
-  loadSessionUser(userId: string, opts?: LoadSessionUserOptions): Promise<SessionUserState>;
-  forgetSessionUser(userId: string): void;
-  /** Number of cached entries (tests/diagnostics). */
-  size(): number;
-  clear(): void;
+	loadSessionUser(
+		userId: string,
+		opts?: LoadSessionUserOptions,
+	): Promise<SessionUserState>;
+	forgetSessionUser(userId: string): void;
+	/** Number of cached entries (tests/diagnostics). */
+	size(): number;
+	clear(): void;
 }
 
 export const SESSION_CACHE_TTL_MS = 60_000;
@@ -122,127 +125,132 @@ export const SESSION_INFLIGHT_MAX_AGE_MS = 5_000;
 const UNKNOWN: SessionUserState = { status: "unknown" };
 
 function toState(user: User | null, fetchedAt: number): CachedState {
-  if (!user || user.disabledAt || user.deletion) return { status: "inactive", fetchedAt };
-  return {
-    status: "active",
-    user: {
-      email: user.email,
-      username: user.username,
-      name: user.displayName ?? user.username,
-      moderator: user.moderator ?? false,
-      emailVerified: !!user.emailVerifiedAt,
-      pendingEmail: user.pendingEmail ?? null,
-      sessionVersion: user.sessionVersion ?? 0,
-    },
-    fetchedAt,
-  };
+	if (!user || user.disabledAt || user.deletion)
+		return { status: "inactive", fetchedAt };
+	return {
+		status: "active",
+		user: {
+			email: user.email,
+			username: user.username,
+			name: user.displayName ?? user.username,
+			moderator: user.moderator ?? false,
+			emailVerified: !!user.emailVerifiedAt,
+			pendingEmail: user.pendingEmail ?? null,
+			sessionVersion: user.sessionVersion ?? 0,
+		},
+		fetchedAt,
+	};
 }
 
 /** Whether `state` was read before the token's version was minted. */
 function predatesVersion(state: SessionUserState, min: number): boolean {
-  return state.status === "active" && state.user.sessionVersion < min;
+	return state.status === "active" && state.user.sessionVersion < min;
 }
 
-export function createSessionRevalidator(deps: SessionRevalidatorDeps): SessionRevalidator {
-  const now = deps.now ?? Date.now;
-  const ttlMs = deps.ttlMs ?? SESSION_CACHE_TTL_MS;
-  const maxEntries = Math.max(1, deps.maxEntries ?? SESSION_CACHE_MAX_ENTRIES);
-  const maxInflightAgeMs = deps.maxInflightAgeMs ?? SESSION_INFLIGHT_MAX_AGE_MS;
+export function createSessionRevalidator(
+	deps: SessionRevalidatorDeps,
+): SessionRevalidator {
+	const now = deps.now ?? Date.now;
+	const ttlMs = deps.ttlMs ?? SESSION_CACHE_TTL_MS;
+	const maxEntries = Math.max(1, deps.maxEntries ?? SESSION_CACHE_MAX_ENTRIES);
+	const maxInflightAgeMs = deps.maxInflightAgeMs ?? SESSION_INFLIGHT_MAX_AGE_MS;
 
-  // Map iteration order is insertion order, so the first key is the oldest.
-  // An entry expires `ttlMs` after its data was fetched.
-  const cache = new Map<string, CachedState>();
-  // In-flight lookups. `seq` lets a lookup tell whether it was superseded
-  // (by `forgetSessionUser`, a `fresh` read, or a newer lookup started
-  // because this one was too old to join) before it resolved; a superseded
-  // result is returned to its own callers but never cached, so a read that
-  // raced a delete can't re-cache the account as active.
-  const inflight = new Map<
-    string,
-    { seq: number; startedAt: number; promise: Promise<SessionUserState> }
-  >();
-  let seqCounter = 0;
+	// Map iteration order is insertion order, so the first key is the oldest.
+	// An entry expires `ttlMs` after its data was fetched.
+	const cache = new Map<string, CachedState>();
+	// In-flight lookups. `seq` lets a lookup tell whether it was superseded
+	// (by `forgetSessionUser`, a `fresh` read, or a newer lookup started
+	// because this one was too old to join) before it resolved; a superseded
+	// result is returned to its own callers but never cached, so a read that
+	// raced a delete can't re-cache the account as active.
+	const inflight = new Map<
+		string,
+		{ seq: number; startedAt: number; promise: Promise<SessionUserState> }
+	>();
+	let seqCounter = 0;
 
-  function remember(userId: string, state: CachedState) {
-    cache.delete(userId);
-    cache.set(userId, state);
-    while (cache.size > maxEntries) {
-      const oldest = cache.keys().next().value as string;
-      cache.delete(oldest);
-    }
-  }
+	function remember(userId: string, state: CachedState) {
+		cache.delete(userId);
+		cache.set(userId, state);
+		while (cache.size > maxEntries) {
+			const oldest = cache.keys().next().value as string;
+			cache.delete(oldest);
+		}
+	}
 
-  function lookup(userId: string): Promise<SessionUserState> {
-    const seq = ++seqCounter;
-    const startedAt = now();
-    const isCurrent = () => inflight.get(userId)?.seq === seq;
-    // `deps.findById` runs on a later microtask, so the in-flight entry is
-    // registered below before any of it (or a synchronous throw from it)
-    // can settle the lookup and try to clean the entry up.
-    const promise = Promise.resolve().then(async (): Promise<SessionUserState> => {
-      try {
-        const state = toState(await deps.findById(userId), startedAt);
-        if (isCurrent()) remember(userId, state);
-        return state;
-      } catch (err) {
-        logger.warn(
-          { err, userId, action: "loadSessionUser" },
-          "session revalidation lookup failed; keeping token claims",
-        );
-        return UNKNOWN;
-      } finally {
-        if (isCurrent()) inflight.delete(userId);
-      }
-    });
-    inflight.set(userId, { seq, startedAt, promise });
-    return promise;
-  }
+	function lookup(userId: string): Promise<SessionUserState> {
+		const seq = ++seqCounter;
+		const startedAt = now();
+		const isCurrent = () => inflight.get(userId)?.seq === seq;
+		// `deps.findById` runs on a later microtask, so the in-flight entry is
+		// registered below before any of it (or a synchronous throw from it)
+		// can settle the lookup and try to clean the entry up.
+		const promise = Promise.resolve().then(
+			async (): Promise<SessionUserState> => {
+				try {
+					const state = toState(await deps.findById(userId), startedAt);
+					if (isCurrent()) remember(userId, state);
+					return state;
+				} catch (err) {
+					logger.warn(
+						{ err, userId, action: "loadSessionUser" },
+						"session revalidation lookup failed; keeping token claims",
+					);
+					return UNKNOWN;
+				} finally {
+					if (isCurrent()) inflight.delete(userId);
+				}
+			},
+		);
+		inflight.set(userId, { seq, startedAt, promise });
+		return promise;
+	}
 
-  return {
-    async loadSessionUser(userId, opts) {
-      if (!opts?.fresh) {
-        const notBefore = opts?.notBefore ?? -Infinity;
-        const minVersion = opts?.minSessionVersion ?? 0;
-        const t = now();
-        const hit = cache.get(userId);
-        if (hit) {
-          if (
-            hit.fetchedAt + ttlMs > t &&
-            hit.fetchedAt >= notBefore &&
-            !predatesVersion(hit, minVersion)
-          ) {
-            return hit;
-          }
-          cache.delete(userId);
-        }
-        const pending = inflight.get(userId);
-        if (
-          pending &&
-          pending.startedAt >= notBefore &&
-          t - pending.startedAt < maxInflightAgeMs
-        ) {
-          const joined = await pending.promise;
-          // The shared read started before the bump: read again, once.
-          return predatesVersion(joined, minVersion) ? lookup(userId) : joined;
-        }
-      }
-      return lookup(userId);
-    },
-    forgetSessionUser(userId) {
-      cache.delete(userId);
-      inflight.delete(userId);
-    },
-    size: () => cache.size,
-    clear() {
-      cache.clear();
-      inflight.clear();
-    },
-  };
+	return {
+		async loadSessionUser(userId, opts) {
+			if (!opts?.fresh) {
+				const notBefore = opts?.notBefore ?? -Infinity;
+				const minVersion = opts?.minSessionVersion ?? 0;
+				const t = now();
+				const hit = cache.get(userId);
+				if (hit) {
+					if (
+						hit.fetchedAt + ttlMs > t &&
+						hit.fetchedAt >= notBefore &&
+						!predatesVersion(hit, minVersion)
+					) {
+						return hit;
+					}
+					cache.delete(userId);
+				}
+				const pending = inflight.get(userId);
+				if (
+					pending &&
+					pending.startedAt >= notBefore &&
+					t - pending.startedAt < maxInflightAgeMs
+				) {
+					const joined = await pending.promise;
+					// The shared read started before the bump: read again, once.
+					return predatesVersion(joined, minVersion) ? lookup(userId) : joined;
+				}
+			}
+			return lookup(userId);
+		},
+		forgetSessionUser(userId) {
+			cache.delete(userId);
+			inflight.delete(userId);
+		},
+		size: () => cache.size,
+		clear() {
+			cache.clear();
+			inflight.clear();
+		},
+	};
 }
 
 declare global {
-  // eslint-disable-next-line no-var
-  var sessionRevalidator: SessionRevalidator | undefined;
+	// eslint-disable-next-line no-var
+	var sessionRevalidator: SessionRevalidator | undefined;
 }
 
 let userRepo: MongoUserRepository | null = null;
@@ -252,9 +260,11 @@ let userRepo: MongoUserRepository | null = null;
 // layer each get a copy), and a module-level instance would give each copy
 // its own cache — forgetSessionUser from an action would then never reach
 // the cache the NextAuth jwt callback reads. Same pattern as mongooseCache.
-const defaultRevalidator = (globalThis.sessionRevalidator ??= createSessionRevalidator({
-  findById: (userId) => (userRepo ??= new MongoUserRepository()).findById(userId),
-}));
+const defaultRevalidator = (globalThis.sessionRevalidator ??=
+	createSessionRevalidator({
+		findById: (userId) =>
+			(userRepo ??= new MongoUserRepository()).findById(userId),
+	}));
 
 /**
  * Current session-relevant state of `userId`. `fresh` skips the cache (use it
@@ -263,10 +273,10 @@ const defaultRevalidator = (globalThis.sessionRevalidator ??= createSessionReval
  * rejects cached data read before the token's session version existed.
  */
 export function loadSessionUser(
-  userId: string,
-  opts?: LoadSessionUserOptions,
+	userId: string,
+	opts?: LoadSessionUserOptions,
 ): Promise<SessionUserState> {
-  return defaultRevalidator.loadSessionUser(userId, opts);
+	return defaultRevalidator.loadSessionUser(userId, opts);
 }
 
 /**
@@ -275,5 +285,5 @@ export function loadSessionUser(
  * after changing or resetting their password.
  */
 export function forgetSessionUser(userId: string): void {
-  defaultRevalidator.forgetSessionUser(userId);
+	defaultRevalidator.forgetSessionUser(userId);
 }
