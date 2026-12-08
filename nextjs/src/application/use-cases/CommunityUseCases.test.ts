@@ -743,13 +743,19 @@ function makeNotificationsRepo(): INotificationRepository & {
 				...n,
 				read: false,
 				_id: `n-${rows.length + 1}`,
+				createdAt: new Date(),
 			};
 			rows.push(doc);
 			return doc;
 		},
 		async createMany(many) {
 			for (const n of many) {
-				rows.push({ ...n, read: false, _id: `n-${rows.length + 1}` });
+				rows.push({
+					...n,
+					read: false,
+					_id: `n-${rows.length + 1}`,
+					createdAt: new Date(),
+				});
 			}
 			return many.length;
 		},
@@ -771,8 +777,18 @@ function makeNotificationsRepo(): INotificationRepository & {
 		async userHasMentioned() {
 			return false;
 		},
-		async existsFor() {
-			return false;
+		existsFor(recipient, actor, type, opts = {}) {
+			const { resourceId, since } = opts;
+			return Promise.resolve(
+				rows.some(
+					(n) =>
+						n.recipient === recipient &&
+						n.actor === actor &&
+						n.type === type &&
+						(!resourceId || n.resourceId === resourceId) &&
+						(!since || (n.createdAt ?? new Date(0)) >= since),
+				),
+			);
 		},
 		async renameUsername() {
 			return 0;
@@ -882,6 +898,77 @@ describe("Community notifications (plan_community follow-up)", () => {
 		expect(sent.every((n) => n.type === "community_join_requested")).toBe(true);
 		expect(sent.map((n) => n.recipient).sort()).toEqual(["alice", "carol"]);
 		expect(sent.every((n) => n.actor === "bob")).toBe(true);
+	});
+
+	describe("one join notice per person and group in 7 days", () => {
+		const DAY = 24 * 60 * 60 * 1000;
+		const ask = (slug = "alpha") =>
+			new RequestJoinCommunityUseCase(
+				communityRepo,
+				membershipRepo,
+				userRepo,
+				notificationsRepo,
+			).execute({ slug, userId: "u-bob" });
+		const cancel = () => membershipRepo.remove("u-bob", communityId);
+		const recipients = () => notificationsRepo._rows.map((n) => n.recipient);
+
+		it("answers pending and notifies on the first request", async () => {
+			expect(await ask()).toEqual({ status: "pending" });
+			expect(recipients()).toEqual(["alice"]);
+		});
+
+		it("sends nothing more while the request is waiting", async () => {
+			await ask();
+			expect(await ask()).toEqual({ status: "pending" });
+			expect(recipients()).toEqual(["alice"]);
+		});
+
+		it("sends nothing more after cancelling and asking again", async () => {
+			await ask();
+			await cancel();
+			await ask();
+			expect(recipients()).toEqual(["alice"]);
+			expect(await membershipRepo.getStatus("u-bob", communityId)).toBe(
+				"pending",
+			);
+		});
+
+		it("notifies again once 7 days have passed", async () => {
+			await ask();
+			await cancel();
+			notificationsRepo._rows[0].createdAt = new Date(Date.now() - 8 * DAY);
+			await ask();
+			expect(recipients()).toEqual(["alice", "alice"]);
+		});
+
+		it("still notifies for a request to another group", async () => {
+			const beta = await communityRepo.create({
+				slug: "beta",
+				name: "Beta",
+				description: "",
+				createdBy: "u-alice",
+			});
+			await ask();
+			await ask("beta");
+			expect(notificationsRepo._rows.map((n) => n.resourceId)).toEqual([
+				communityId,
+				beta._id,
+			]);
+		});
+
+		it("notifies a leader who has not had the notice yet", async () => {
+			await ask();
+			await cancel();
+			await membershipRepo.seedCreator("u-carol", communityId);
+			await ask();
+			expect(recipients()).toEqual(["alice", "carol"]);
+		});
+
+		it("answers approved to a participant, with no notice", async () => {
+			await membershipRepo.seedCreator("u-bob", communityId);
+			expect(await ask()).toEqual({ status: "approved" });
+			expect(recipients()).toEqual([]);
+		});
 	});
 
 	it("ApproveMember notifies the approved user only on first approval", async () => {

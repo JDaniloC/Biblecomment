@@ -22,8 +22,11 @@ export interface ICommunityMembershipRepository {
 	listForUser(userId: string): Promise<CommunityMembership[]>;
 
 	// ── Moderation / prioritization (plan_community) ──
-	/** Idempotent pending join request (no-op if a row already exists). */
-	createRequest(userId: string, communityId: string): Promise<void>;
+	/**
+	 * Idempotent pending join request (no-op if a row already exists).
+	 * Returns `true` only when this call created the row.
+	 */
+	createRequest(userId: string, communityId: string): Promise<boolean>;
 	/**
 	 * Seed the community creator as an approved moderator in one upsert.
 	 * Unlike `createRequest`, this forces `status: "approved"` and

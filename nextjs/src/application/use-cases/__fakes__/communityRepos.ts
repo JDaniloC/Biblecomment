@@ -147,7 +147,10 @@ export function makeFollowRepo(): ICommunityFollowRepository & {
 	};
 }
 
-export type MembershipRow = { status: "pending" | "approved"; role: "member" | "moderator" };
+export type MembershipRow = {
+	status: "pending" | "approved";
+	role: "member" | "moderator";
+};
 
 export function makeMembershipRepo(): ICommunityMembershipRepository & {
 	_rows: Map<string, MembershipRow>;
@@ -189,9 +192,11 @@ export function makeMembershipRepo(): ICommunityMembershipRepository & {
 					return { userId: u, communityId: c, ...v };
 				});
 		},
-		async createRequest(userId, communityId) {
+		createRequest(userId, communityId) {
 			const k = key(userId, communityId);
-			if (!rows.has(k)) rows.set(k, { status: "pending", role: "member" });
+			const isNew = !rows.has(k);
+			if (isNew) rows.set(k, { status: "pending", role: "member" });
+			return Promise.resolve(isNew);
 		},
 		async seedCreator(userId, communityId) {
 			rows.set(key(userId, communityId), {

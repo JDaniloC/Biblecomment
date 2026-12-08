@@ -15,7 +15,10 @@ async function sessionUserId(): Promise<string | null> {
 	return u?._id ?? null;
 }
 
-/** POST = request to join (pending). DELETE = cancel request / leave. */
+/**
+ * POST = request to join; answers where the person stands (`pending`, or
+ * `approved` when already in). DELETE = cancel request / leave.
+ */
 export async function POST(
 	_req: Request,
 	{ params }: { params: Promise<{ slug: string }> },
@@ -26,13 +29,13 @@ export async function POST(
 	}
 	const { slug } = await params;
 	try {
-		await new RequestJoinCommunityUseCase(
+		const result = await new RequestJoinCommunityUseCase(
 			new MongoCommunityRepository(),
 			new MongoCommunityMembershipRepository(),
 			new MongoUserRepository(),
 			new MongoNotificationRepository(),
 		).execute({ slug: slug.toLowerCase(), userId });
-		return NextResponse.json({ status: "pending" });
+		return NextResponse.json(result);
 	} catch (err) {
 		const msg = err instanceof Error ? err.message : "Unknown";
 		if (msg.includes("não encontrada")) {

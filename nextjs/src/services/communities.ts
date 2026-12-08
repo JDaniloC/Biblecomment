@@ -97,11 +97,13 @@ export const communityService = {
 		return res.json();
 	},
 
-	async requestJoin(slug: string): Promise<void> {
+	/** `approved` when the person was already in. */
+	async requestJoin(slug: string): Promise<{ status: "pending" | "approved" }> {
 		const res = await fetch(`/api/communities/${slug}/join`, {
 			method: "POST",
 		});
 		if (!res.ok) throw new Error(await parseError(res));
+		return res.json();
 	},
 
 	/** Cancel a pending request, or leave an approved membership. */

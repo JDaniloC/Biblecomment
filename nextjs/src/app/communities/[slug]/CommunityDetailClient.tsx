@@ -410,8 +410,8 @@ export default function CommunityDetailClient({
 		if (!viewer || busy) return;
 		setBusy(true);
 		try {
-			await communityService.requestJoin(community.slug);
-			setStatus("pending");
+			const result = await communityService.requestJoin(community.slug);
+			setStatus(result.status);
 		} catch {
 			handleNotification("error", "Erro ao solicitar entrada.");
 		} finally {

@@ -15,6 +15,9 @@ export const MAX_COMMUNITIES_PER_USER = 3;
 
 export const COMMUNITY_SLUG_PATTERN = /^[a-z0-9-]{2,40}$/;
 
+/** A leader hears of one person's request to one community once in this time. */
+const JOIN_NOTICE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** Addresses the site keeps for its own pages and endpoints. */
 const RESERVED_COMMUNITY_SLUGS = new Set([
 	"new",
@@ -120,24 +123,34 @@ export class RequestJoinCommunityUseCase {
 		private readonly userRepo?: IUserRepository,
 		private readonly notifications?: INotificationRepository,
 	) {}
-	async execute({ slug, userId }: { slug: string; userId: string }) {
+	async execute({
+		slug,
+		userId,
+	}: {
+		slug: string;
+		userId: string;
+	}): Promise<{ status: "pending" | "approved" }> {
 		const c = await this.communities.findBySlug(slug);
 		if (!c || !c._id) throw new Error("Comunidade não encontrada");
-		await this.memberships.createRequest(userId, c._id);
+		const isNew = await this.memberships.createRequest(userId, c._id);
 		// Notify all moderators (and the creator). Awaited but defensively
 		// caught so a notification glitch never undoes the membership write
 		// — the join row is the source of truth.
-		if (this.notifications && this.userRepo) {
+		if (isNew && this.notifications && this.userRepo) {
 			try {
 				await this.notifyModeratorsOfRequest(c, userId);
 			} catch {
 				/* notifications are best-effort */
 			}
 		}
+		// An existing row may already be approved.
+		const status = await this.memberships.getStatus(userId, c._id);
+		return { status: status ?? "pending" };
 	}
 
 	private async notifyModeratorsOfRequest(c: Community, requesterId: string) {
-		if (!this.notifications || !this.userRepo || !c._id) return;
+		const { notifications } = this;
+		if (!notifications || !this.userRepo || !c._id) return;
 		// Recipients = approved moderators + creator (deduped). The creator
 		// always sees the request even if they aren't formally a moderator
 		// row (shouldn't happen after the migration, but defensive).
@@ -161,7 +174,22 @@ export class RequestJoinCommunityUseCase {
 				message: `@${requesterUsername} solicitou entrar em ${c.name}.`,
 				url: `/communities/${c.slug}`,
 			}));
-		if (docs.length > 0) await this.notifications.createMany(docs);
+		// A leader who already heard about this person and community lately is
+		// left out; the request itself stays listed for them to answer.
+		const since = new Date(Date.now() - JOIN_NOTICE_WINDOW_MS);
+		const unsent = await Promise.all(
+			docs.map(async (doc) => {
+				const sent = await notifications.existsFor(
+					doc.recipient,
+					doc.actor,
+					doc.type,
+					{ resourceId: doc.resourceId, since },
+				);
+				return sent ? null : doc;
+			}),
+		);
+		const fresh = unsent.filter((doc) => doc !== null);
+		if (fresh.length > 0) await notifications.createMany(fresh);
 	}
 }
 
