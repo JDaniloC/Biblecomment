@@ -29,13 +29,13 @@ export async function POST(
 	if (!user) return unauthorized();
 	const { slug } = await params;
 	try {
-		const r = await new FollowCommunityUseCase(
+		const result = await new FollowCommunityUseCase(
 			new MongoCommunityRepository(),
 			new MongoCommunityFollowRepository(),
 		).execute({ slug: slug.toLowerCase(), userId: user.id });
 		return NextResponse.json({
 			following: true,
-			alreadyFollowed: r.alreadyFollowed,
+			alreadyFollowed: result.alreadyFollowed,
 		});
 	} catch (err) {
 		const msg = err instanceof Error ? err.message : "Unknown";
@@ -54,11 +54,11 @@ export async function DELETE(
 	if (!user) return unauthorized();
 	const { slug } = await params;
 	try {
-		const r = await new UnfollowCommunityUseCase(
+		const result = await new UnfollowCommunityUseCase(
 			new MongoCommunityRepository(),
 			new MongoCommunityFollowRepository(),
 		).execute({ slug: slug.toLowerCase(), userId: user.id });
-		return NextResponse.json({ following: false, didRemove: r.didRemove });
+		return NextResponse.json({ following: false, didRemove: result.didRemove });
 	} catch (err) {
 		const msg = err instanceof Error ? err.message : "Unknown";
 		if (msg.includes("não encontrada")) {

@@ -99,7 +99,10 @@ export class MongoCommunityRepository implements ICommunityRepository {
 
 	async setCreatedBy(id: string, userId: string): Promise<void> {
 		await connectToDatabase();
-		await CommunityModel.updateOne({ _id: id }, { $set: { createdBy: userId } });
+		await CommunityModel.updateOne(
+			{ _id: id },
+			{ $set: { createdBy: userId } },
+		);
 	}
 
 	// skipcq: JS-0105
