@@ -15,6 +15,18 @@ export const MAX_COMMUNITIES_PER_USER = 3;
 
 export const COMMUNITY_SLUG_PATTERN = /^[a-z0-9-]{2,40}$/;
 
+/** A leader hears of one person's request to one community once in this time. */
+const JOIN_NOTICE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Addresses the site keeps for its own pages and endpoints. */
+const RESERVED_COMMUNITY_SLUGS = new Set([
+	"new",
+	"mine",
+	"me",
+	"novo",
+	"criar",
+]);
+
 export interface CreateCommunityInput {
 	actorEmail: string;
 	slug: string;
@@ -32,7 +44,8 @@ export class CreateCommunityUseCase {
 
 	async execute(input: CreateCommunityInput): Promise<Community> {
 		const actor = await this.userRepo.findByEmail(input.actorEmail);
-		if (!actor?._id || !isActiveAccount(actor)) throw new Error("Actor not found");
+		if (!actor?._id || !isActiveAccount(actor))
+			throw new Error("Actor not found");
 
 		// Gate: only verified users may create communities.
 		if (!isEmailVerified(actor)) {
@@ -42,6 +55,9 @@ export class CreateCommunityUseCase {
 		const slug = input.slug.trim().toLowerCase();
 		if (!COMMUNITY_SLUG_PATTERN.test(slug)) {
 			throw new Error("Invalid slug");
+		}
+		if (RESERVED_COMMUNITY_SLUGS.has(slug)) {
+			throw new Error("Slug already in use");
 		}
 		const name = input.name.trim();
 		if (name.length < 2 || name.length > 60) throw new Error("Invalid name");
@@ -107,24 +123,34 @@ export class RequestJoinCommunityUseCase {
 		private readonly userRepo?: IUserRepository,
 		private readonly notifications?: INotificationRepository,
 	) {}
-	async execute({ slug, userId }: { slug: string; userId: string }) {
+	async execute({
+		slug,
+		userId,
+	}: {
+		slug: string;
+		userId: string;
+	}): Promise<{ status: "pending" | "approved" }> {
 		const c = await this.communities.findBySlug(slug);
 		if (!c || !c._id) throw new Error("Comunidade não encontrada");
-		await this.memberships.createRequest(userId, c._id);
+		const isNew = await this.memberships.createRequest(userId, c._id);
 		// Notify all moderators (and the creator). Awaited but defensively
 		// caught so a notification glitch never undoes the membership write
 		// — the join row is the source of truth.
-		if (this.notifications && this.userRepo) {
+		if (isNew && this.notifications && this.userRepo) {
 			try {
 				await this.notifyModeratorsOfRequest(c, userId);
 			} catch {
 				/* notifications are best-effort */
 			}
 		}
+		// An existing row may already be approved.
+		const status = await this.memberships.getStatus(userId, c._id);
+		return { status: status ?? "pending" };
 	}
 
 	private async notifyModeratorsOfRequest(c: Community, requesterId: string) {
-		if (!this.notifications || !this.userRepo || !c._id) return;
+		const { notifications } = this;
+		if (!notifications || !this.userRepo || !c._id) return;
 		// Recipients = approved moderators + creator (deduped). The creator
 		// always sees the request even if they aren't formally a moderator
 		// row (shouldn't happen after the migration, but defensive).
@@ -148,7 +174,22 @@ export class RequestJoinCommunityUseCase {
 				message: `@${requesterUsername} solicitou entrar em ${c.name}.`,
 				url: `/communities/${c.slug}`,
 			}));
-		if (docs.length > 0) await this.notifications.createMany(docs);
+		// A leader who already heard about this person and community lately is
+		// left out; the request itself stays listed for them to answer.
+		const since = new Date(Date.now() - JOIN_NOTICE_WINDOW_MS);
+		const unsent = await Promise.all(
+			docs.map(async (doc) => {
+				const sent = await notifications.existsFor(
+					doc.recipient,
+					doc.actor,
+					doc.type,
+					{ resourceId: doc.resourceId, since },
+				);
+				return sent ? null : doc;
+			}),
+		);
+		const fresh = unsent.filter((doc) => doc !== null);
+		if (fresh.length > 0) await notifications.createMany(fresh);
 	}
 }
 
@@ -257,8 +298,8 @@ export class ApproveMemberUseCase {
  * moderator-management list — the role badge + the (creator-only) "Tornar
  * moderador" toggle.
  *
- * Anyone signed-in can read this; the moderation actions on top of it are
- * still gated downstream by SetModeratorUseCase (creator-only).
+ * The caller decides who may read it (`canSeeMemberNames`); the moderation
+ * actions on top of it are gated by SetModeratorUseCase (creator-only).
  */
 export interface CommunityMemberView {
 	userId: string;
@@ -286,19 +327,17 @@ export class ListCommunityMembersUseCase {
 		// (alphabetical). Tie-breaking on username keeps the order stable
 		// between refreshes so the UI doesn't visually shuffle on re-fetch.
 		return rows
-			.map(
-				(m): CommunityMemberView => {
-					const user = userById.get(m.userId);
-					return {
-						userId: m.userId,
-						username: user?.username ?? null,
-						role: m.role ?? "member",
-						isCreator: m.userId === c.createdBy,
-						joinedAt: m.joinedAt,
-						emailVerified: !!user?.emailVerifiedAt,
-					};
-				},
-			)
+			.map((row): CommunityMemberView => {
+				const user = userById.get(row.userId);
+				return {
+					userId: row.userId,
+					username: user?.username ?? null,
+					role: row.role ?? "member",
+					isCreator: row.userId === c.createdBy,
+					joinedAt: row.joinedAt,
+					emailVerified: Boolean(user?.emailVerifiedAt),
+				};
+			})
 			.sort((a, b) => {
 				if (a.isCreator !== b.isCreator) return a.isCreator ? -1 : 1;
 				if (a.role !== b.role) return a.role === "moderator" ? -1 : 1;
@@ -364,38 +403,6 @@ export class UnfollowCommunityUseCase {
 		const removed = await this.follows.unfollow(userId, c._id);
 		if (removed) await this.communities.incrementFollowerCount(c._id, -1);
 		return { followed: false, didRemove: removed };
-	}
-}
-
-/**
- * List the followers of a community, enriched with username, newest
- * follow first. Used by the followers modal on /communities/<slug>;
- * public (the count is already visible in the header).
- */
-export interface CommunityFollowerView {
-	userId: string;
-	username: string | null;
-	followedAt?: Date;
-}
-
-export class ListCommunityFollowersUseCase {
-	constructor(
-		private readonly communities: ICommunityRepository,
-		private readonly follows: ICommunityFollowRepository,
-		private readonly userRepo: IUserRepository,
-	) {}
-	async execute(slug: string): Promise<CommunityFollowerView[]> {
-		const c = await this.communities.findBySlug(slug);
-		if (!c?._id) return [];
-		const rows = await this.follows.listByCommunity(c._id);
-		if (rows.length === 0) return [];
-		const users = await this.userRepo.findManyByIds(rows.map((r) => r.userId));
-		const usernameById = new Map(users.map((u) => [u._id ?? "", u.username]));
-		return rows.map((r) => ({
-			userId: r.userId,
-			username: usernameById.get(r.userId) ?? null,
-			followedAt: r.followedAt,
-		}));
 	}
 }
 
@@ -630,8 +637,8 @@ export class HandOverOwnedCommunitiesUseCase {
 		if (candidates.length === 0) return null;
 		const live = new Map(
 			(
-				await this.userRepo.findManyByIds(candidates.map((m) => m.userId))
-			).map((u) => [u._id, u]),
+				await this.userRepo.findManyByIds(candidates.map((row) => row.userId))
+			).map((found) => [found._id, found]),
 		);
 		for (const m of candidates) {
 			const user = live.get(m.userId);

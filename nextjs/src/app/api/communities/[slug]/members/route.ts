@@ -3,35 +3,55 @@ import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCom
 import { MongoCommunityMembershipRepository } from "@/infrastructure/repositories/MongoCommunityMembershipRepository";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import { ListCommunityMembersUseCase } from "@/application/use-cases/CommunityUseCases";
+import {
+	forbidden,
+	getSessionUser,
+	notFound,
+	unauthorized,
+} from "@/lib/get-session";
+import { canSeeMemberNames } from "@/lib/auth-guards";
 
 export const dynamic = "force-dynamic";
 
 /**
  * GET — approved members of this community, enriched with username +
- * role + isCreator flag. Powers the creator-only moderator management
- * list in CommunityDetailClient.
+ * role + isCreator flag. Powers the "Membros" tab of CommunityDetailClient.
  *
- * Public on purpose — the header already shows "N membros" and the slug
- * is public; the names of those N people are not sensitive.
+ * For approved members and site moderators (`canSeeMemberNames`): 401 signed
+ * out, 404 unknown community, 403 anyone else.
  */
 export async function GET(
 	_req: Request,
 	{ params }: { params: Promise<{ slug: string }> },
 ) {
-	const { slug } = await params;
+	const viewer = await getSessionUser();
+	if (!viewer) return unauthorized();
+
+	const slug = (await params).slug.toLowerCase();
+	const communities = new MongoCommunityRepository();
+	const community = await communities.findBySlug(slug);
+	if (!community?._id) return notFound();
+
+	const memberships = new MongoCommunityMembershipRepository();
+	const status = await memberships.getStatus(viewer.id, community._id);
+	if (!canSeeMemberNames(viewer, status)) return forbidden();
+
 	const members = await new ListCommunityMembersUseCase(
-		new MongoCommunityRepository(),
-		new MongoCommunityMembershipRepository(),
+		communities,
+		memberships,
 		new MongoUserRepository(),
-	).execute(slug.toLowerCase());
-	return NextResponse.json({
-		members: members.map((m) => ({
-			userId: m.userId,
-			username: m.username,
-			role: m.role,
-			isCreator: m.isCreator,
-			joinedAt: m.joinedAt?.toISOString() ?? null,
-			emailVerified: m.emailVerified,
-		})),
-	});
+	).execute(slug);
+	return NextResponse.json(
+		{
+			members: members.map((member) => ({
+				userId: member.userId,
+				username: member.username,
+				role: member.role,
+				isCreator: member.isCreator,
+				joinedAt: member.joinedAt?.toISOString() ?? null,
+				emailVerified: member.emailVerified,
+			})),
+		},
+		{ headers: { "Cache-Control": "private, no-store" } },
+	);
 }

@@ -91,9 +91,9 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 
 	// ── Moderation / prioritization (plan_community) ──
 
-	async createRequest(userId: string, communityId: string): Promise<void> {
+	async createRequest(userId: string, communityId: string): Promise<boolean> {
 		await connectToDatabase();
-		await CommunityMembershipModel.updateOne(
+		const result = await CommunityMembershipModel.updateOne(
 			{ userId, communityId },
 			{
 				$setOnInsert: {
@@ -105,6 +105,7 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 			},
 			{ upsert: true },
 		);
+		return (result.upsertedCount ?? 0) > 0;
 	}
 
 	async seedCreator(userId: string, communityId: string): Promise<void> {
@@ -181,7 +182,9 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		return r.deletedCount ?? 0;
 	}
 
-	async listApprovedOrdered(communityId: string): Promise<CommunityMembership[]> {
+	async listApprovedOrdered(
+		communityId: string,
+	): Promise<CommunityMembership[]> {
 		await connectToDatabase();
 		const docs = await CommunityMembershipModel.find({
 			communityId,
@@ -214,7 +217,12 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		communityId: string,
 	): Promise<CommunityMembership | null> {
 		await connectToDatabase();
-		const doc = await CommunityMembershipModel.findOne({ userId, communityId });
+		// lean(), as in getStatus: a hydrated doc gets the schema default for a
+		// row that has no status.
+		const doc = await CommunityMembershipModel.findOne({
+			userId,
+			communityId,
+		}).lean<ICommunityMembershipDocument>();
 		return doc ? toEntity(doc) : null;
 	}
 

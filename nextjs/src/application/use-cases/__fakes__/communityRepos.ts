@@ -103,28 +103,15 @@ export function makeFollowRepo(): ICommunityFollowRepository & {
 					.map(([k]) => k.split("::")[1])
 			);
 		},
-		async listForUser(userId) {
-			return [...rows.entries()]
+		listForUser(userId) {
+			const follows = [...rows.entries()]
 				.filter(([k]) => k.startsWith(`${userId}::`))
-				.map(
-					([k, t]): CommunityFollow => ({
-						userId: k.split("::")[0],
-						communityId: k.split("::")[1],
-						followedAt: t,
-					}),
-				);
-		},
-		async listByCommunity(communityId) {
-			return [...rows.entries()]
-				.filter(([k]) => k.endsWith(`::${communityId}`))
-				.sort((a, b) => b[1].getTime() - a[1].getTime())
-				.map(
-					([k, t]): CommunityFollow => ({
-						userId: k.split("::")[0],
-						communityId: k.split("::")[1],
-						followedAt: t,
-					}),
-				);
+				.map(([k, t]): CommunityFollow => ({
+					userId: k.split("::")[0],
+					communityId: k.split("::")[1],
+					followedAt: t,
+				}));
+			return Promise.resolve(follows);
 		},
 		async countByCommunity(communityId) {
 			return [...rows.keys()].filter((k) => k.endsWith(`::${communityId}`))
@@ -147,7 +134,10 @@ export function makeFollowRepo(): ICommunityFollowRepository & {
 	};
 }
 
-export type MembershipRow = { status: "pending" | "approved"; role: "member" | "moderator" };
+export type MembershipRow = {
+	status: "pending" | "approved";
+	role: "member" | "moderator";
+};
 
 export function makeMembershipRepo(): ICommunityMembershipRepository & {
 	_rows: Map<string, MembershipRow>;
@@ -189,9 +179,11 @@ export function makeMembershipRepo(): ICommunityMembershipRepository & {
 					return { userId: u, communityId: c, ...v };
 				});
 		},
-		async createRequest(userId, communityId) {
+		createRequest(userId, communityId) {
 			const k = key(userId, communityId);
-			if (!rows.has(k)) rows.set(k, { status: "pending", role: "member" });
+			const isNew = !rows.has(k);
+			if (isNew) rows.set(k, { status: "pending", role: "member" });
+			return Promise.resolve(isNew);
 		},
 		async seedCreator(userId, communityId) {
 			rows.set(key(userId, communityId), {

@@ -19,6 +19,15 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+describe("communityService.requestJoin", () => {
+	it("resolves with where the person stands", async () => {
+		fetchMock.mockResolvedValueOnce(jsonResponse(200, { status: "approved" }));
+		await expect(communityService.requestJoin("grace")).resolves.toEqual({
+			status: "approved",
+		});
+	});
+});
+
 describe("communityService.approve / reject error status", () => {
 	it("reject exposes response.status 404 for a request that is no longer pending", async () => {
 		fetchMock.mockResolvedValueOnce(jsonResponse(404, { error: "Not found" }));
@@ -26,9 +35,12 @@ describe("communityService.approve / reject error status", () => {
 		expect(err).toBeInstanceOf(Error);
 		expect(err.message).toBe("Not found");
 		expect(err.response).toEqual({ status: 404 });
-		expect(fetchMock).toHaveBeenCalledWith("/api/communities/grace/requests/u1", {
-			method: "DELETE",
-		});
+		expect(fetchMock).toHaveBeenCalledWith(
+			"/api/communities/grace/requests/u1",
+			{
+				method: "DELETE",
+			},
+		);
 	});
 
 	it("approve exposes response.status 404 when the requester's account is gone", async () => {
@@ -46,7 +58,9 @@ describe("communityService.approve / reject error status", () => {
 	});
 
 	it("approve still resolves with `changed` on success", async () => {
-		fetchMock.mockResolvedValueOnce(jsonResponse(200, { ok: true, changed: false }));
+		fetchMock.mockResolvedValueOnce(
+			jsonResponse(200, { ok: true, changed: false }),
+		);
 		await expect(communityService.approve("grace", "u1")).resolves.toEqual({
 			changed: false,
 		});

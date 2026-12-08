@@ -1,7 +1,7 @@
 import type { User } from "@/domain/entities/User";
 
 export function isEmailVerified(user: User | null | undefined): boolean {
-  return !!user?.emailVerifiedAt;
+	return Boolean(user?.emailVerifiedAt);
 }
 
 /**
@@ -11,13 +11,28 @@ export function isEmailVerified(user: User | null | undefined): boolean {
  * and anything written under a deleting account would escape its cascade.
  */
 export function isActiveAccount(user: User | null | undefined): boolean {
-  return !!user && !user.disabledAt && !user.deletion;
+	if (!user) return false;
+	return !user.disabledAt && !user.deletion;
+}
+
+/**
+ * Who may see who participates in a community, and who created it: its
+ * approved members (moderators and creator included) and site moderators.
+ * Everyone else gets counts. `viewer` is the session's user, null when signed
+ * out; `status` is that user's membership of the community.
+ */
+export function canSeeMemberNames(
+	viewer: { moderator?: boolean } | null,
+	status: "approved" | "pending" | "none" | null,
+): boolean {
+	if (!viewer) return false;
+	return status === "approved" || viewer.moderator === true;
 }
 
 export class EmailNotVerifiedError extends Error {
-  readonly code = "EMAIL_NOT_VERIFIED" as const;
-  constructor(message = "Verifique seu e-mail para participar.") {
-    super(message);
-    this.name = "EmailNotVerifiedError";
-  }
+	readonly code = "EMAIL_NOT_VERIFIED" as const;
+	constructor(message = "Verifique seu e-mail para participar.") {
+		super(message);
+		this.name = "EmailNotVerifiedError";
+	}
 }

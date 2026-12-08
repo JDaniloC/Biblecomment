@@ -240,9 +240,16 @@ export class MongoNotificationRepository implements INotificationRepository {
 		recipient: string,
 		actor: string,
 		type: Notification["type"],
+		opts: { resourceId?: string; since?: Date } = {},
 	): Promise<boolean> {
 		await connectToDatabase();
-		const doc = await NotificationModel.exists({ recipient, actor, type });
+		const doc = await NotificationModel.exists({
+			recipient,
+			actor,
+			type,
+			...(opts.resourceId && { resourceId: opts.resourceId }),
+			...(opts.since && { createdAt: { $gte: opts.since } }),
+		});
 		return doc !== null;
 	}
 

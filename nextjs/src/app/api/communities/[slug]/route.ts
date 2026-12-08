@@ -5,6 +5,7 @@ import { MongoCommunityMembershipRepository } from "@/infrastructure/repositorie
 import { MongoCommunityFollowRepository } from "@/infrastructure/repositories/MongoCommunityFollowRepository";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import { DeleteCommunityUseCase } from "@/application/use-cases/CommunityUseCases";
+import { toPublicCommunity } from "@/lib/public-community";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,10 @@ export async function GET(
 			);
 		}
 	}
-	return NextResponse.json({ community, isMember });
+	return NextResponse.json({
+		community: toPublicCommunity(community),
+		isMember,
+	});
 }
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Community } from "@/domain/entities/Community";
+import type { PublicCommunity } from "@/lib/public-community";
 
 async function parseError(res: Response): Promise<string> {
 	try {
@@ -27,7 +27,7 @@ async function httpError(
 }
 
 export interface ListCommunitiesResponse {
-	items: Community[];
+	items: PublicCommunity[];
 	total: number;
 	page: number;
 	pageSize: number;
@@ -97,11 +97,13 @@ export const communityService = {
 		return res.json();
 	},
 
-	async requestJoin(slug: string): Promise<void> {
+	/** `approved` when the person was already in. */
+	async requestJoin(slug: string): Promise<{ status: "pending" | "approved" }> {
 		const res = await fetch(`/api/communities/${slug}/join`, {
 			method: "POST",
 		});
 		if (!res.ok) throw new Error(await parseError(res));
+		return res.json();
 	},
 
 	/** Cancel a pending request, or leave an approved membership. */
@@ -135,25 +137,6 @@ export const communityService = {
 			}[];
 		};
 		return body.members ?? [];
-	},
-
-	async listFollowers(slug: string): Promise<
-		{
-			userId: string;
-			username: string | null;
-			followedAt: string | null;
-		}[]
-	> {
-		const res = await fetch(`/api/communities/${slug}/followers`);
-		if (!res.ok) throw new Error(await parseError(res));
-		const body = (await res.json()) as {
-			followers: {
-				userId: string;
-				username: string | null;
-				followedAt: string | null;
-			}[];
-		};
-		return body.followers ?? [];
 	},
 
 	async listRequests(

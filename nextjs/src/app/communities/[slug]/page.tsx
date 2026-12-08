@@ -5,6 +5,8 @@ import { MongoCommunityMembershipRepository } from "@/infrastructure/repositorie
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import { MongoCommentRepository } from "@/infrastructure/repositories/MongoCommentRepository";
 import { ListCommunityCommentsUseCase } from "@/application/use-cases/CommentUseCases";
+import { toPublicCommunity } from "@/lib/public-community";
+import { canSeeMemberNames } from "@/lib/auth-guards";
 import CommunityDetailClient from "./CommunityDetailClient";
 
 const INITIAL_COMMENTS = 20;
@@ -22,25 +24,29 @@ export default async function CommunityDetailPage({ params }: PageProps) {
 	if (!community) notFound();
 
 	const session = await auth();
-	let isMember = false;
+	let status: "none" | "pending" | "approved" = "none";
 	let isCreator = false;
 
 	const userRepo = new MongoUserRepository();
 	if (session?.user?.email) {
 		const viewer = await userRepo.findByEmail(session.user.email);
 		if (viewer?._id && community._id) {
-			isMember = await new MongoCommunityMembershipRepository().isMember(
-				viewer._id,
-				community._id,
-			);
+			status =
+				(await new MongoCommunityMembershipRepository().getStatus(
+					viewer._id,
+					community._id,
+				)) ?? "none";
 			isCreator = community.createdBy === viewer._id;
 		}
 	}
 
-	// Resolve creator username for display — falls back to "alguém" if the
-	// user account was hard-deleted (rare, but the page should still render).
-	const [creator] = await userRepo.findManyByIds([community.createdBy]);
-	const creatorUsername = creator?.username;
+	// Props reach the browser, so the creator is only looked up for who may see
+	// the people of the community. Absent as well if that account is gone.
+	let creatorUsername: string | undefined;
+	if (canSeeMemberNames(session?.user ?? null, status)) {
+		const [creator] = await userRepo.findManyByIds([community.createdBy]);
+		creatorUsername = creator?.username;
+	}
 
 	const commentsResult = await new ListCommunityCommentsUseCase(
 		new MongoCommentRepository(),
@@ -69,8 +75,8 @@ export default async function CommunityDetailPage({ params }: PageProps) {
 
 	return (
 		<CommunityDetailClient
-			community={community}
-			isMember={isMember}
+			community={toPublicCommunity(community)}
+			initialStatus={status}
 			isCreator={isCreator}
 			creatorUsername={creatorUsername}
 			viewer={viewer}

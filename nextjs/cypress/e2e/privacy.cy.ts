@@ -20,7 +20,13 @@ describe("Privacy page — LGPD disclosures", () => {
 	});
 
 	it("names the processors and the international transfer safeguard", () => {
-		for (const processor of ["Netlify", "MongoDB Atlas", "Resend", "Cloudflare (R2)", "Sentry"]) {
+		for (const processor of [
+			"Netlify",
+			"MongoDB Atlas",
+			"Resend",
+			"Cloudflare (R2)",
+			"Sentry",
+		]) {
 			cy.contains("li", processor).should("be.visible");
 		}
 		cy.contains(/art\. 33 da LGPD/i).should("be.visible");
@@ -32,10 +38,19 @@ describe("Privacy page — LGPD disclosures", () => {
 		).should("be.visible");
 	});
 
-	it("explains that a password change or reset ends sessions", () => {
-		cy.contains(/encerramos as sessões abertas nos demais dispositivos/i).should(
+	it("says who sees the people of a group, and that comments stay signed", () => {
+		cy.contains(
+			/a lista de quem participa de um grupo é vista só por quem participa dele e pela moderação do site/i,
+		).should("be.visible");
+		cy.contains(/na página dos grupos de que você participa/i).should(
 			"be.visible",
 		);
+	});
+
+	it("explains that a password change or reset ends sessions", () => {
+		cy.contains(
+			/encerramos as sessões abertas nos demais dispositivos/i,
+		).should("be.visible");
 		cy.contains(/encerramos todas as sessões da conta/i).should("be.visible");
 	});
 });
