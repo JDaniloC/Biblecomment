@@ -253,6 +253,6 @@ export const USER_DATA_EXPORT_NOT_INCLUDED: readonly NotIncludedEntry[] = [
 	{
 		data: "Dados guardados só no navegador",
 		reason:
-			"Tema, ajustes de leitura (tamanho do texto, fonte, largura, cor da página, alinhamento e maiúsculas), voz da narração, modo experimental, vibração, filtro de comunidade, o tempo de leitura do dia ainda não registrado, a marcação dos tutoriais vistos neste aparelho, a dispensa da sugestão de instalar o app e a Bíblia offline ficam apenas no armazenamento local do seu navegador e não são enviados ao servidor. Os tutoriais concluídos na sua conta e os dias de leitura registrados estão neste arquivo.",
+			"Tema, ajustes de leitura (tamanho do texto, fonte, largura, cor da página, alinhamento e maiúsculas), voz da narração, modo experimental, vibração, o tempo de leitura do dia ainda não registrado, a marcação dos tutoriais vistos neste aparelho, a dispensa da sugestão de instalar o app e a Bíblia offline ficam apenas no armazenamento local do seu navegador e não são enviados ao servidor. Os tutoriais concluídos na sua conta e os dias de leitura registrados estão neste arquivo. O grupo escolhido em “Lendo com” também fica no navegador; ao abrir um capítulo, o nome dele no endereço vai junto no pedido dos comentários, para destacar as notas do grupo.",
 	},
 ];

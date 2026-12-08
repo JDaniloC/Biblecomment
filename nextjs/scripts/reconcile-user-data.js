@@ -733,7 +733,7 @@ async function main() {
 					type: "community_role_promoted",
 					resourceType: "community",
 					resourceId: cid,
-					message: `Você agora é responsável pela comunidade ${c.name ?? c.slug}.`,
+					message: `Você agora é responsável pelo grupo ${c.name ?? c.slug}.`,
 					url: `/communities/${c.slug}`,
 					read: false,
 					createdAt: now,

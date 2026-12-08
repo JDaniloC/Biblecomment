@@ -15,6 +15,8 @@ const SHEET = '[data-testid="print-document"]';
 const TOOLBAR = '[data-testid="print-toolbar"]';
 const SWITCH = 'nav[aria-label="Quais comentários imprimir"]';
 const PRINT_BUTTON = "Imprimir ou salvar em PDF";
+const NOT_OFFICIAL =
+	"Grupo criado por leitores. Não é um canal oficial de nenhuma igreja.";
 
 // Invented sentences: nothing here comes from a real comment.
 const OVERVIEW = "Panorama inventado: o capítulo começa pela criação.";
@@ -324,9 +326,10 @@ describe("The print page", () => {
 		);
 		cy.get(PRINT_LINK).click();
 
-		cy.contains(SHEET, "Somente membros da comunidade Reformados");
+		cy.contains(SHEET, "Somente membros do grupo Reformados");
+		cy.contains(SHEET, NOT_OFFICIAL);
 		comments().should("deep.equal", [ON_VERSE_1]);
-		cy.contains(`${SWITCH} a`, "Só da comunidade (1)").should(
+		cy.contains(`${SWITCH} a`, "Só do grupo (1)").should(
 			"have.attr",
 			"aria-current",
 			"page",
@@ -339,10 +342,11 @@ describe("The print page", () => {
 		cy.contains(`${SWITCH} a`, "Todos (3)").click();
 		cy.location("search").should("eq", "?comunidade=reformados&todos=1");
 		cy.contains(SHEET, "Todos os comentários");
+		cy.get(SHEET).should("not.contain.text", NOT_OFFICIAL);
 		// The member first, although the other comment of the verse is newer.
 		comments().should("deep.equal", [OVERVIEW, ON_VERSE_1, ON_VERSE_3]);
 
-		cy.contains(`${SWITCH} a`, "Só da comunidade (1)").click();
+		cy.contains(`${SWITCH} a`, "Só do grupo (1)").click();
 		cy.location("search").should("eq", "?comunidade=reformados");
 		comments().should("deep.equal", [ON_VERSE_1]);
 	});

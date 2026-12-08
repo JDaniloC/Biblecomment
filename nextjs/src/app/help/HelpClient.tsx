@@ -29,8 +29,8 @@ const TUTORIAL_CARDS = [
 		badge: "Dashboard",
 	},
 	{
-		title: "Comunidades",
-		desc: "Como criar sua congregação/grupo, encontrar comunidades afins e ter comentários priorizados.",
+		title: "Grupos",
+		desc: "Como criar um grupo, encontrar outros e ver primeiro as notas deles na leitura.",
 		href: "/communities?tour=1",
 		badge: "Grupos",
 	},
@@ -118,8 +118,8 @@ const FAQ_ITEMS = [
 		a: "Inspirado no projeto internacional 'Reavivados por Sua Palavra', a plataforma incentiva o hábito diário de leitura. Ao marcar capítulos como lidos, você acumula dias seguidos (streak) e desbloqueia medalhas de conquista no seu perfil.",
 	},
 	{
-		q: "O que são Comunidades e o que é 'Leitura Priorizada'?",
-		a: "Comunidades são grupos formados por congregações, círculos de estudo ou denominações. Quando você participa de uma comunidade, os comentários e estudos dos membros aprovados aparecem destacados e priorizados na sua leitura bíblica.",
+		q: "O que são os Grupos?",
+		a: "Grupos reúnem pessoas que leem a Bíblia juntas. Na página do grupo, toque em “Ler com este grupo”: as notas dele aparecem primeiro em cada capítulo. Para desligar, use o × em “Lendo com” no capítulo; para trocar, o menu da sua foto.",
 	},
 	{
 		q: "Preciso pagar para usar alguma funcionalidade?",
@@ -232,7 +232,7 @@ export function HelpClient() {
 					</h2>
 					<p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-xl mx-auto">
 						Explore como funciona a leitura versículo por versículo, atalhos de
-						teclado, criação de comunidades e tutoriais passo a passo.
+						teclado, criação de grupos e tutoriais passo a passo.
 					</p>
 
 					{/* Search input */}
@@ -258,7 +258,7 @@ export function HelpClient() {
 							type="text"
 							value={searchQuery}
 							onChange={(e) => setSearchQuery(e.target.value)}
-							placeholder="Buscar por atalhos, áudio narrado, tags, streak, comunidades…"
+							placeholder="Buscar por atalhos, áudio narrado, tags, streak, grupos…"
 							aria-label="Buscar na central de ajuda"
 							className="w-full pl-11 pr-10 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition"
 						/>
@@ -427,31 +427,29 @@ export function HelpClient() {
 					</div>
 				</section>
 
-				{/* 5. Comunidades & Grupos */}
+				{/* 5. Grupos */}
 				<section className="space-y-4">
 					<div className="flex items-center gap-2">
 						<span>🤝</span>
-						<h3 className="text-lg font-bold">
-							Comunidades & Leitura Priorizada
-						</h3>
+						<h3 className="text-lg font-bold">Grupos</h3>
 					</div>
 					<div className="grid sm:grid-cols-2 gap-4">
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">
 							<span className="text-2xl">🏛️</span>
 							<h4 className="font-semibold text-sm">Criar e Conduzir Grupos</h4>
 							<p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-								Você pode criar até 3 comunidades para sua igreja local, grupo
-								de jovens ou círculo teológico, moderando a entrada de novos
-								membros.
+								Você pode criar até 3 grupos, para a sua igreja, os jovens ou um
+								círculo de estudo. Quem cria aprova quem participa.
 							</p>
 						</div>
 						<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-xs space-y-2">
 							<span className="text-2xl">⭐</span>
-							<h4 className="font-semibold text-sm">Comentários Priorizados</h4>
+							<h4 className="font-semibold text-sm">Ler com um grupo</h4>
 							<p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-								Selecione a comunidade ativa no menu da sua foto: ao ler a
-								Bíblia, os comentários dos membros daquele grupo aparecem no
-								topo de cada versículo!
+								Na página do grupo, toque em &ldquo;Ler com este grupo&rdquo;:
+								as notas dele aparecem primeiro em cada capítulo. Para desligar,
+								use o × em &ldquo;Lendo com&rdquo; no capítulo; para trocar, o
+								menu da sua foto.
 							</p>
 						</div>
 					</div>

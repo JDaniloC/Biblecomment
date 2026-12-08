@@ -49,7 +49,7 @@ export default function CommunitiesClient({
 				setTotal(res.total);
 				setPage(1);
 			} catch {
-				handleNotification("error", "Erro ao buscar comunidades.");
+				handleNotification("error", "Erro ao buscar grupos.");
 			} finally {
 				setLoading(false);
 			}
@@ -80,7 +80,7 @@ export default function CommunitiesClient({
 			setItems((prev) => [...prev, ...res.items]);
 			setPage(next);
 		} catch {
-			handleNotification("error", "Erro ao carregar mais comunidades.");
+			handleNotification("error", "Erro ao carregar mais grupos.");
 		} finally {
 			setLoading(false);
 		}
@@ -94,14 +94,9 @@ export default function CommunitiesClient({
 
 			<main id="main-content" className="max-w-3xl mx-auto px-4 py-6">
 				<header className="flex flex-wrap items-center justify-between gap-3 mb-5">
-					<div>
-						<h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
-							Comunidades
-						</h1>
-						<p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-							{total} {total === 1 ? "comunidade" : "comunidades"}
-						</p>
-					</div>
+					<h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
+						Grupos
+					</h1>
 					{viewer && (
 						<Link
 							href="/communities/new"
@@ -113,14 +108,14 @@ export default function CommunitiesClient({
 								className: "transition",
 							})}
 						>
-							Criar comunidade
+							Criar um grupo
 						</Link>
 					)}
 				</header>
 
 				<input
 					type="search"
-					placeholder="Buscar por nome ou identificador…"
+					placeholder="Buscar um grupo pelo nome..."
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					data-testid="community-search-input"
@@ -133,7 +128,7 @@ export default function CommunitiesClient({
 						data-testid="communities-empty"
 						className="text-center text-sm text-slate-400 dark:text-slate-500 py-10"
 					>
-						Nenhuma comunidade encontrada.
+						Nenhum grupo encontrado.
 					</p>
 				) : (
 					<ul

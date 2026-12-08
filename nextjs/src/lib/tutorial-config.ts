@@ -148,7 +148,7 @@ export const CHAPTER_TUTORIAL: DriveStep[] = [
 		popover: {
 			title: "Sua conta",
 			description:
-				"No menu da sua foto você acessa Perfil, Configurações, Privacidade e exportar seus dados (LGPD). Aqui também fica o seletor de comunidade ativa — se você seguir uma comunidade, os comentários dos membros aprovados aparecem priorizados na leitura.",
+				"No menu da sua foto você acessa Perfil, Configurações, Privacidade e exportar seus dados (LGPD). Aqui também fica o seletor “Lendo com”: escolha um dos seus grupos para ver primeiro as notas dele.",
 			side: "left",
 		},
 	},
@@ -212,17 +212,16 @@ export const HOME_TUTORIAL: DriveStep[] = [
 export const COMMUNITIES_TUTORIAL: DriveStep[] = [
 	{
 		popover: {
-			title: "Comunidades 🤝",
-			description:
-				"Comunidades reúnem leitores em torno de um tema ou denominação. Veja como participar.",
+			title: "Grupos 🤝",
+			description: "Grupos reúnem pessoas para ler a Bíblia juntas.",
 		},
 	},
 	{
 		element: '[data-tour="communities-create"]',
 		popover: {
-			title: "Crie a sua",
+			title: "Crie o seu",
 			description:
-				"Você pode criar até 3 comunidades. Como criador, você modera quem entra e conduz as discussões.",
+				"Você pode criar até 3 grupos. Quem cria aprova quem participa.",
 			side: "bottom",
 			align: "end",
 		},
@@ -230,9 +229,8 @@ export const COMMUNITIES_TUTORIAL: DriveStep[] = [
 	{
 		element: '[data-tour="communities-search"]',
 		popover: {
-			title: "Encontre comunidades",
-			description:
-				"Busque por nome ou identificador. Abra o card de uma comunidade para ver os detalhes e solicitar entrada.",
+			title: "Encontre um grupo",
+			description: "Busque pelo nome e abra um grupo para ver as notas dele.",
 			side: "bottom",
 		},
 	},
@@ -240,16 +238,15 @@ export const COMMUNITIES_TUTORIAL: DriveStep[] = [
 		element: '[data-tour="communities-list"]',
 		popover: {
 			title: "Lista de grupos",
-			description:
-				"Explore congregações, grupos teológicos e círculos de oração criados por outros membros.",
+			description: "Aqui ficam os grupos criados por outros leitores.",
 			side: "top",
 		},
 	},
 	{
 		popover: {
-			title: "Leitura priorizada",
+			title: "Ler com um grupo",
 			description:
-				"Ao seguir uma comunidade e ter sua entrada aprovada, os comentários dos membros passam a aparecer destacados na sua leitura.",
+				"Toque em “Ler com este grupo” e as notas dele aparecem primeiro em cada capítulo. Participar é só para os seus comentários contarem para o grupo.",
 		},
 	},
 ];
@@ -417,9 +414,8 @@ export const SEARCH_TUTORIAL: DriveStep[] = [
 export const COMMUNITY_DETAIL_TUTORIAL: DriveStep[] = [
 	{
 		popover: {
-			title: "Página da Comunidade 🏛️",
-			description:
-				"Conheça esta comunidade, acompanhe seus membros e veja suas publicações e reflexões bíblicas.",
+			title: "Página do grupo 🏛️",
+			description: "Aqui ficam as notas do grupo e quem participa dele.",
 		},
 	},
 	{
@@ -427,7 +423,7 @@ export const COMMUNITY_DETAIL_TUTORIAL: DriveStep[] = [
 		popover: {
 			title: "Identificação",
 			description:
-				"Nome, descrição, liderança e status de participação nesta comunidade.",
+				"Nome, descrição e os botões para ler com o grupo ou participar.",
 			side: "bottom",
 		},
 	},
@@ -478,7 +474,7 @@ export const HELP_TUTORIAL: DriveStep[] = [
 		popover: {
 			title: "Busca Rápida de Dúvidas",
 			description:
-				"Digite qualquer tema ou dúvida (ex: 'áudio', 'comunidades', 'atalhos') para filtrar as respostas.",
+				"Digite qualquer tema ou dúvida (ex: 'áudio', 'grupos', 'atalhos') para filtrar as respostas.",
 			side: "bottom",
 		},
 	},
@@ -594,8 +590,8 @@ export const TUTORIALS: TutorialDef[] = [
 	{
 		name: COMMUNITIES_TUTORIAL_NAME,
 		steps: COMMUNITIES_TUTORIAL,
-		label: "Comunidades",
-		description: "Criar, encontrar e participar de comunidades.",
+		label: "Grupos",
+		description: "Criar, encontrar e ler com um grupo.",
 		reviewPath: "/communities?tour=1",
 	},
 	{

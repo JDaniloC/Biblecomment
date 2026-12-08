@@ -24,7 +24,7 @@ const PAGES = [
 	{
 		name: "communities-v1",
 		path: "/communities",
-		title: /Comunidades/i,
+		title: /Grupos/i,
 		marker: '[data-tour="communities-search"]',
 	},
 	{

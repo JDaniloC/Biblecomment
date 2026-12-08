@@ -7,6 +7,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { useNotification } from "@/contexts/NotificationContext";
 import { createCommunityAction } from "@/app/actions/communities";
 import { Button, buttonClass } from "@/components/Button";
+import { GROUP_NOT_OFFICIAL } from "@/lib/group-copy";
 
 interface ViewerSession {
 	name: string;
@@ -62,7 +63,7 @@ export default function NewCommunityClient({
 			setSubmitting(false);
 			return;
 		}
-		handleNotification("success", "Comunidade criada!");
+		handleNotification("success", "Grupo criado!");
 		router.push(`/communities/${result.data.slug}`);
 	}
 
@@ -80,10 +81,16 @@ export default function NewCommunityClient({
 
 				<header className="mb-6">
 					<h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
-						Criar comunidade
+						Criar um grupo
 					</h1>
 					<p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-						Cada usuário pode criar até 3 comunidades.
+						Cada pessoa pode criar até 3 grupos.
+					</p>
+					<p
+						data-testid="group-not-official"
+						className="text-xs text-slate-500 dark:text-slate-400 mt-2"
+					>
+						{GROUP_NOT_OFFICIAL}
 					</p>
 				</header>
 

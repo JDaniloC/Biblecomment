@@ -47,7 +47,7 @@ export function CommunityActiveSelector({ username, onPick }: Props) {
 
 	const activeName = followed.find((c) => c.slug === active)?.name ?? null;
 
-	// Options = "Nenhuma" + filtered list. Empty query → full list; non-empty
+	// Options = "Nenhum grupo" + filtered list. Empty query → full list; non-empty
 	// query → case-insensitive substring on name/slug. Stable sort by name to
 	// make the keyboard arrow path predictable.
 	const options = useMemo<Array<{ slug: string | null; name: string }>>(() => {
@@ -62,7 +62,7 @@ export function CommunityActiveSelector({ username, onPick }: Props) {
 		const sorted = [...filtered].sort((a, b) =>
 			a.name.localeCompare(b.name, "pt-BR"),
 		);
-		return [{ slug: null, name: "Nenhuma" }, ...sorted];
+		return [{ slug: null, name: "Nenhum grupo" }, ...sorted];
 	}, [query, followed]);
 
 	// Re-anchor the highlight when the option set changes — drop it back to 0
@@ -132,10 +132,10 @@ export function CommunityActiveSelector({ username, onPick }: Props) {
 			>
 				<span className="flex flex-col items-start min-w-0">
 					<span className="text-[10px] uppercase tracking-wide font-semibold text-slate-400 dark:text-slate-500">
-						Comunidade ativa
+						Lendo com
 					</span>
 					<span className="truncate max-w-[140px]">
-						{activeName ?? "Nenhuma"}
+						{activeName ?? "Nenhum grupo"}
 					</span>
 				</span>
 				<svg
@@ -165,8 +165,8 @@ export function CommunityActiveSelector({ username, onPick }: Props) {
 							value={query}
 							onChange={(e) => setQuery(e.target.value)}
 							onKeyDown={onKeyDown}
-							placeholder="Buscar comunidade…"
-							aria-label="Buscar comunidade"
+							placeholder="Buscar grupo…"
+							aria-label="Buscar grupo"
 							role="combobox"
 							aria-controls={listboxId}
 							aria-expanded={open}

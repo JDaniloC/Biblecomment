@@ -210,11 +210,19 @@ describe("PrintDocument", () => {
 		expect(render()).toMatch(/<footer class="[^"]*\bbreak-before-avoid\b/);
 	});
 
-	it("says whose comments these are only when there is a community", () => {
-		expect(render()).not.toContain("comunidade");
-		expect(
-			render({ subtitle: "Somente membros da comunidade Leitores" }),
-		).toContain("Somente membros da comunidade Leitores");
+	it("says whose comments these are only when there is a group", () => {
+		expect(render()).not.toContain("grupo");
+		expect(render({ subtitle: "Somente membros do grupo Leitores" })).toContain(
+			"Somente membros do grupo Leitores",
+		);
+	});
+
+	it("carries the note about the group only when given one", () => {
+		const note =
+			"Grupo criado por leitores. Não é um canal oficial de nenhuma igreja.";
+
+		expect(textOf(render({ note }))).toContain(note);
+		expect(textOf(render())).not.toContain("canal oficial");
 	});
 
 	it("shows the empty message only when there is nothing to print", () => {

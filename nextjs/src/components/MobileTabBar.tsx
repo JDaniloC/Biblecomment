@@ -166,7 +166,7 @@ export function MobileTabBar({ user }: { user: SessionUser | null }) {
 					data-testid="tab-comunidades"
 				>
 					{ICON.comunidades}
-					<span>Comunidades</span>
+					<span>Grupos</span>
 				</Link>
 				{user ? (
 					<button

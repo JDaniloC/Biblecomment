@@ -886,7 +886,7 @@ function MyDataCard({
 			<p className="text-[13px] text-slate-500 dark:text-slate-400 leading-[19.5px] mb-2 mt-0">
 				Baixe um arquivo JSON com todos os dados que guardamos sobre você:
 				perfil, comentários, discussões e respostas, curtidas e denúncias,
-				comunidades, quem você segue e quem segue você, histórico e lembretes de
+				grupos, quem você segue e quem segue você, histórico e lembretes de
 				leitura, notificações e dispositivos com notificações ativas.
 				Credenciais (como o hash da senha) ficam de fora.
 			</p>
@@ -988,7 +988,7 @@ function TutorialsCard() {
 			</div>
 			<p className="text-[13px] text-slate-500 dark:text-slate-400 leading-[19.5px] mb-3 mt-0">
 				Refaça qualquer tour para revisar como usar o Bible Comment — leitura,
-				comentários, comunidades, discussões e seu perfil.
+				comentários, grupos, discussões e seu perfil.
 			</p>
 			<ul className="flex flex-col" data-testid="tutorials-list">
 				{TUTORIALS.map((t) => (

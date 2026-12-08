@@ -92,7 +92,7 @@ export default async function NotFound() {
 									"inline-flex items-center gap-2 border transition no-underline",
 							})}
 						>
-							Comunidades
+							Grupos
 						</Link>
 						<Link
 							href="/discussions"
