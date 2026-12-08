@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
 	auth: vi.fn(),
 	findByEmail: vi.fn(),
+	findById: vi.fn(),
 	findBySlug: vi.fn(),
 	countCreatedBy: vi.fn(),
 	logError: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock("@/lib/logger", () => ({ logger: { error: mocks.logError } }));
 vi.mock("@/infrastructure/repositories/MongoUserRepository", () => ({
 	MongoUserRepository: class {
 		findByEmail = mocks.findByEmail;
+		findById = mocks.findById;
 	},
 }));
 vi.mock("@/infrastructure/repositories/MongoCommunityRepository", () => ({
@@ -41,6 +43,7 @@ const moderators = await import("./[slug]/moderators/[userId]/route");
 const requests = await import("./[slug]/requests/route");
 const request = await import("./[slug]/requests/[userId]/route");
 const detail = await import("./[slug]/route");
+const member = await import("./[slug]/members/[userId]/route");
 const list = await import("./route");
 const { createCommunityAction } = await import("@/app/actions/communities");
 
@@ -59,6 +62,14 @@ const byUser = {
 };
 const call = (method: string) =>
 	new Request("http://localhost/api/communities", { method });
+const edit = () =>
+	detail.PATCH(
+		new Request("http://localhost/api/communities", {
+			method: "PATCH",
+			body: JSON.stringify(form),
+		}),
+		bySlug,
+	);
 const create = () =>
 	list.POST(
 		new Request("http://localhost/api/communities", {
@@ -73,6 +84,7 @@ beforeEach(() => {
 		user: { id: "u-bob", email: verified.email },
 	});
 	mocks.findByEmail.mockResolvedValue(verified);
+	mocks.findById.mockResolvedValue(verified);
 	mocks.findBySlug.mockRejectedValue(new Error(INTERNAL));
 	mocks.countCreatedBy.mockResolvedValue(0);
 });
@@ -89,6 +101,8 @@ describe("an unexpected failure in a group route", () => {
 		["approve", () => request.POST(call("POST"), byUser)],
 		["reject", () => request.DELETE(call("DELETE"), byUser)],
 		["delete", () => detail.DELETE(call("DELETE"), bySlug)],
+		["edit", edit],
+		["remove a person", () => member.DELETE(call("DELETE"), byUser)],
 		["create", create],
 	])("answers %s with a plain message and logs it", async (_name, run) => {
 		const res = await run();

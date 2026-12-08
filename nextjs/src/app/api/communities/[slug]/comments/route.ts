@@ -39,10 +39,9 @@ export async function GET(
 		verseId: c.verseId,
 		authorEmailVerified: c.authorEmailVerified,
 	}));
-	return NextResponse.json({
-		items,
-		total: result.total,
-		page,
-		pageSize: PAGE_SIZE,
-	});
+	// The list follows who participates at this moment, so no cache keeps it.
+	return NextResponse.json(
+		{ items, total: result.total, page, pageSize: PAGE_SIZE },
+		{ headers: { "Cache-Control": "private, no-store" } },
+	);
 }

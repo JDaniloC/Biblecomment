@@ -41,7 +41,10 @@
  *   DELETE /api/users, which also serves moderator deletions);
  * - push subscription (POST /api/push/subscribe) and the reading reminder
  *   (PUT /api/me/reading-reminder);
- * - the admin backups (/api/backup/*).
+ * - the admin backups (/api/backup/*);
+ * - every write to a group: create (/api/communities and
+ *   createCommunityAction), edit, delete, follow, join and leave, join
+ *   requests, roles and removing a participant (/api/communities/[slug]/*).
  */
 
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";

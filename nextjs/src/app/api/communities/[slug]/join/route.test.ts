@@ -14,7 +14,8 @@ vi.mock("@/application/use-cases/CommunityUseCases", () => ({
 vi.mock("@/infrastructure/repositories/MongoUserRepository", () => ({
 	MongoUserRepository: class {
 		// skipcq: JS-0105
-		findByEmail = () => Promise.resolve({ _id: "u1" });
+		findById = () =>
+			Promise.resolve({ _id: "u1", email: "bob@x.test", username: "bob" });
 	},
 }));
 vi.mock("@/infrastructure/repositories/MongoCommunityRepository", () => ({
@@ -37,7 +38,7 @@ const post = () =>
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mocks.auth.mockResolvedValue({ user: { email: "bob@x.test" } });
+	mocks.auth.mockResolvedValue({ user: { id: "u1", email: "bob@x.test" } });
 });
 
 describe("POST /api/communities/[slug]/join", () => {

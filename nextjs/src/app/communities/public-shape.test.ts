@@ -41,6 +41,13 @@ vi.mock("@/infrastructure/repositories/MongoUserRepository", () => ({
 		findByEmail = () =>
 			Promise.resolve({ _id: "u-marta", emailVerifiedAt: new Date() });
 		// skipcq: JS-0105
+		findById = () =>
+			Promise.resolve({
+				_id: "u-marta",
+				email: "marta@x.test",
+				username: "marta",
+			});
+		// skipcq: JS-0105
 		findManyByIds = () => Promise.resolve([]);
 	},
 }));
@@ -113,8 +120,27 @@ describe("a community as the public receives it", () => {
 		expect(fields((await res.json()).community)).toEqual(PUBLIC_FIELDS);
 	});
 
+	const signInCreator = () =>
+		mocks.auth.mockResolvedValue({
+			user: { id: "u-marta", email: "marta@x.test" },
+		});
+
+	it("PATCH /api/communities/[slug]", async () => {
+		signInCreator();
+
+		const res = await detailRoute.PATCH(
+			new Request("http://localhost/api/communities/alpha", {
+				method: "PATCH",
+				body: JSON.stringify({ name: "Alpha nova", description: "Outra." }),
+			}),
+			params,
+		);
+
+		expect(fields((await res.json()).community)).toEqual(PUBLIC_FIELDS);
+	});
+
 	it("POST /api/communities", async () => {
-		mocks.auth.mockResolvedValue({ user: { email: "marta@x.test" } });
+		signInCreator();
 
 		const res = await listRoute.POST(
 			new Request("http://localhost/api/communities", {

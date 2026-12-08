@@ -102,6 +102,20 @@ export class MongoCommunityRepository implements ICommunityRepository {
 		await CommunityModel.updateOne({ _id: id }, { $set: { createdBy: userId } });
 	}
 
+	// skipcq: JS-0105
+	async updateDetails(
+		id: string,
+		details: { name: string; description: string },
+	): Promise<Community | null> {
+		await connectToDatabase();
+		const doc = await CommunityModel.findByIdAndUpdate(
+			id,
+			{ $set: { name: details.name, description: details.description } },
+			{ returnDocument: "after" },
+		);
+		return doc ? toEntity(doc) : null;
+	}
+
 	async setCounters(
 		id: string,
 		counters: { memberCount: number; followerCount: number },

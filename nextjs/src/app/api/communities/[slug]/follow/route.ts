@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
-import { serverError } from "@/lib/get-session";
+import {
+	getActiveSessionUser,
+	serverError,
+	unauthorized,
+} from "@/lib/get-session";
 import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCommunityRepository";
 import { MongoCommunityFollowRepository } from "@/infrastructure/repositories/MongoCommunityFollowRepository";
-import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import {
 	FollowCommunityUseCase,
 	UnfollowCommunityUseCase,
@@ -19,27 +21,18 @@ export const dynamic = "force-dynamic";
  * selector in the AppHeader profile dropdown.
  */
 
-async function sessionUserId(): Promise<string | null> {
-	const session = await auth();
-	if (!session?.user?.email) return null;
-	const u = await new MongoUserRepository().findByEmail(session.user.email);
-	return u?._id ?? null;
-}
-
 export async function POST(
 	_req: Request,
 	{ params }: { params: Promise<{ slug: string }> },
 ) {
-	const userId = await sessionUserId();
-	if (!userId) {
-		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-	}
+	const user = await getActiveSessionUser();
+	if (!user) return unauthorized();
 	const { slug } = await params;
 	try {
 		const r = await new FollowCommunityUseCase(
 			new MongoCommunityRepository(),
 			new MongoCommunityFollowRepository(),
-		).execute({ slug: slug.toLowerCase(), userId });
+		).execute({ slug: slug.toLowerCase(), userId: user.id });
 		return NextResponse.json({
 			following: true,
 			alreadyFollowed: r.alreadyFollowed,
@@ -57,16 +50,14 @@ export async function DELETE(
 	_req: Request,
 	{ params }: { params: Promise<{ slug: string }> },
 ) {
-	const userId = await sessionUserId();
-	if (!userId) {
-		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-	}
+	const user = await getActiveSessionUser();
+	if (!user) return unauthorized();
 	const { slug } = await params;
 	try {
 		const r = await new UnfollowCommunityUseCase(
 			new MongoCommunityRepository(),
 			new MongoCommunityFollowRepository(),
-		).execute({ slug: slug.toLowerCase(), userId });
+		).execute({ slug: slug.toLowerCase(), userId: user.id });
 		return NextResponse.json({ following: false, didRemove: r.didRemove });
 	} catch (err) {
 		const msg = err instanceof Error ? err.message : "Unknown";

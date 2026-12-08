@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
-import { serverError } from "@/lib/get-session";
+import {
+	getActiveSessionUser,
+	serverError,
+	unauthorized,
+} from "@/lib/get-session";
 import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCommunityRepository";
 import { MongoCommunityMembershipRepository } from "@/infrastructure/repositories/MongoCommunityMembershipRepository";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
@@ -8,13 +11,6 @@ import { MongoNotificationRepository } from "@/infrastructure/repositories/Mongo
 import { SetModeratorUseCase } from "@/application/use-cases/CommunityUseCases";
 
 export const dynamic = "force-dynamic";
-
-async function actorId(): Promise<string | null> {
-	const session = await auth();
-	if (!session?.user?.email) return null;
-	const u = await new MongoUserRepository().findByEmail(session.user.email);
-	return u?._id ?? null;
-}
 
 function mapError(err: unknown) {
 	const msg = err instanceof Error ? err.message : "Unknown";
@@ -32,10 +28,8 @@ async function setModerator(
 	targetUserId: string,
 	makeModerator: boolean,
 ) {
-	const actor = await actorId();
-	if (!actor) {
-		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-	}
+	const actor = await getActiveSessionUser();
+	if (!actor) return unauthorized();
 	try {
 		await new SetModeratorUseCase(
 			new MongoCommunityRepository(),
@@ -44,7 +38,7 @@ async function setModerator(
 			new MongoNotificationRepository(),
 		).execute({
 			slug: slug.toLowerCase(),
-			actorId: actor,
+			actorId: actor.id,
 			targetUserId,
 			makeModerator,
 		});
@@ -54,7 +48,7 @@ async function setModerator(
 	}
 }
 
-/** POST = promote to moderator (creator only). */
+/** POST = promote an approved participant to moderator (creator only). */
 export async function POST(
 	_req: Request,
 	{ params }: { params: Promise<{ slug: string; userId: string }> },

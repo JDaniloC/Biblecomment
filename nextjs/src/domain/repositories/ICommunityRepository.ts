@@ -33,6 +33,11 @@ export interface ICommunityRepository {
 	listCreatedBy(userId: string): Promise<Community[]>;
 	/** Hand a community to a new creator (account deletion ownership transfer). */
 	setCreatedBy(id: string, userId: string): Promise<void>;
+	/** New name and description; the slug stays. Null for an unknown id. */
+	updateDetails(
+		id: string,
+		details: { name: string; description: string },
+	): Promise<Community | null>;
 	/** Bulk fetch for joining membership rows to display data. */
 	findManyByIds(ids: string[]): Promise<Community[]>;
 	/** Adjust `memberCount` by `delta` (typically +1 or -1). */

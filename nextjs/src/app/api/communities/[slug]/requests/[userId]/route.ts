@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
-import { serverError } from "@/lib/get-session";
+import {
+	getActiveSessionUser,
+	serverError,
+	unauthorized,
+} from "@/lib/get-session";
 import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCommunityRepository";
 import { MongoCommunityMembershipRepository } from "@/infrastructure/repositories/MongoCommunityMembershipRepository";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
@@ -12,13 +15,6 @@ import {
 } from "@/application/use-cases/CommunityUseCases";
 
 export const dynamic = "force-dynamic";
-
-async function actorId(): Promise<string | null> {
-	const session = await auth();
-	if (!session?.user?.email) return null;
-	const u = await new MongoUserRepository().findByEmail(session.user.email);
-	return u?._id ?? null;
-}
 
 function mapError(err: unknown) {
 	const msg = err instanceof Error ? err.message : "Unknown";
@@ -36,10 +32,8 @@ export async function POST(
 	_req: Request,
 	{ params }: { params: Promise<{ slug: string; userId: string }> },
 ) {
-	const actor = await actorId();
-	if (!actor) {
-		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-	}
+	const actor = await getActiveSessionUser();
+	if (!actor) return unauthorized();
 	const { slug, userId } = await params;
 	try {
 		const r = await new ApproveMemberUseCase(
@@ -50,7 +44,7 @@ export async function POST(
 			new MongoNotificationRepository(),
 		).execute({
 			slug: slug.toLowerCase(),
-			actorId: actor,
+			actorId: actor.id,
 			targetUserId: userId,
 		});
 		return NextResponse.json({ ok: true, changed: r.changed });
@@ -64,10 +58,8 @@ export async function DELETE(
 	_req: Request,
 	{ params }: { params: Promise<{ slug: string; userId: string }> },
 ) {
-	const actor = await actorId();
-	if (!actor) {
-		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-	}
+	const actor = await getActiveSessionUser();
+	if (!actor) return unauthorized();
 	const { slug, userId } = await params;
 	try {
 		await new RejectMemberUseCase(
@@ -75,7 +67,7 @@ export async function DELETE(
 			new MongoCommunityMembershipRepository(),
 		).execute({
 			slug: slug.toLowerCase(),
-			actorId: actor,
+			actorId: actor.id,
 			targetUserId: userId,
 		});
 		return NextResponse.json({ ok: true });
