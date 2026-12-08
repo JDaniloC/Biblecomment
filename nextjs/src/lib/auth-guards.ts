@@ -1,7 +1,7 @@
 import type { User } from "@/domain/entities/User";
 
 export function isEmailVerified(user: User | null | undefined): boolean {
-	return !!user?.emailVerifiedAt;
+	return Boolean(user?.emailVerifiedAt);
 }
 
 /**
@@ -11,7 +11,8 @@ export function isEmailVerified(user: User | null | undefined): boolean {
  * and anything written under a deleting account would escape its cascade.
  */
 export function isActiveAccount(user: User | null | undefined): boolean {
-	return !!user && !user.disabledAt && !user.deletion;
+	if (!user) return false;
+	return !user.disabledAt && !user.deletion;
 }
 
 /**
@@ -24,7 +25,8 @@ export function canSeeMemberNames(
 	viewer: { moderator?: boolean } | null,
 	status: "approved" | "pending" | "none" | null,
 ): boolean {
-	return !!viewer && (status === "approved" || viewer.moderator === true);
+	if (!viewer) return false;
+	return status === "approved" || viewer.moderator === true;
 }
 
 export class EmailNotVerifiedError extends Error {
