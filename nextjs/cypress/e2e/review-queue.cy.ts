@@ -54,10 +54,15 @@ function seedComment(extra: Record<string, unknown>) {
 		.its("id");
 }
 
-/** Alice rewrites her comment through the API, as the editor does. */
+/**
+ * Alice rewrites her comment through the API, as the editor does, from her own
+ * device: a page open here keeps its account.
+ */
 function rewrite(id: string, text: string) {
-	signIn(users.alice);
-	cy.request("PATCH", `/api/comments/${id}`, { text, tags: ["devocional"] })
+	cy.requestAs(users.alice, "PATCH", `/api/comments/${id}`, {
+		text,
+		tags: ["devocional"],
+	})
 		.its("status")
 		.should("eq", 200);
 }
@@ -188,7 +193,6 @@ describe("Para revisar", () => {
 		item(ids.edited).should("be.visible");
 
 		rewrite(ids.edited, `${EDITED} Mais uma frase.`);
-		signIn(users.mod);
 		item(ids.edited).contains("button", "Verificar").click();
 
 		cy.contains("O comentário mudou").should("be.visible");
@@ -372,6 +376,7 @@ describe("The text that had been verified", () => {
 	it("goes with the comment", () => {
 		seedEdited().then((id) => {
 			kept().should("deep.eq", [VERIFIED]);
+			signIn(users.alice);
 			cy.request("DELETE", `/api/comments/${id}`);
 			kept().should("deep.eq", []);
 		});
@@ -379,6 +384,7 @@ describe("The text that had been verified", () => {
 
 	it("goes with the account, and the comment waits without it", () => {
 		seedEdited().then((id) => {
+			signIn(users.alice);
 			cy.request({
 				method: "DELETE",
 				url: "/api/users",

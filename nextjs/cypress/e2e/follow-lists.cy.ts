@@ -91,10 +91,7 @@ describe("Follow lists + /profile counters", () => {
 		//
 		// Leave alice's page (from beforeEach) before changing accounts, so that
 		// nothing still loading from it can run into bob's sign-in.
-		cy.window().then((win) => {
-			win.location.href = "about:blank";
-		});
-		cy.location("href").should("eq", "about:blank");
+		cy.leavePage();
 		cy.clearCookies();
 		cy.loginAs(users.bob.email, users.bob.password);
 		cy.visit(`/u/${users.bob.username}/followers`);
