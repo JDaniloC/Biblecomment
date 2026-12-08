@@ -56,6 +56,7 @@ import { CitedInSection } from "@/components/CitedInSection";
 import { InsertSourceButton } from "@/components/InsertSourceButton";
 import type { BibleReference } from "@/lib/bible-references";
 import type { VerseCitation } from "@/lib/citations";
+import { useCommentArrival } from "./useCommentArrival";
 import {
 	COMMENT_MAX_LENGTH,
 	COMMENT_MIN_LENGTH,
@@ -276,9 +277,13 @@ export default function ChapterClient({
 		return () => window.removeEventListener("bc:start-tour", handleStartTour);
 	}, []);
 
+	// Someone who followed a link to one comment is there for it: the tour waits
+	// for another visit. Read once, as the address loses the parameter.
+	const [cameForComment] = useState(() => Boolean(searchParams?.get("c")));
 	const showTutorial =
 		manualTour ||
-		(Boolean(user) && (forceTour || tutorial.isCompleted === false));
+		(Boolean(user) &&
+			(forceTour || (!cameForComment && tutorial.isCompleted === false)));
 
 	// Until the book list arrives, stay inside this book; with it, the first and
 	// last chapters lead into the neighbouring books.
@@ -468,6 +473,16 @@ export default function ChapterClient({
 		},
 		[isTitleMode, selectedVerse, loadList],
 	);
+
+	// From a link to one comment, as in the notes of a group.
+	const arrivedAt = useCommentArrival({
+		verses,
+		openVerse: openVersePanel,
+		openOverview: openTitlePanel,
+		listRef: commentListRef,
+		listReady: !loadingComments && listGroup === community.active,
+		comments: activeComments,
+	});
 
 	const handleClose = useCallback(() => {
 		setSelectedVerse(null);
@@ -1653,7 +1668,12 @@ export default function ChapterClient({
 										return (
 											<div
 												key={comment._id}
-												className="bc-card bg-white dark:bg-slate-900 border-l-4 border border-solid rounded-r-lg overflow-visible shadow-[0px_1px_4px_0px_rgba(0,0,0,0.06)]"
+												data-comment-id={comment._id}
+												className={`bc-card bg-white dark:bg-slate-900 border-l-4 border border-solid rounded-r-lg overflow-visible shadow-[0px_1px_4px_0px_rgba(0,0,0,0.06)] ${
+													arrivedAt === comment._id
+														? "ring-2 ring-inset ring-brand"
+														: ""
+												}`}
 												style={{ borderColor }}
 											>
 												{/* Header row: category pills + username + date.
