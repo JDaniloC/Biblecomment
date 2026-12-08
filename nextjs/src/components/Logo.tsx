@@ -1,3 +1,5 @@
+import { LOGO_SRC } from "@/lib/brand";
+
 interface LogoProps {
 	width: number;
 	height: number;
@@ -28,7 +30,7 @@ export function Logo({ width, height, className = "", alt = "" }: LogoProps) {
 		<>
 			{/* eslint-disable-next-line @next/next/no-img-element */}
 			<img
-				src="/assets/logo.svg"
+				src={LOGO_SRC}
 				data-testid="brand-logo"
 				width={width}
 				height={height}
@@ -45,5 +47,23 @@ export function Logo({ width, height, className = "", alt = "" }: LogoProps) {
 				{...a11y}
 			/>
 		</>
+	);
+}
+
+/**
+ * The two gold quotation marks of the mark, taken from the same file by the id of
+ * their group. The query keeps clear of the copy that browsers have held since
+ * before the file had that id (/assets is cached for a year).
+ */
+export function LogoQuotes({ className }: { className?: string }) {
+	return (
+		<svg
+			viewBox="518 196 139 116"
+			aria-hidden="true"
+			focusable="false"
+			className={className}
+		>
+			<use href={`${LOGO_SRC}?v=quotes#quotes`} />
+		</svg>
 	);
 }

@@ -6,6 +6,10 @@
 
 export const TERMS_EFFECTIVE_DATE = "2026-12-07";
 
+/** From section 5 of the terms; also written at the end of a printed chapter. */
+export const PRINT_USE_RULE =
+	"Você pode imprimir ou salvar em PDF os comentários publicados no Bible Comment para estudo pessoal e uso na igreja, desde que cite o autor de cada um e não haja fim comercial.";
+
 /** Holds the date of the change that was closed, so a later one shows again. */
 export const TERMS_NOTICE_KEY = "bc:terms-notice-dismissed";
 

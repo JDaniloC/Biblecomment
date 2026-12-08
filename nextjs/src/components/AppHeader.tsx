@@ -10,6 +10,7 @@ import { AuthMenu } from "@/components/AuthMenu";
 import { Logo } from "@/components/Logo";
 import { BookNavButton } from "@/components/BookNavigator/BookNavButton";
 import { buttonClass } from "@/components/Button";
+import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
 
 interface SessionUser {
 	name?: string | null;
@@ -63,10 +64,10 @@ export function AppHeader({ user, loginCallbackUrl, trailing }: Props) {
 					/>
 					<div className="hidden lg:block">
 						<div className="font-bold text-[15px] text-slate-800 dark:text-slate-100 leading-[22.5px] whitespace-nowrap">
-							BibleComment
+							{BRAND_NAME}
 						</div>
 						<div className="font-light text-[11px] text-[#888] dark:text-slate-400 leading-[16.5px] whitespace-nowrap">
-							A Program for His Glory
+							{BRAND_TAGLINE}
 						</div>
 					</div>
 				</Link>

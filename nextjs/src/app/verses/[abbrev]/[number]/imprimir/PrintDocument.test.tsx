@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import TermsPage from "@/app/terms/page";
 import { CommentText } from "@/components/CommentText";
 import type { Comment } from "@/domain/entities/Comment";
 import type { Verse } from "@/domain/entities/Verse";
@@ -62,13 +63,77 @@ const textOf = (html: string) => html.replace(/<[^>]*>/g, "");
 const articles = (html: string) =>
 	html.match(/<article[\s\S]*?<\/article>/g) ?? [];
 
+const sections = (html: string) =>
+	html.match(/<section[\s\S]*?<\/section>/g) ?? [];
+
+const footerOf = (html: string) =>
+	html.match(/<footer[\s\S]*<\/footer>/)?.[0] ?? "";
+
+// Written out here, so that neither page can change it on its own.
+const PERMISSION =
+	"Você pode imprimir ou salvar em PDF os comentários publicados no Bible Comment para estudo pessoal e uso na igreja, desde que cite o autor de cada um e não haja fim comercial.";
+
 describe("PrintDocument", () => {
-	it("gives every comment its reference, author, date and category", () => {
+	it("gives every comment its author, category, reference and date", () => {
 		expect(articles(render()).map(textOf)).toEqual([
-			"Gênesis 1 · alice · 28/02/2026 · DevocionalPanorama do capítulo.",
-			"Gênesis 1:1 · bob · 05/03/2026 · Pessoal, ExegeseCompare com o v. 2 deste capítulo.",
-			"Gênesis 1:1 · alice · 05/03/2026 · ComentárioUma nota sem categoria.",
+			"alice Devocional Gênesis 1, 28/02/2026Panorama do capítulo.",
+			"bob Pessoal Exegese Gênesis 1:1, 05/03/2026Compare com o v. 2 deste capítulo.",
+			"alice Comentário Gênesis 1:1, 05/03/2026Uma nota sem categoria.",
 		]);
+	});
+
+	it("writes each category in its own colour, beside the app's drawing of it", () => {
+		const [, onVerse] = articles(render());
+		const categories = Array.from(
+			onVerse.matchAll(
+				/style="--category:(#[0-9a-f]{6})"[^>]*><svg[^>]*aria-hidden="true"[^>]*>(.*?)<\/svg>([^<]+)</g,
+			),
+			([, colour, drawing, label]) => ({ label, colour, drawing }),
+		);
+
+		expect(categories.map(({ label, colour }) => [label, colour])).toEqual([
+			["Pessoal", "#d97706"],
+			["Exegese", "#0d9488"],
+		]);
+		// The head of the person, the left page of the open book.
+		expect(categories[0].drawing).toContain('<circle cx="12" cy="7" r="4">');
+		expect(categories[1].drawing).toContain('d="M2 3h6a4 4 0 0 1 4 4v14');
+	});
+
+	it("heads the sheet with the logo, the name and the address of the site", () => {
+		const html = render();
+		const head = html.match(/<header[\s\S]*?<\/header>/)?.[0] ?? "";
+
+		expect(head).toContain('src="/assets/logo.svg"');
+		expect(textOf(head)).toBe(
+			"BibleCommentA Program for His Glorybiblecomment.com.br",
+		);
+		expect(html.indexOf("<header")).toBeLessThan(html.indexOf("<h1"));
+	});
+
+	it("opens each verse, and only a verse, with the logo's quotation marks", () => {
+		const [overview, verse] = sections(render());
+
+		expect(overview).not.toContain("/assets/logo.svg");
+		expect(verse).toMatch(
+			/<svg[^>]*aria-hidden="true"[^>]*><use href="\/assets\/logo\.svg[^"]*"><\/use><\/svg><blockquote/,
+		);
+	});
+
+	it("gives the permission to print in the words of the terms of use", () => {
+		expect(textOf(footerOf(render())).startsWith(PERMISSION)).toBe(true);
+		expect(textOf(renderToStaticMarkup(<TermsPage />))).toContain(PERMISSION);
+	});
+
+	it("asks for a running footer that names the chapter and counts the pages", () => {
+		const style = render().match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "";
+
+		expect(style).toContain(
+			'content: "Comentários de Gênesis 1 em biblecomment.com.br";',
+		);
+		expect(style).toContain(
+			'content: "Página " counter(page) " de " counter(pages);',
+		);
 	});
 
 	it("names each comment and dates it for machines too", () => {
@@ -131,9 +196,7 @@ describe("PrintDocument", () => {
 	});
 
 	it("closes with the chapter address, the date and the opinion notice", () => {
-		const footer = textOf(
-			render().match(/<footer[\s\S]*<\/footer>/)?.[0] ?? "",
-		);
+		const footer = textOf(footerOf(render()));
 
 		expect(footer).toContain("https://exemplo.test/verses/gn/1");
 		expect(footer).toContain("Gerado em 07/12/2026.");

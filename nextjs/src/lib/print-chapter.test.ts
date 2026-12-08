@@ -7,6 +7,7 @@ import {
 	isPrintPath,
 	printDate,
 	printHref,
+	printPageCss,
 } from "./print-chapter";
 
 // Invented data: nothing here comes from a real comment.
@@ -191,5 +192,24 @@ describe("printDate", () => {
 	it("writes dd/mm/aaaa in São Paulo time, not the server's", () => {
 		expect(printDate(new Date("2026-03-01T02:00:00Z"))).toBe("28/02/2026");
 		expect(printDate(new Date("2026-03-05T15:00:00Z"))).toBe("05/03/2026");
+	});
+});
+
+describe("printPageCss", () => {
+	// The name goes into a CSS string inside a <style> element.
+	it("keeps a chapter name inside its string and its <style>", () => {
+		const css = printPageCss('A"B\\C</style>\nD 1');
+
+		expect(css).toContain(
+			'content: "Comentários de A\\22 B\\5c C\\3c /style>\\a D 1 em biblecomment.com.br";',
+		);
+		expect(css).not.toContain("</style");
+	});
+
+	// On narrow paper the count would otherwise break before the total.
+	it("keeps the page count on one line", () => {
+		expect(printPageCss("Gênesis 1")).toMatch(
+			/@bottom-right \{[^}]*white-space: nowrap;/,
+		);
 	});
 });
