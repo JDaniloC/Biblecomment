@@ -13,6 +13,7 @@ vi.mock("@/application/use-cases/CommunityUseCases", () => ({
 }));
 vi.mock("@/infrastructure/repositories/MongoUserRepository", () => ({
 	MongoUserRepository: class {
+		// skipcq: JS-0105
 		findByEmail = () => Promise.resolve({ _id: "u1" });
 	},
 }));

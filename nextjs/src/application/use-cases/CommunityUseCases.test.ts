@@ -590,7 +590,7 @@ describe("ListCommunityMembersUseCase", () => {
 				),
 			findAll: async () => [],
 			findAllPaginated: async () => [],
-			findForModeration: async () => ({ items: [], nextCursor: null }),
+			findForModeration: () => Promise.resolve({ items: [], nextCursor: null }),
 			create: async () => ({}) as User,
 			updatePasswordById: async () => null,
 			update: async () => null,
@@ -660,7 +660,7 @@ function makeNotificationsRepo(): INotificationRepository & {
 	const rows: Notification[] = [];
 	return {
 		_rows: rows,
-		async create(n) {
+		create(n) {
 			const doc: Notification = {
 				...n,
 				read: false,
@@ -668,9 +668,9 @@ function makeNotificationsRepo(): INotificationRepository & {
 				createdAt: new Date(),
 			};
 			rows.push(doc);
-			return doc;
+			return Promise.resolve(doc);
 		},
-		async createMany(many) {
+		createMany(many) {
 			for (const n of many) {
 				rows.push({
 					...n,
@@ -679,7 +679,7 @@ function makeNotificationsRepo(): INotificationRepository & {
 					createdAt: new Date(),
 				});
 			}
-			return many.length;
+			return Promise.resolve(many.length);
 		},
 		async findByRecipient() {
 			return [];

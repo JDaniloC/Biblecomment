@@ -336,7 +336,7 @@ export class ListCommunityMembersUseCase {
 					role: row.role ?? "member",
 					isCreator: row.userId === c.createdBy,
 					joinedAt: row.joinedAt,
-					emailVerified: !!user?.emailVerifiedAt,
+					emailVerified: Boolean(user?.emailVerifiedAt),
 				};
 			})
 			.sort((a, b) => {
