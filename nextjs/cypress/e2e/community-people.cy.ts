@@ -56,6 +56,16 @@ function leave() {
 	cy.get('[role="alertdialog"]').contains("button", "Sair do grupo").click();
 }
 
+/**
+ * The number on "Gerenciar" comes from a request the page makes once React has
+ * it: with it there, the button answers.
+ */
+function openManage() {
+	cy.get('[data-testid="community-manage"]')
+		.should("contain.text", "pedido")
+		.click();
+}
+
 function expectCountsOnly() {
 	cy.get('[data-testid="community-member-count"]').should("have.text", "2");
 	cy.get("main")
@@ -180,7 +190,7 @@ describe("Who participates in a group", () => {
 		});
 		login(noemi);
 		cy.visit(PAGE);
-		cy.get('[data-testid="community-manage"]').click();
+		openManage();
 		cy.get('[data-testid="community-moderation"]').should(
 			"contain.text",
 			"lia",
@@ -264,7 +274,7 @@ describe("Group addresses and join requests", () => {
 			expect(asked.map((row) => row.actor)).to.deep.eq(["davi"]);
 		});
 		cy.visit(PAGE);
-		cy.get('[data-testid="community-manage"]').click();
+		openManage();
 		cy.get('[data-testid="community-moderation"]').should(
 			"contain.text",
 			"davi",

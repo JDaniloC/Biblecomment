@@ -506,6 +506,8 @@ describe("A group that no longer applies", () => {
 
 	it("deleting the group stops reading with it", () => {
 		visitAs(marta, PAGE, GROUP);
+		// Said only once React has the page, and its buttons answer.
+		cy.get(READ).should("contain.text", READING);
 		cy.get('[data-testid="community-manage"]').click();
 		cy.get('[data-testid="community-delete"]')
 			.should("have.text", "Excluir grupo")
