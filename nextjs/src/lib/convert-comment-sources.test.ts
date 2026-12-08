@@ -822,18 +822,21 @@ describe("against a real database", () => {
 		}
 	}, 60_000);
 
-	// The driver quotes a URI it cannot parse, password and all.
+	// A driver error can quote the URI, password and all. Its parser no longer
+	// does, so the quote is simulated to keep testing the script's own removal.
 	it("does not quote the connection string back", async () => {
+		const uri = "mongodb://user:segredo@/app";
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-		const attempt = () =>
-			script.run(["--map", mapFile, "--allow-remote"], {
-				MONGODB_URI: "mongodb://user:segredo@/app",
-			});
+		const connect = vi
+			.spyOn(mongoose, "connect")
+			.mockRejectedValue(new Error(`Invalid connection string "${uri}"`));
 
 		try {
-			await expect(attempt()).rejects.toThrow(/MONGODB_URI/);
-			await expect(attempt()).rejects.not.toThrow(/segredo/);
+			await expect(
+				script.run(["--map", mapFile, "--allow-remote"], { MONGODB_URI: uri }),
+			).rejects.toThrow(/^Invalid connection string "MONGODB_URI"$/);
 		} finally {
+			connect.mockRestore();
 			warn.mockRestore();
 		}
 	}, 60_000);
