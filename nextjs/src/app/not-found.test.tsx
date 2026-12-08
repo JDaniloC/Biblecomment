@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { BookNavProvider } from "@/contexts/BookNavContext";
 import NotFound from "./not-found";
 
-vi.mock("@/lib/auth", () => ({ auth: async () => null }));
+vi.mock("@/lib/auth", () => ({ auth: () => Promise.resolve(null) }));
 vi.mock("next/navigation", () => ({
 	usePathname: () => "/nao-existe",
-	useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
+	useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
 
 describe("404 page", () => {

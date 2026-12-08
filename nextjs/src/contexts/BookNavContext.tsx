@@ -28,7 +28,7 @@ export function useBookNav(): BookNavContextValue {
  * inside the root layout. For a page that Next can render without it.
  */
 export function InsideBookNav({ children }: { children: React.ReactNode }) {
-	return useContext(BookNavContext) ? <>{children}</> : null;
+	return useContext(BookNavContext) ? children : null;
 }
 
 export function BookNavProvider({ children }: { children: React.ReactNode }) {
