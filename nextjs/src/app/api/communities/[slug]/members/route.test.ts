@@ -27,6 +27,7 @@ vi.mock(
 );
 vi.mock("@/infrastructure/repositories/MongoUserRepository", () => ({
 	MongoUserRepository: class {
+		// skipcq: JS-0105
 		findManyByIds = (ids: string[]) =>
 			Promise.resolve(
 				ids.map((id) => ({ _id: id, username: id.replace("u-", "") })),

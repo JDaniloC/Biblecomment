@@ -588,7 +588,7 @@ describe("ListCommunityMembersUseCase", () => {
 				),
 			findAll: async () => [],
 			findAllPaginated: async () => [],
-			findForModeration: async () => ({ items: [], nextCursor: null }),
+			findForModeration: () => Promise.resolve({ items: [], nextCursor: null }),
 			create: async () => ({}) as User,
 			updatePasswordById: async () => null,
 			update: async () => null,

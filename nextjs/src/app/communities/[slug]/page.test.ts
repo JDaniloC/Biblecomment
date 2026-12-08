@@ -30,8 +30,10 @@ vi.mock(
 );
 vi.mock("@/infrastructure/repositories/MongoUserRepository", () => ({
 	MongoUserRepository: class {
+		// skipcq: JS-0105
 		findByEmail = (email: string) =>
 			Promise.resolve({ _id: `u-${email.split("@")[0]}` });
+		// skipcq: JS-0105
 		findManyByIds = (ids: string[]) =>
 			Promise.resolve(
 				ids.map((id) => ({ _id: id, username: id.replace("u-", "") })),
@@ -43,6 +45,7 @@ vi.mock("@/infrastructure/repositories/MongoCommentRepository", () => ({
 }));
 vi.mock("@/application/use-cases/CommentUseCases", () => ({
 	ListCommunityCommentsUseCase: class {
+		// skipcq: JS-0105
 		execute = () =>
 			Promise.resolve({
 				items: [
