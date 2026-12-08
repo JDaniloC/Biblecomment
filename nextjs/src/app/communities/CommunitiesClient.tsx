@@ -10,7 +10,7 @@ import {
 	COMMUNITIES_TUTORIAL,
 	COMMUNITIES_TUTORIAL_NAME,
 } from "@/lib/tutorial-config";
-import type { Community } from "@/domain/entities/Community";
+import type { PublicCommunity } from "@/lib/public-community";
 import { Button, buttonClass } from "@/components/Button";
 
 interface ViewerSession {
@@ -21,7 +21,7 @@ interface ViewerSession {
 }
 
 interface Props {
-	initialItems: Community[];
+	initialItems: PublicCommunity[];
 	initialTotal: number;
 	viewer: ViewerSession | null;
 	tutorialAlreadyCompleted?: boolean;
@@ -34,7 +34,7 @@ export default function CommunitiesClient({
 	tutorialAlreadyCompleted = false,
 }: Props) {
 	const { handleNotification } = useNotification();
-	const [items, setItems] = useState<Community[]>(initialItems);
+	const [items, setItems] = useState<PublicCommunity[]>(initialItems);
 	const [total, setTotal] = useState(initialTotal);
 	const [page, setPage] = useState(1);
 	const [query, setQuery] = useState("");

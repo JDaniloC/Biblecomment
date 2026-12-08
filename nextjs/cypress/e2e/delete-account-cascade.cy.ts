@@ -378,7 +378,6 @@ describe("LGPD — delete account: communities, social graph and sessions", () =
 
 	type CommunityDTO = {
 		_id: string;
-		createdBy: string;
 		memberCount: number;
 		followerCount: number;
 		updatedAt: string;
@@ -407,20 +406,44 @@ describe("LGPD — delete account: communities, social graph and sessions", () =
 			books: [bookFixture.book],
 			verses: bookFixture.verses,
 			communities: [
-				{ slug: "reformados", name: "Reformados", createdBy: users.bob.username, memberCount: 2 },
+				{
+					slug: "reformados",
+					name: "Reformados",
+					createdBy: users.bob.username,
+					memberCount: 2,
+				},
 			],
 			communityMemberships: [
-				{ username: users.bob.username, communitySlug: "reformados", status: "approved", role: "moderator" },
-				{ username: users.alice.username, communitySlug: "reformados", status: "approved" },
+				{
+					username: users.bob.username,
+					communitySlug: "reformados",
+					status: "approved",
+					role: "moderator",
+				},
+				{
+					username: users.alice.username,
+					communitySlug: "reformados",
+					status: "approved",
+				},
 			],
 			communityFollows: [
 				{ username: users.bob.username, communitySlug: "reformados" },
 				{ username: users.alice.username, communitySlug: "reformados" },
 			],
 		});
-		cy.task("db:seedFollow", { follower: users.alice.username, following: users.bob.username });
-		cy.task("db:seedFollow", { follower: users.bob.username, following: users.alice.username });
-		cy.task("db:seedChapterRead", { email: users.alice.email, abbrev: "gn", chapter: 1 });
+		cy.task("db:seedFollow", {
+			follower: users.alice.username,
+			following: users.bob.username,
+		});
+		cy.task("db:seedFollow", {
+			follower: users.bob.username,
+			following: users.alice.username,
+		});
+		cy.task("db:seedChapterRead", {
+			email: users.alice.email,
+			abbrev: "gn",
+			chapter: 1,
+		});
 
 		// Alice's own devices, reminders and reading sessions, through the API.
 		cy.loginAs(users.alice.email, users.alice.password);
@@ -428,7 +451,10 @@ describe("LGPD — delete account: communities, social graph and sessions", () =
 			endpoint: "https://push.example.test/alice-device",
 			keys: { p256dh: "p256dh-key", auth: "auth-key" },
 		});
-		cy.request("PUT", "/api/me/reading-reminder", { enabled: true, hourLocal: 7 });
+		cy.request("PUT", "/api/me/reading-reminder", {
+			enabled: true,
+			hourLocal: 7,
+		});
 		cy.request("POST", "/api/me/reading-session");
 		cy.clearCookies();
 
@@ -487,26 +513,42 @@ describe("LGPD — delete account: communities, social graph and sessions", () =
 			books: [bookFixture.book],
 			verses: bookFixture.verses,
 			communities: [
-				{ slug: "da-alice", name: "Da Alice", createdBy: users.alice.username, memberCount: 2 },
+				{
+					slug: "da-alice",
+					name: "Da Alice",
+					createdBy: users.alice.username,
+					memberCount: 2,
+				},
 			],
 			communityMemberships: [
-				{ username: users.alice.username, communitySlug: "da-alice", status: "approved", role: "moderator" },
-				{ username: users.bob.username, communitySlug: "da-alice", status: "approved" },
+				{
+					username: users.alice.username,
+					communitySlug: "da-alice",
+					status: "approved",
+					role: "moderator",
+				},
+				{
+					username: users.bob.username,
+					communitySlug: "da-alice",
+					status: "approved",
+				},
 			],
 		});
 
 		deleteSelf(users.alice.email, users.alice.password);
 
-		cy.task<string>("db:getUserId", users.bob.email).then((bobId) => {
-			getCommunity("da-alice").then((res) => {
-				const c = (res.body as { community: CommunityDTO }).community;
-				expect(c.createdBy).to.eq(bobId);
-				expect(c.memberCount).to.eq(1);
-			});
+		getCommunity("da-alice").then((res) => {
+			const c = (res.body as { community: CommunityDTO }).community;
+			expect(c.memberCount).to.eq(1);
 		});
-		// Creator-only action: proves bob really owns it now.
 		cy.loginAs(users.bob.email, users.bob.password);
-		cy.request("DELETE", "/api/communities/da-alice").its("status").should("eq", 200);
+		cy.request("/api/communities/da-alice/members")
+			.its("body.members.0")
+			.should("include", { username: users.bob.username, isCreator: true });
+		// Creator-only action: proves bob really owns it now.
+		cy.request("DELETE", "/api/communities/da-alice")
+			.its("status")
+			.should("eq", 200);
 	});
 
 	it("deletes a community alice created when nobody else is an approved member", () => {
@@ -515,11 +557,25 @@ describe("LGPD — delete account: communities, social graph and sessions", () =
 			books: [bookFixture.book],
 			verses: bookFixture.verses,
 			communities: [
-				{ slug: "so-da-alice", name: "Só da Alice", createdBy: users.alice.username, memberCount: 1 },
+				{
+					slug: "so-da-alice",
+					name: "Só da Alice",
+					createdBy: users.alice.username,
+					memberCount: 1,
+				},
 			],
 			communityMemberships: [
-				{ username: users.alice.username, communitySlug: "so-da-alice", status: "approved", role: "moderator" },
-				{ username: users.bob.username, communitySlug: "so-da-alice", status: "pending" },
+				{
+					username: users.alice.username,
+					communitySlug: "so-da-alice",
+					status: "approved",
+					role: "moderator",
+				},
+				{
+					username: users.bob.username,
+					communitySlug: "so-da-alice",
+					status: "pending",
+				},
 			],
 		});
 
@@ -567,8 +623,14 @@ describe("LGPD — delete account: communities, social graph and sessions", () =
 			// the session revalidation can turn them away.
 			cy.clearCookies();
 			cy.setCookie(session!.name, session!.value);
-			cy.request("/api/auth/session").then((res) => expect(res.body, "session").to.equal(null));
-			cy.request({ method: "POST", url: "/api/me/reading-session", failOnStatusCode: false })
+			cy.request("/api/auth/session").then((res) =>
+				expect(res.body, "session").to.equal(null),
+			);
+			cy.request({
+				method: "POST",
+				url: "/api/me/reading-session",
+				failOnStatusCode: false,
+			})
 				.its("status")
 				.should("eq", 401);
 			cy.task<Record<string, number>>("db:countUserRefs", {

@@ -7,7 +7,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { communityService } from "@/services/communities";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useConfirm } from "@/contexts/ConfirmContext";
-import type { Community } from "@/domain/entities/Community";
+import type { PublicCommunity } from "@/lib/public-community";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { PageTutorial } from "@/components/Tutorial/PageTutorial";
 import {
@@ -20,7 +20,11 @@ import { parseBookRef } from "@/lib/parse-book-ref";
 import { verseDeepLinkPath } from "@/lib/share-comment";
 
 type CommunityTab =
-	"comentarios" | "membros" | "seguidores" | "solicitacoes" | "configuracoes";
+	| "comentarios"
+	| "membros"
+	| "seguidores"
+	| "solicitacoes"
+	| "configuracoes";
 
 // Tab label is the user-facing string; the id key stays a-z slug for
 // stable data-testid / aria-labelledby selectors.
@@ -97,7 +101,7 @@ export interface CommunityCommentItem {
 }
 
 interface Props {
-	community: Community;
+	community: PublicCommunity;
 	isMember: boolean;
 	isCreator: boolean;
 	creatorUsername?: string;

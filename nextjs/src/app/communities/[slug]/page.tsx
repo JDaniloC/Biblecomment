@@ -5,6 +5,7 @@ import { MongoCommunityMembershipRepository } from "@/infrastructure/repositorie
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import { MongoCommentRepository } from "@/infrastructure/repositories/MongoCommentRepository";
 import { ListCommunityCommentsUseCase } from "@/application/use-cases/CommentUseCases";
+import { toPublicCommunity } from "@/lib/public-community";
 import CommunityDetailClient from "./CommunityDetailClient";
 
 const INITIAL_COMMENTS = 20;
@@ -69,7 +70,7 @@ export default async function CommunityDetailPage({ params }: PageProps) {
 
 	return (
 		<CommunityDetailClient
-			community={community}
+			community={toPublicCommunity(community)}
 			isMember={isMember}
 			isCreator={isCreator}
 			creatorUsername={creatorUsername}
