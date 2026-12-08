@@ -587,4 +587,131 @@ describe("The page of a group", () => {
 			);
 		});
 	});
+
+	it("says when a search finds no note, and clears it", () => {
+		const field = '[data-testid="community-comments-search"]';
+		const empty = '[data-testid="community-comments-empty"]';
+		login(noemi);
+		cy.visit(PAGE);
+		hydrated();
+
+		cy.get(field).type("zzzz");
+		cy.get(empty).should(
+			"contain.text",
+			"Nenhuma nota encontrada para “zzzz”.",
+		);
+		cy.contains("button", "Limpar busca").click();
+
+		cy.get(field).should("have.value", "").and("be.focused");
+		cy.get(empty).should("not.exist");
+		cy.get(NOTES).should("contain.text", "Nota inventada de noemi.");
+	});
+});
+
+/** As Enter does on a button: it has the focus and no pointer pressed it. */
+const pressEnterOn = <Control extends HTMLElement>(
+	button: Cypress.Chainable<JQuery<Control>>,
+) =>
+	button.focus().then(($button) => {
+		$button[0].click();
+	});
+
+describe("The groups from the keyboard", () => {
+	it("goes to the people shown, and to the list asked for by number", () => {
+		login(noemi);
+		cy.visit(PAGE);
+		hydrated();
+		cy.get(`${PEOPLE} li`).should("have.length", 4);
+
+		pressEnterOn(cy.get('[data-testid="open-members-modal"]'));
+		cy.focused().should("match", PEOPLE);
+
+		pressEnterOn(cy.contains("button", "Ver as 6 pessoas"));
+		cy.get(`${PEOPLE} li`).eq(4).find("a").should("be.focused");
+	});
+
+	it("goes back to Gerenciar when the tools close", () => {
+		login(marta);
+		cy.visit(PAGE);
+		hydrated();
+		cy.get(MANAGE).click();
+
+		pressEnterOn(cy.contains(`${PANEL} button`, "Fechar"));
+
+		cy.get(MANAGE).should("be.focused");
+	});
+
+	it("stays with a group started from its row", () => {
+		visitListAsDavi();
+
+		pressEnterOn(cy.get(`${card("jovens")} ${ROW_READ}`));
+
+		cy.get(`${MINE} ${card("jovens")} h3 a`).should("be.focused");
+		// Searching afterwards keeps the keyboard in the field.
+		cy.get(SEARCH).type("jov");
+		cy.get(`${LIST} li`).should("have.length", 1);
+		cy.get(SEARCH).should("be.focused");
+	});
+});
+
+describe("The groups on a phone", () => {
+	beforeEach(() => {
+		cy.viewport(375, 740);
+	});
+
+	/** Room enough for a finger. */
+	const tappable = (selector: string) =>
+		cy.get(selector).should(($control) => {
+			const { height } = $control[0].getBoundingClientRect();
+			expect(height, `height of ${selector}`).to.be.at.least(32);
+		});
+
+	it("shows a note of a few lines whole", () => {
+		const few =
+			"Uma nota inventada de poucas linhas no telefone, curta o bastante para ser lida inteira sem abrir nada.";
+		note("sara", 3, { text: few });
+		cy.visit(PAGE);
+		hydrated();
+
+		cy.contains(`${NOTES} li`, few).within(() => {
+			cy.get('[data-testid="note-text"]').should(($text) => {
+				const [text] = $text;
+				expect(text.scrollHeight, "all of it").to.be.at.most(
+					text.clientHeight + 1,
+				);
+			});
+			cy.get('[data-testid="note-expand"]').should("not.exist");
+		});
+	});
+
+	it("gives the small controls room to be tapped", () => {
+		login(noemi);
+		cy.visit(PAGE);
+		hydrated();
+
+		tappable('main a[href="/communities"]');
+		tappable('[data-testid="open-members-modal"]');
+		tappable('[data-testid="community-membership-toggle"] button');
+		tappable(`${NOTES} li:first a[href^="/verses/"]`);
+		tappable('[data-testid="community-comments-search"]');
+	});
+
+	it("keeps every role button at the right edge", () => {
+		login(marta);
+		cy.visit(PAGE);
+		hydrated();
+		cy.get(MANAGE).click();
+		cy.contains(`${PANEL} li`, "noemi")
+			.contains("button", "Tornar moderador")
+			.click();
+
+		cy.contains(`${PANEL} li`, "noemi")
+			.contains("button", "Remover moderador")
+			.should(($button) => {
+				const row = $button[0].closest("li")?.getBoundingClientRect();
+				const { right } = $button[0].getBoundingClientRect();
+				expect(right, "right edge").to.be.closeTo(row?.right ?? 0, 1);
+			});
+		tappable(`${PANEL} li:first button`);
+	});
 });

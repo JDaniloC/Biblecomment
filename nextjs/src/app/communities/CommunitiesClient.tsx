@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { useNotification } from "@/contexts/NotificationContext";
@@ -67,12 +67,16 @@ function useMyGroups(myGroups: MyListedGroup[], username?: string) {
 	const [started, setStarted] = useState<ListedCommunity[]>([]);
 	const [starting, setStarting] = useState(false);
 	const mine = started.reduce(withFollowed, myGroups);
+	// The row to hand the keyboard back to, once it has moved up.
+	const [toFocus, setToFocus] = useState<string | null>(null);
+	const focused = useCallback(() => setToFocus(null), []);
 
-	async function read(group: ListedCommunity) {
+	async function read(group: ListedCommunity, byKeyboard: boolean) {
 		setStarting(true);
 		try {
 			await followAndRead(group.slug, setActive, () => {
 				setStarted((before) => [...before, group]);
+				if (byKeyboard) setToFocus(group.slug);
 			});
 		} catch {
 			handleNotification("error", READ_FAILURE);
@@ -98,6 +102,8 @@ function useMyGroups(myGroups: MyListedGroup[], username?: string) {
 		stateOf,
 		read,
 		starting,
+		toFocus,
+		focused,
 	};
 }
 
@@ -124,8 +130,14 @@ export default function CommunitiesClient({
 			key={group.slug}
 			group={group}
 			state={own.stateOf(group.slug)}
-			onRead={viewer && !own.has(group.slug) ? () => own.read(group) : null}
+			onRead={
+				viewer && !own.has(group.slug)
+					? (byKeyboard) => own.read(group, byKeyboard)
+					: null
+			}
 			busy={own.starting}
+			takeFocus={own.toFocus === group.slug}
+			onFocused={own.focused}
 		/>
 	);
 

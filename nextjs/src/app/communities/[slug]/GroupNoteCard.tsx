@@ -44,7 +44,7 @@ export function GroupNoteCard({ note }: { note: CommunityCommentItem }) {
 				<span className="inline-flex items-center gap-1 min-w-0">
 					<Link
 						href={`/u/${note.username}`}
-						className="font-bold text-slate-800 dark:text-slate-100 hover:text-accent truncate"
+						className="font-bold text-slate-800 dark:text-slate-100 hover:text-accent truncate py-1 -my-1"
 					>
 						{note.username}
 					</Link>
@@ -55,20 +55,27 @@ export function GroupNoteCard({ note }: { note: CommunityCommentItem }) {
 					{noteDate(note.createdAt)}
 				</span>
 			</div>
-			<p className="mt-0.5 mb-1 text-[12.5px]">
+			{/* Padded for a finger; the margins give the room back to the card. */}
+			<p className="-mt-1.5 -mb-1 text-[12.5px]">
 				{href ? (
-					<Link href={href} className="text-accent hover:underline">
+					<Link
+						href={href}
+						className="inline-block py-2 text-accent hover:underline"
+					>
 						{reference}, abrir este comentário
 					</Link>
 				) : (
-					<span className="text-muted">{reference}</span>
+					<span className="inline-block py-2 text-muted">{reference}</span>
 				)}
 			</p>
 			<p
 				ref={textRef}
 				data-testid="note-text"
 				className={`text-sm leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-wrap break-words ${
-					open ? "" : "line-clamp-2 overflow-clip"
+					// Each clamp brings its own overflow, so each is told not to scroll.
+					open
+						? ""
+						: "line-clamp-4 sm:line-clamp-3 overflow-clip sm:overflow-clip"
 				}`}
 			>
 				<CommentText text={note.text} bookReference={note.bookReference} />
@@ -79,7 +86,7 @@ export function GroupNoteCard({ note }: { note: CommunityCommentItem }) {
 					data-testid="note-expand"
 					aria-expanded={open}
 					onClick={() => setOpen((before) => !before)}
-					className="mt-1 text-[12.5px] font-semibold text-accent hover:underline"
+					className="block py-2 -mb-2 pr-4 text-[12.5px] font-semibold text-accent hover:underline"
 				>
 					{open ? "Ler menos" : "Ler mais"}
 				</button>

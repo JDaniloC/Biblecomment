@@ -89,17 +89,26 @@ export default function CommunityDetailClient({
 
 	const [managing, setManaging] = useState(false);
 	const peopleRef = useRef<HTMLElement>(null);
+	const manageRef = useRef<HTMLButtonElement>(null);
 
+	// The keyboard goes where the screen goes.
 	function goToPeople() {
 		setManaging(false);
 		// The list is only there once the tools are closed.
 		window.requestAnimationFrame(() => {
 			peopleRef.current?.scrollIntoView({ block: "start" });
+			peopleRef.current?.focus({ preventScroll: true });
 		});
+	}
+
+	function closeManage() {
+		setManaging(false);
+		manageRef.current?.focus();
 	}
 
 	const manageButton = leads && (
 		<Button
+			ref={manageRef}
 			type="button"
 			data-testid="community-manage"
 			aria-expanded={managing}
@@ -135,7 +144,7 @@ export default function CommunityDetailClient({
 			>
 				<Link
 					href="/communities"
-					className="inline-flex items-center gap-1 mb-3 text-[13px] text-muted hover:text-accent"
+					className="inline-flex items-center gap-1 -mt-2 mb-1 py-2 text-[13px] text-muted hover:text-accent"
 				>
 					← Grupos
 				</Link>
@@ -169,7 +178,7 @@ export default function CommunityDetailClient({
 							requests={requests}
 							members={members}
 							onDeleted={reader.forget}
-							onClose={() => setManaging(false)}
+							onClose={closeManage}
 						/>
 					) : (
 						<div

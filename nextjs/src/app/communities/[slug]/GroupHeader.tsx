@@ -36,9 +36,10 @@ export function GroupHeader({
 		</>
 	);
 	return (
+		// A card where there is room for one; on a phone it is the page itself.
 		<header
 			data-tour="community-header"
-			className="flex flex-col md:flex-row md:items-start gap-x-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 sm:p-5"
+			className="flex flex-col md:flex-row md:items-start gap-x-5 sm:bg-white sm:dark:bg-slate-900 sm:border sm:border-slate-200 sm:dark:border-slate-700 sm:rounded-xl sm:p-5"
 		>
 			<GroupMonogram slug={community.slug} name={community.name} size="lg" />
 			<div className="flex-1 min-w-0">
@@ -59,7 +60,7 @@ export function GroupHeader({
 							type="button"
 							onClick={onShowPeople}
 							data-testid="open-members-modal"
-							className="underline underline-offset-2 hover:text-accent"
+							className="py-2 -my-2 underline underline-offset-2 hover:text-accent"
 						>
 							{participants}
 						</button>
@@ -83,7 +84,7 @@ export function GroupHeader({
 							Criado por{" "}
 							<Link
 								href={`/u/${creatorUsername}`}
-								className="text-accent hover:underline"
+								className="inline-block py-1.5 -my-1.5 text-accent hover:underline"
 							>
 								{creatorUsername}
 							</Link>

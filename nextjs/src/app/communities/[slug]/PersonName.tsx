@@ -24,7 +24,7 @@ export function PersonName({
 				{username ? (
 					<Link
 						href={`/u/${username}`}
-						className="truncate text-slate-700 dark:text-slate-200 hover:text-accent"
+						className="truncate py-1 -my-1 text-slate-700 dark:text-slate-200 hover:text-accent"
 					>
 						{username}
 					</Link>

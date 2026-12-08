@@ -43,6 +43,8 @@ export function useGroupNotes(
 		items: initialItems,
 		total: initialTotal,
 		page: 1,
+		/** What these items were searched for. */
+		words: "",
 	});
 	const [typed, setTyped] = useState("");
 	const [words, setWords] = useState("");
@@ -65,7 +67,7 @@ export function useGroupNotes(
 		fetchNotes(slug, 1, words)
 			.then((found) => {
 				if (cancelled) return;
-				setList({ items: found.items, total: found.total, page: 1 });
+				setList({ items: found.items, total: found.total, page: 1, words });
 			})
 			.catch(() => undefined);
 		return () => {
@@ -93,5 +95,13 @@ export function useGroupNotes(
 		}
 	}
 
-	return { items: list.items, typed, setTyped, loading, hasMore, loadMore };
+	return {
+		items: list.items,
+		searched: list.words,
+		typed,
+		setTyped,
+		loading,
+		hasMore,
+		loadMore,
+	};
 }

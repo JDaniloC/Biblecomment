@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { Button, buttonClass } from "@/components/Button";
 import { GroupMonogram } from "@/components/GroupMonogram";
@@ -28,14 +29,25 @@ export function GroupRow({
 	state,
 	onRead,
 	busy,
+	takeFocus,
+	onFocused,
 }: {
 	group: ListedCommunity;
 	state: RowState;
 	/** Offered where the group can be started from here; else it is opened. */
-	onRead: (() => void) | null;
+	onRead: ((byKeyboard: boolean) => void) | null;
 	busy: boolean;
+	/** Started from the keyboard, which stays with the group as it moves. */
+	takeFocus: boolean;
+	onFocused: () => void;
 }) {
 	const href = `/communities/${group.slug}`;
+	const nameRef = useRef<HTMLAnchorElement>(null);
+	useEffect(() => {
+		if (!takeFocus) return;
+		nameRef.current?.focus();
+		onFocused();
+	}, [takeFocus, onFocused]);
 	return (
 		<li
 			data-testid={`community-card-${group.slug}`}
@@ -47,7 +59,11 @@ export function GroupRow({
 					{/* Breaks anywhere, so that no name can widen the row. */}
 					<h3 className="text-[14.5px] sm:text-base font-bold leading-snug wrap-anywhere text-slate-800 dark:text-slate-100">
 						{/* Stretched over the row, so that all of it opens the group. */}
-						<Link href={href} className="after:absolute after:inset-0">
+						<Link
+							ref={nameRef}
+							href={href}
+							className="after:absolute after:inset-0"
+						>
 							{group.name}
 						</Link>
 					</h3>
@@ -61,7 +77,7 @@ export function GroupRow({
 					)}
 				</div>
 				{group.description && (
-					<p className="mt-0.5 text-[13px] sm:text-[13.5px] text-slate-600 dark:text-slate-300 line-clamp-2 break-words">
+					<p className="mt-0.5 text-[13px] sm:text-[13.5px] text-slate-600 dark:text-slate-300 line-clamp-3 sm:line-clamp-2 break-words">
 						{group.description}
 					</p>
 				)}
@@ -84,7 +100,8 @@ export function GroupRow({
 						type="button"
 						data-testid="row-read-with-group"
 						aria-label={`Ler com este grupo: ${group.name}`}
-						onClick={onRead}
+						// A click with no count came from the keyboard.
+						onClick={(event) => onRead(event.detail === 0)}
 						disabled={busy}
 						variant="primary"
 						size="md"

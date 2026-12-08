@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/Button";
 import { PersonName, roleLabel } from "./PersonName";
 import type { Person } from "./usePeople";
@@ -21,9 +21,17 @@ export function GroupPeople({
 }) {
 	const [all, setAll] = useState(false);
 	const shown = all ? people : people.slice(0, FIRST);
+	const listRef = useRef<HTMLUListElement>(null);
+
+	// The button goes away, so the keyboard moves to the first name it brought.
+	useEffect(() => {
+		if (!all) return;
+		listRef.current?.querySelectorAll("li")[FIRST]?.querySelector("a")?.focus();
+	}, [all]);
 	return (
 		<section
 			ref={sectionRef}
+			tabIndex={-1}
 			data-testid="community-members"
 			aria-labelledby="group-people-title"
 			className="scroll-mt-20 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 md:p-5"
@@ -42,7 +50,7 @@ export function GroupPeople({
 					Carregando…
 				</p>
 			) : (
-				<ul className="flex flex-col gap-2 text-[13px]">
+				<ul ref={listRef} className="flex flex-col gap-2 text-[13px]">
 					{shown.map((person) => (
 						<li
 							key={person.userId}

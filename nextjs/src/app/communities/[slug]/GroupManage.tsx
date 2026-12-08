@@ -16,8 +16,10 @@ const TITLE =
 	"font-lora text-[15px] font-bold text-slate-800 dark:text-slate-100 mb-2.5";
 const ROW =
 	"flex flex-wrap items-center justify-between gap-3 py-3 text-[13px] border-b border-slate-100 dark:border-slate-800 last:border-0";
+/** Taller on a phone, where a finger presses them. */
+const SMALL = "min-h-9 sm:min-h-0 disabled:opacity-60";
 const FILTER =
-	"w-full mb-1 px-3 py-1.5 rounded-lg text-sm border border-slate-200 dark:border-slate-700 bg-transparent text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30";
+	"w-full mb-1 px-3 py-2 rounded-lg text-sm border border-slate-200 dark:border-slate-700 bg-transparent text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30";
 
 /** A short list narrowed by the username typed above it. */
 function FilteredList<Row extends { username: string | null }>({
@@ -88,7 +90,7 @@ function Requests({ requests }: { requests: ReturnType<typeof useRequests> }) {
 								data-testid={`approve-${request.userId}`}
 								variant="primary"
 								size="sm"
-								className="disabled:opacity-60"
+								className={SMALL}
 							>
 								Aprovar
 							</Button>
@@ -99,7 +101,7 @@ function Requests({ requests }: { requests: ReturnType<typeof useRequests> }) {
 								data-testid={`reject-${request.userId}`}
 								variant="subtle-danger"
 								size="sm"
-								className="border disabled:opacity-60"
+								className={`border ${SMALL}`}
 							>
 								Recusar
 							</Button>
@@ -123,7 +125,8 @@ function Roles({ members }: { members: ReturnType<typeof usePeople> }) {
 				data-testid={`toggle-mod-${person.userId}`}
 				variant={helps ? "subtle-danger" : "secondary-accent"}
 				size="sm"
-				className="border transition disabled:opacity-60"
+				// Stays at the right edge when it needs a line of its own.
+				className={`ml-auto border transition ${SMALL}`}
 			>
 				{helps ? "Remover moderador" : "Tornar moderador"}
 			</Button>
@@ -258,7 +261,7 @@ export function GroupManage({
 					onClick={onClose}
 					variant="secondary"
 					size="sm"
-					className="border bg-white dark:bg-slate-900 transition"
+					className={`border bg-white dark:bg-slate-900 transition ${SMALL}`}
 				>
 					Fechar
 				</Button>
