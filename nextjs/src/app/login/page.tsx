@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/Button";
+import { returnPath } from "@/lib/return-path";
 
 export default function LoginPage() {
 	return (
@@ -18,7 +19,7 @@ export default function LoginPage() {
 function LoginContent() {
 	const router = useRouter();
 	const searchParams = useSearchParams();
-	const callbackUrl = searchParams?.get("callbackUrl") || "/home";
+	const callbackUrl = searchParams?.get("callbackUrl");
 	const justReset = searchParams?.get("reset") === "1";
 
 	const [email, setEmail] = useState("");
@@ -42,7 +43,7 @@ function LoginContent() {
 		if (result?.error) {
 			setError("Credenciais inválidas — verifique email/usuário e senha.");
 		} else {
-			router.push(callbackUrl);
+			router.push(returnPath(callbackUrl, window.location.origin));
 		}
 	}
 
