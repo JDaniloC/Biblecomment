@@ -6,7 +6,13 @@ import Link from "next/link";
 import { useNotification } from "@/contexts/NotificationContext";
 import { useConfirm } from "@/contexts/ConfirmContext";
 import { commentsService } from "@/services/comments";
-import { useActiveCommunity } from "@/lib/hooks/useCommunityFilter";
+import { readActive, useActiveCommunity } from "@/lib/hooks/useCommunityFilter";
+import {
+	judgeGroup,
+	splitByGroup,
+	type ReadingGroup,
+} from "@/lib/reading-group";
+import { CloseIcon } from "@/components/CloseIcon";
 import { useReadingTime } from "@/lib/hooks/useReadingTime";
 import { haptic } from "@/lib/haptic";
 import { Book } from "@/domain/entities/Book";
@@ -169,12 +175,13 @@ export default function ChapterClient({
 	const [referencedVerse, setReferencedVerse] = useState<number | null>(null);
 	const [comments, setComments] = useState<CommentData[]>([]);
 	const [titleComments, setTitleComments] = useState<CommentData[]>([]);
-	// Number of "prioritized" items at the start of `comments`
-	// (plan_community: partition by active community). 0 = no
-	// prioritization → render `comments` flat.
-	const [prioritizedCount, setPrioritizedCount] = useState(0);
-	const [othersExpanded, setOthersExpanded] = useState(false);
 	const [loadingComments, setLoadingComments] = useState(false);
+	// The group being read with, as the server last described it, and the one
+	// the panel's list was fetched with.
+	const [groupInfo, setGroupInfo] = useState<ReadingGroup | null>(null);
+	const [listGroup, setListGroup] = useState<string | null>(null);
+	// Counts the list requests, so that only the latest answer is shown.
+	const listRequestRef = useRef(0);
 	const [countMap, setCountMap] = useState<Record<string, number>>(
 		initialCountMap ?? {},
 	);
@@ -284,25 +291,33 @@ export default function ChapterClient({
 			: `${ref.name} ${ref.chapter}`;
 	const bookNav = useBookNav();
 
-	// plan_community: when an active community is selected and there are
-	// non-prioritized comments, hide them behind a "Ver outros comentários"
-	// toggle. With no active community, prioritizedCount is 0 → full list.
-	const hasOthersToggle =
-		!isTitleMode &&
-		community.active !== null &&
-		comments.length > prioritizedCount;
-	const hiddenOthersCount = hasOthersToggle
-		? comments.length - prioritizedCount
-		: 0;
-	const visibleVerseList =
-		hasOthersToggle && !othersExpanded
-			? comments.slice(0, prioritizedCount)
-			: comments;
-	const activeComments = isTitleMode ? titleComments : visibleVerseList;
+	const reading = groupInfo?.slug === community.active ? groupInfo : null;
+	const activeComments = isTitleMode ? titleComments : comments;
+	// With a group on, its comments come first and the rest follow a heading,
+	// which stands where `rows` has a null. Nothing is left out.
+	const split =
+		reading && listGroup === community.active
+			? splitByGroup(activeComments)
+			: null;
+	const rows: (CommentData | null)[] = split?.others.length
+		? [...split.group, null, ...split.others]
+		: activeComments;
 	// Visible comments of the whole chapter: with none, there is nothing to print.
 	const commentTotal = Object.values(countMap).reduce(
 		(sum, count) => sum + count,
 		titleCount,
+	);
+
+	// What an answer says about the group it was asked about: one that no
+	// longer exists, or left the reader's list, stops applying.
+	const { setActive } = community;
+	const applyGroup = useCallback(
+		(asked: string | null, group: ReadingGroup | null | undefined) => {
+			const verdict = judgeGroup(asked, readActive(user?.username), group);
+			if (verdict === "clear") setActive(null);
+			if (verdict === "keep") setGroupInfo(group ?? null);
+		},
+		[setActive, user?.username],
 	);
 
 	const loadCounts = useCallback(async () => {
@@ -312,6 +327,7 @@ export default function ChapterClient({
 				chapter,
 				community.active,
 			);
+			applyGroup(community.active, res.group);
 			const tc = (res.titleComments ?? []) as unknown as CommentData[];
 			const vc = [
 				...((res.prioritized ?? []) as unknown as CommentData[]),
@@ -326,7 +342,7 @@ export default function ChapterClient({
 		} catch {
 			// Comment counts are non-critical UI metadata; failures shouldn't surface.
 		}
-	}, [book.abbrev, chapter, community.active]);
+	}, [book.abbrev, chapter, community.active, applyGroup]);
 
 	// Escape closes the kebab actions menu. Outside-click is handled by the
 	// fixed backdrop button rendered behind the open menu.
@@ -349,54 +365,54 @@ export default function ChapterClient({
 		loadCounts();
 	}, [hasInitialCounts, loadCounts, community.active]);
 
-	// Reload the open panel's comments whenever the filter changes — keeps
-	// the sidebar in sync with the chips without making the user close +
-	// reopen the verse panel. Inlined here (rather than calling openVersePanel)
-	// because the open* helpers double as toggles: invoking them on the
-	// already-selected verse closes the panel.
-	useEffect(() => {
-		let cancelled = false;
-		async function refresh() {
-			if (isTitleMode) {
-				try {
-					const res = await commentsService.getForChapter(
-						book.abbrev,
-						chapter,
-						community.active,
+	// Loads what the panel lists: a verse's comments, or with no verse the
+	// chapter overview. `failure` marks a request the reader asked for, which
+	// shows the spinner and says when it fails; a change of group does neither.
+	const loadList = useCallback(
+		async (verse: Verse | null, failure?: string) => {
+			listRequestRef.current += 1;
+			const ticket = listRequestRef.current;
+			const asked = community.active;
+			if (failure) setLoadingComments(true);
+			try {
+				const res = verse
+					? await commentsService.getForVerse(
+							book.abbrev,
+							chapter,
+							verse.verseNumber,
+							asked,
+						)
+					: await commentsService.getForChapter(book.abbrev, chapter, asked);
+				if (ticket !== listRequestRef.current) return;
+				if (verse) {
+					setComments([
+						...((res.prioritized ?? []) as unknown as CommentData[]),
+						...((res.others ?? []) as unknown as CommentData[]),
+					]);
+				} else {
+					setTitleComments(
+						(res.titleComments ?? []) as unknown as CommentData[],
 					);
-					if (!cancelled)
-						setTitleComments(
-							(res.titleComments ?? []) as unknown as CommentData[],
-						);
-				} catch {
-					// Filter change isn't a user action; suppress the toast — the
-					// existing comments stay rendered until the next interaction.
 				}
-			} else if (selectedVerse) {
-				try {
-					const res = await commentsService.getForVerse(
-						book.abbrev,
-						chapter,
-						selectedVerse.verseNumber,
-						community.active,
-					);
-					if (!cancelled) {
-						const prioritized = (res.prioritized ??
-							[]) as unknown as CommentData[];
-						const others = (res.others ?? []) as unknown as CommentData[];
-						setComments([...prioritized, ...others]);
-						setPrioritizedCount(prioritized.length);
-						setOthersExpanded(false);
-					}
-				} catch {
-					/* ignore */
+				setListGroup(asked);
+				applyGroup(asked, res.group);
+			} catch {
+				if (failure && ticket === listRequestRef.current) {
+					handleNotification("error", failure);
 				}
+			} finally {
+				if (ticket === listRequestRef.current) setLoadingComments(false);
 			}
-		}
-		refresh();
-		return () => {
-			cancelled = true;
-		};
+		},
+		[book.abbrev, chapter, community.active, applyGroup, handleNotification],
+	);
+
+	// Reload the open panel's comments whenever the group changes, so the
+	// sidebar follows the choice without being closed and reopened. The open*
+	// helpers can't be used here: on the verse already selected they close it.
+	useEffect(() => {
+		if (isTitleMode) loadList(null);
+		else if (selectedVerse) loadList(selectedVerse);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [community.active]);
 
@@ -406,20 +422,8 @@ export default function ChapterClient({
 		setSelectedVerse(null);
 		setReferencedVerse(null);
 		setComposing(false);
-		setLoadingComments(true);
-		try {
-			const res = await commentsService.getForChapter(
-				book.abbrev,
-				chapter,
-				community.active,
-			);
-			setTitleComments((res.titleComments ?? []) as unknown as CommentData[]);
-		} catch {
-			handleNotification("error", "Erro ao carregar comentários do capítulo.");
-		} finally {
-			setLoadingComments(false);
-		}
-	}, [book.abbrev, chapter, community.active, handleNotification]);
+		await loadList(null, "Erro ao carregar comentários do capítulo.");
+	}, [loadList]);
 
 	const openVersePanel = useCallback(
 		async (verse: Verse) => {
@@ -435,33 +439,9 @@ export default function ChapterClient({
 			setIsTitleMode(false);
 			setSelectedVerse(verse);
 			setComposing(false);
-			setLoadingComments(true);
-			try {
-				const res = await commentsService.getForVerse(
-					book.abbrev,
-					chapter,
-					verse.verseNumber,
-					community.active,
-				);
-				const prioritized = (res.prioritized ?? []) as unknown as CommentData[];
-				const others = (res.others ?? []) as unknown as CommentData[];
-				setComments([...prioritized, ...others]);
-				setPrioritizedCount(prioritized.length);
-				setOthersExpanded(false);
-			} catch {
-				handleNotification("error", "Erro ao carregar comentários.");
-			} finally {
-				setLoadingComments(false);
-			}
+			await loadList(verse, "Erro ao carregar comentários.");
 		},
-		[
-			book.abbrev,
-			chapter,
-			isTitleMode,
-			selectedVerse,
-			community.active,
-			handleNotification,
-		],
+		[isTitleMode, selectedVerse, loadList],
 	);
 
 	const handleClose = useCallback(() => {
@@ -589,7 +569,10 @@ export default function ChapterClient({
 					handleNotification("error", result.error || "Erro ao publicar.");
 					return;
 				}
-				const created = result.data as unknown as CommentData;
+				const created: CommentData = {
+					...(result.data as unknown as CommentData),
+					fromGroup: reading?.viewerIsMember ?? false,
+				};
 				handleNotification("success", "Comentário publicado!");
 				if (isTitleMode) {
 					setTitleComments((prev) => [created, ...prev]);
@@ -620,6 +603,7 @@ export default function ChapterClient({
 			selectedVerse,
 			handleNotification,
 			resetCompose,
+			reading,
 		],
 	);
 
@@ -775,12 +759,13 @@ export default function ChapterClient({
 				return;
 			}
 			const updated = result.data as unknown as CommentData;
-			setComments((prev) =>
-				prev.map((c) => (c._id === editingComment._id ? updated : c)),
-			);
-			setTitleComments((prev) =>
-				prev.map((c) => (c._id === editingComment._id ? updated : c)),
-			);
+			// Editing does not change whose comment it is.
+			const replace = (row: CommentData) =>
+				row._id === editingComment._id
+					? { ...updated, fromGroup: row.fromGroup }
+					: row;
+			setComments((prev) => prev.map(replace));
+			setTitleComments((prev) => prev.map(replace));
 			handleNotification("success", "Comentário editado!");
 			setEditingComment(null);
 		},
@@ -1172,7 +1157,10 @@ export default function ChapterClient({
 									<span className="text-[13px] font-semibold text-slate-700 dark:text-slate-200 truncate">
 										{sidebarTitle}
 									</span>
-									<span className="bg-[rgba(19,125,219,0.09)] text-brand text-[11px] font-semibold rounded-[10px] min-w-[21px] h-[18.5px] inline-flex items-center justify-center px-[7px]">
+									<span
+										data-testid="panel-comment-count"
+										className="bg-[rgba(19,125,219,0.09)] text-brand text-[11px] font-semibold rounded-[10px] min-w-[21px] h-[18.5px] inline-flex items-center justify-center px-[7px]"
+									>
 										{activeComments.length}
 									</span>
 								</div>
@@ -1252,6 +1240,27 @@ export default function ChapterClient({
 								</svg>
 							</Button>
 						</div>
+
+						{reading && (
+							<div
+								data-testid="reading-group-chip"
+								className="flex items-center gap-2 pl-5 pr-3.5 py-1.5 border-b border-slate-200 dark:border-slate-700 bg-brand-tint/30 dark:bg-brand-tint/20"
+							>
+								<p className="flex-1 min-w-0 break-words text-[13px] text-slate-700 dark:text-slate-200">
+									Lendo com <strong>{reading.name}</strong>
+								</p>
+								<Button
+									type="button"
+									data-testid="reading-group-off"
+									aria-label={`Parar de ler com ${reading.name}`}
+									onClick={() => community.setActive(null)}
+									variant="ghost-muted"
+									className="flex-shrink-0 flex items-center justify-center w-9 h-9 rounded-md transition"
+								>
+									<CloseIcon size={16} />
+								</Button>
+							</div>
+						)}
 
 						<div
 							ref={commentListRef}
@@ -1465,7 +1474,24 @@ export default function ChapterClient({
 								</div>
 							) : (
 								<div className="px-6 py-6 space-y-[12px]">
-									{activeComments.map((comment) => {
+									{split?.group.length === 0 && split.others.length > 0 && (
+										<p className="text-[13px] text-slate-500 dark:text-slate-400">
+											{isTitleMode
+												? "Ninguém do grupo comentou a visão geral deste capítulo ainda."
+												: "Ninguém do grupo comentou este versículo ainda."}
+										</p>
+									)}
+									{rows.map((comment) => {
+										if (!comment) {
+											return (
+												<h3
+													key="others-heading"
+													className="pt-2 text-[11px] font-bold tracking-widest uppercase text-slate-400 dark:text-slate-500"
+												>
+													De outras pessoas
+												</h3>
+											);
+										}
 										const meta = getTagMetaOrNeutral(comment.tags);
 										const isOwner =
 											Boolean(user) && comment.username === user?.username;
@@ -1643,13 +1669,11 @@ export default function ChapterClient({
 													</span>
 												</div>
 
-												{/* Community badge — only when the comment was posted into a community */}
-												{comment.communitySlug && (
+												{split && comment.fromGroup && (
 													<div className="pt-2 px-[18px]">
-														<Link
-															href={`/communities/${comment.communitySlug}`}
-															data-testid={`comment-community-badge-${comment.communitySlug}`}
-															className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-tint/30 dark:bg-brand-tint/20 text-accent text-[11px] font-semibold no-underline hover:bg-brand-tint/60 dark:hover:bg-brand-tint/40 transition"
+														<span
+															data-testid="from-group-badge"
+															className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-tint/30 dark:bg-brand-tint/20 text-accent text-[11px] font-semibold"
 														>
 															<svg
 																width="10"
@@ -1665,8 +1689,8 @@ export default function ChapterClient({
 																<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
 																<circle cx="9" cy="7" r="4" />
 															</svg>
-															/{comment.communitySlug}
-														</Link>
+															do grupo
+														</span>
 													</div>
 												)}
 
@@ -1938,17 +1962,6 @@ export default function ChapterClient({
 											</div>
 										);
 									})}
-									{hasOthersToggle && !othersExpanded && (
-										<Button
-											type="button"
-											data-testid="show-other-comments"
-											onClick={() => setOthersExpanded(true)}
-											variant="muted-accent"
-											className="block w-full mt-2 text-[12px] font-medium py-2"
-										>
-											Ver outros comentários ({hiddenOthersCount})
-										</Button>
-									)}
 								</div>
 							)}
 

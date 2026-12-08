@@ -50,6 +50,12 @@ const login = (who: { email: string; password: string }) => {
 const status = (url: string) =>
 	cy.request({ url, failOnStatusCode: false }).its("status");
 
+/** Leaving asks first. */
+function leave() {
+	cy.get(TOGGLE).find("button").click();
+	cy.get('[role="alertdialog"]').contains("button", "Sair do grupo").click();
+}
+
 function expectCountsOnly() {
 	cy.get('[data-testid="community-member-count"]').should("have.text", "2");
 	cy.get("main")
@@ -159,7 +165,7 @@ describe("Who participates in a group", () => {
 			"@marta",
 		);
 
-		cy.get(TOGGLE).find("button").click();
+		leave();
 
 		cy.get('[data-testid="community-comments"]').should("be.visible");
 		cy.get('[data-testid="community-tab-membros"]').should("not.exist");
@@ -185,7 +191,7 @@ describe("Who participates in a group", () => {
 			"@lia",
 		);
 
-		cy.get(TOGGLE).find("button").click();
+		leave();
 
 		cy.get('[data-testid="community-comments"]').should("be.visible");
 		cy.get('[data-testid="community-tab-solicitacoes"]').should("not.exist");

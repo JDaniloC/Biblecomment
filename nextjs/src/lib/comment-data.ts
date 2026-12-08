@@ -18,8 +18,8 @@ export interface CommentData {
 	verified?: boolean;
 	/** Snapshot username of the moderator who verified. */
 	verifiedBy?: string;
-	/** Slug of the community the comment was posted in. Absent for "general feed" comments. */
-	communitySlug?: string;
+	/** The author participates in the group the reader is reading with. */
+	fromGroup?: boolean;
 	/**
 	 * Set when the comment is soft-hidden by moderation. Only the author sees
 	 * their own hidden comments (in /profile) — flagged with an indicator.

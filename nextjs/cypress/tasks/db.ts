@@ -304,6 +304,8 @@ export interface SeedCommentInput {
 	/** Seeds a comment carrying the verification seal. */
 	verified?: boolean;
 	verifiedBy?: string;
+	/** Seeds the field old comments posted inside a community carry. */
+	communitySlug?: string;
 }
 
 /**
@@ -337,6 +339,7 @@ export async function seedComment(
 			`${input.abbrev} ${input.chapter}:${input.verseNumber}`,
 		text: input.text,
 		tags: input.tags ?? ["devocional"],
+		...(input.communitySlug ? { communitySlug: input.communitySlug } : {}),
 		verified: input.verified ?? false,
 		createdAt: now,
 		updatedAt: now,

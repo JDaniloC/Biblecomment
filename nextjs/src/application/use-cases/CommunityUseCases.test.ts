@@ -12,6 +12,8 @@ import {
 	MyFollowStatusUseCase,
 	ListCommunityMembersUseCase,
 	DeleteCommunityUseCase,
+	GetReadingGroupUseCase,
+	HandOverOwnedCommunitiesUseCase,
 	MAX_COMMUNITIES_PER_USER,
 } from "./CommunityUseCases";
 import type { ICommunityRepository } from "@/domain/repositories/ICommunityRepository";
@@ -939,6 +941,9 @@ describe("Community notifications (plan_community follow-up)", () => {
 		});
 		expect(notificationsRepo._rows).toHaveLength(1);
 		expect(notificationsRepo._rows[0].type).toBe("community_role_promoted");
+		expect(notificationsRepo._rows[0].message).toBe(
+			"Agora você ajuda a liderar o grupo Alpha.",
+		);
 
 		// Demote → no new notification (silent by design).
 		await uc.execute({
@@ -948,6 +953,23 @@ describe("Community notifications (plan_community follow-up)", () => {
 			makeModerator: false,
 		});
 		expect(notificationsRepo._rows).toHaveLength(1);
+	});
+
+	it("tells whoever inherits a group that it is theirs to look after", async () => {
+		await membershipRepo.createRequest("u-bob", communityId);
+		await membershipRepo.setStatus("u-bob", communityId, "approved");
+
+		await new HandOverOwnedCommunitiesUseCase(
+			communityRepo,
+			membershipRepo,
+			followRepo,
+			userRepo,
+			notificationsRepo,
+		).execute("u-alice");
+
+		expect(notificationsRepo._rows.map((row) => row.message)).toEqual([
+			"Você agora é responsável pelo grupo Alpha.",
+		]);
 	});
 });
 
@@ -1028,4 +1050,100 @@ describe("DeleteCommunityUseCase", () => {
 		).toHaveLength(0);
 		expect(await followRepo.countByCommunity(communityId)).toBe(0);
 	});
+});
+
+describe("GetReadingGroupUseCase", () => {
+	let communityRepo: ReturnType<typeof makeCommunityRepo>;
+	let membershipRepo: ReturnType<typeof makeMembershipRepo>;
+	let followRepo: ReturnType<typeof makeFollowRepo>;
+	let useCase: GetReadingGroupUseCase;
+
+	const usernames: Record<string, string> = {
+		"u-alice": "alice",
+		"u-bob": "bob",
+		"u-carol": "carol",
+	};
+
+	beforeEach(async () => {
+		communityRepo = makeCommunityRepo();
+		membershipRepo = makeMembershipRepo();
+		followRepo = makeFollowRepo();
+		const { _id: communityId = "" } = await communityRepo.create({
+			slug: "alpha",
+			name: "Alpha",
+			description: "",
+			createdBy: "u-alice",
+		});
+		await membershipRepo.createRequest("u-alice", communityId);
+		await membershipRepo.setStatus("u-alice", communityId, "approved");
+		// Bob only asked to participate; Carol only follows.
+		await membershipRepo.createRequest("u-bob", communityId);
+		await followRepo.follow("u-carol", communityId);
+
+		useCase = new GetReadingGroupUseCase(
+			communityRepo,
+			membershipRepo,
+			followRepo,
+			{
+				...makeUserRepo({}),
+				findManyByIds: (ids) =>
+					Promise.resolve(
+						ids.map((id) => ({
+							...alice,
+							_id: id,
+							username: usernames[id],
+						})),
+					),
+			},
+		);
+	});
+
+	it("names the group and the usernames of its approved participants", async () => {
+		const result = await useCase.execute({ slug: "alpha" });
+
+		expect(result.group).toEqual({
+			slug: "alpha",
+			name: "Alpha",
+			following: null,
+			viewerIsMember: false,
+		});
+		expect([...result.usernames]).toEqual(["alice"]);
+	});
+
+	it("reads the slug whatever its case", async () => {
+		const result = await useCase.execute({ slug: " ALPHA " });
+		expect(result.group?.slug).toBe("alpha");
+	});
+
+	it("says whether the group is on the viewer's list", async () => {
+		const result = await useCase.execute({
+			slug: "alpha",
+			viewerId: "u-carol",
+		});
+		expect(result.group?.following).toBe(true);
+		expect(result.group?.viewerIsMember).toBe(false);
+	});
+
+	it("counts the viewer as a participant only once approved", async () => {
+		const approved = await useCase.execute({
+			slug: "alpha",
+			viewerId: "u-alice",
+		});
+		const pending = await useCase.execute({
+			slug: "alpha",
+			viewerId: "u-bob",
+		});
+
+		expect(approved.group?.viewerIsMember).toBe(true);
+		expect(pending.group?.viewerIsMember).toBe(false);
+	});
+
+	it.each(["ghost", "", "  ", null])(
+		"has no group and nobody for %o",
+		async (slug) => {
+			const result = await useCase.execute({ slug, viewerId: "u-carol" });
+			expect(result.group).toBeNull();
+			expect(result.usernames.size).toBe(0);
+		},
+	);
 });
