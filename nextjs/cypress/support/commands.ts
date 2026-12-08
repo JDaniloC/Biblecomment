@@ -1,6 +1,7 @@
 /// <reference types="cypress" />
 
 import type { FoundUser, SeedPayload } from "../tasks/db";
+import type { RequestAsResult } from "../tasks/api";
 
 /** Auth.js session cookie; a large token is split into `.0`, `.1`, ... chunks. */
 const SESSION_COOKIE = /authjs\.session-token|next-auth\.session-token/;
@@ -25,8 +26,27 @@ declare global {
        * Programmatically log in via NextAuth credentials provider, no UI navigation.
        * The user must already exist (via seedDb) with this email/password.
        * Sets the session cookie so subsequent requests are authenticated.
+       * Not while a page is open as someone else: see requestAs and leavePage.
        */
       loginAs(email: string, password: string): Chainable<void>;
+
+      /**
+       * An API request by this account from outside the browser, as from its
+       * own device: the browser's cookies are neither sent nor changed. For
+       * what another account does while a page is open (tasks/api.ts).
+       */
+      requestAs(
+        account: { email: string; password: string },
+        method: string,
+        url: string,
+        body?: unknown,
+      ): Chainable<RequestAsResult>;
+
+      /**
+       * Close the open page before changing account, so that nothing it still
+       * has in flight can write its session cookie back.
+       */
+      leavePage(): Chainable<void>;
 
       /**
        * The session cookie(s) currently in the jar, to replay later with
@@ -107,6 +127,24 @@ Cypress.Commands.add("loginAs", (email: string, password: string) => {
       ).to.exist;
     });
   });
+});
+
+Cypress.Commands.add("requestAs", (account, method, url, body) => {
+  return cy.task<RequestAsResult>("api:requestAs", {
+    baseUrl: Cypress.config("baseUrl"),
+    email: account.email,
+    password: account.password,
+    method,
+    url,
+    body,
+  });
+});
+
+Cypress.Commands.add("leavePage", () => {
+  cy.window().then((win) => {
+    win.location.href = "about:blank";
+  });
+  cy.location("href").should("eq", "about:blank");
 });
 
 Cypress.Commands.add("sessionCookies", () => {

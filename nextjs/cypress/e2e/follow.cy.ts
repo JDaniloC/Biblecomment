@@ -79,10 +79,8 @@ describe("Follow flow", () => {
       "true",
     );
 
-    // Switch to bob and check his notifications list.
-    cy.clearCookies();
-    cy.loginAs(users.bob.email, users.bob.password);
-    cy.request("/api/notifications?page=1").then((res) => {
+    // Bob checks his notifications on his own device; this browser stays alice.
+    cy.requestAs(users.bob, "GET", "/api/notifications?page=1").then((res) => {
       expect(res.status).to.eq(200);
       const items = (res.body as { items: Array<{ type: string; actor: string; url: string }> }).items;
       const followNotifs = items.filter((n) => n.type === "new_follower");
@@ -93,8 +91,6 @@ describe("Follow flow", () => {
 
     // Alice unfollows and re-follows — bob still has exactly one notification
     // (re-following must not duplicate the alert).
-    cy.clearCookies();
-    cy.loginAs(users.alice.email, users.alice.password);
     cy.visit(`/u/${users.bob.username}`);
     cy.get('[data-testid="public-profile-follow-button"]').click(); // unfollow
     cy.get('[data-testid="public-profile-follow-button"]').should(
@@ -109,9 +105,7 @@ describe("Follow flow", () => {
       "true",
     );
 
-    cy.clearCookies();
-    cy.loginAs(users.bob.email, users.bob.password);
-    cy.request("/api/notifications?page=1").then((res) => {
+    cy.requestAs(users.bob, "GET", "/api/notifications?page=1").then((res) => {
       const items = (res.body as { items: Array<{ type: string }> }).items;
       expect(items.filter((n) => n.type === "new_follower")).to.have.length(1);
     });

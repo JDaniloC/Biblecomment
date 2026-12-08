@@ -32,6 +32,7 @@ import {
 	type SeedDiscussionLikeInput,
 } from "./cypress/tasks/db";
 import { assertLocalMongoUri } from "./cypress/tasks/safety";
+import { requestAs, type RequestAsInput } from "./cypress/tasks/api";
 
 export default defineConfig({
 	e2e: {
@@ -160,6 +161,9 @@ export default defineConfig({
 				},
 				async "db:verifiedTexts"() {
 					return await verifiedTexts();
+				},
+				async "api:requestAs"(input: RequestAsInput) {
+					return await requestAs(input);
 				},
 			});
 		},

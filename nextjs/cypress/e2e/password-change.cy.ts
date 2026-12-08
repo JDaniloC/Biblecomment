@@ -233,6 +233,9 @@ describe("Password change", () => {
         cy.location("pathname").should("eq", "/profile");
         cy.request("POST", "/api/me/reading-session").its("status").should("eq", 200);
 
+        // The reloaded page may still be reading this device's session, and a
+        // late answer would replace the session replayed next.
+        cy.leavePage();
         expectRevoked(other, "the other device");
       });
     });
