@@ -60,16 +60,21 @@ export function makeCommunityRepo(): ICommunityRepository & {
 			if (found) Object.assign(found, details);
 			return Promise.resolve(found ?? null);
 		},
+		// skipcq: JS-0116
 		async findManyByIds(ids) {
-			return ids.map((id) => items.get(id)).filter((x): x is Community => !!x);
+			return ids
+				.map((id) => items.get(id))
+				.filter((found): found is Community => Boolean(found));
 		},
+		// skipcq: JS-0116
 		async incrementMemberCount(id, delta) {
-			const c = items.get(id);
-			if (c) c.memberCount += delta;
+			const community = items.get(id);
+			if (community) community.memberCount += delta;
 		},
+		// skipcq: JS-0116
 		async incrementFollowerCount(id, delta) {
-			const c = items.get(id);
-			if (c) c.followerCount += delta;
+			const community = items.get(id);
+			if (community) community.followerCount += delta;
 		},
 		// Fake repo must match the async interface signature even though
 		// the in-memory Map ops are sync — skip DeepSource JS-0116 here.
@@ -87,18 +92,22 @@ export function makeFollowRepo(): ICommunityFollowRepository & {
 	const key = (u: string, c: string) => `${u}::${c}`;
 	return {
 		_rows: rows,
+		// skipcq: JS-0116
 		async follow(userId, communityId) {
 			const k = key(userId, communityId);
 			if (rows.has(k)) return false;
 			rows.set(k, new Date());
 			return true;
 		},
+		// skipcq: JS-0116
 		async unfollow(userId, communityId) {
 			return rows.delete(key(userId, communityId));
 		},
+		// skipcq: JS-0116
 		async isFollowing(userId, communityId) {
 			return rows.has(key(userId, communityId));
 		},
+		// skipcq: JS-0116
 		async followedCommunityIds(userId) {
 			return (
 				[...rows.entries()]
@@ -111,17 +120,21 @@ export function makeFollowRepo(): ICommunityFollowRepository & {
 		listForUser(userId) {
 			const follows = [...rows.entries()]
 				.filter(([k]) => k.startsWith(`${userId}::`))
-				.map(([k, t]): CommunityFollow => ({
-					userId: k.split("::")[0],
-					communityId: k.split("::")[1],
-					followedAt: t,
-				}));
+				.map(
+					([rowKey, followedAt]): CommunityFollow => ({
+						userId: rowKey.split("::")[0],
+						communityId: rowKey.split("::")[1],
+						followedAt,
+					}),
+				);
 			return Promise.resolve(follows);
 		},
+		// skipcq: JS-0116
 		async countByCommunity(communityId) {
 			return [...rows.keys()].filter((k) => k.endsWith(`::${communityId}`))
 				.length;
 		},
+		// skipcq: JS-0116
 		async removeAllByUser(userId) {
 			const prev = rows.size;
 			[...rows.keys()]
@@ -129,6 +142,7 @@ export function makeFollowRepo(): ICommunityFollowRepository & {
 				.forEach((k) => rows.delete(k));
 			return prev - rows.size;
 		},
+		// skipcq: JS-0116
 		async removeAllByCommunity(communityId) {
 			const prev = rows.size;
 			[...rows.keys()]
@@ -152,23 +166,28 @@ export function makeMembershipRepo(): ICommunityMembershipRepository & {
 	const split = (k: string) => k.split("::");
 	return {
 		_rows: rows,
+		// skipcq: JS-0116
 		async join(userId, communityId) {
 			const k = key(userId, communityId);
 			if (rows.has(k)) return false;
 			rows.set(k, { status: "approved", role: "member" });
 			return true;
 		},
+		// skipcq: JS-0116
 		async leave(userId, communityId) {
 			return rows.delete(key(userId, communityId));
 		},
+		// skipcq: JS-0116
 		async isMember(userId, communityId) {
 			return rows.has(key(userId, communityId));
 		},
+		// skipcq: JS-0116
 		async listCommunityIdsForUser(userId) {
 			return [...rows.keys()]
 				.filter((k) => k.startsWith(`${userId}::`))
 				.map((k) => split(k)[1]);
 		},
+		// skipcq: JS-0116
 		async listMemberIds(communityId, page, pageSize) {
 			const all = [...rows.keys()]
 				.filter((k) => k.endsWith(`::${communityId}`))
@@ -176,6 +195,7 @@ export function makeMembershipRepo(): ICommunityMembershipRepository & {
 			const start = (page - 1) * pageSize;
 			return { items: all.slice(start, start + pageSize), total: all.length };
 		},
+		// skipcq: JS-0116
 		async listForUser(userId) {
 			return [...rows.entries()]
 				.filter(([k]) => k.startsWith(`${userId}::`))
@@ -190,12 +210,14 @@ export function makeMembershipRepo(): ICommunityMembershipRepository & {
 			if (isNew) rows.set(k, { status: "pending", role: "member" });
 			return Promise.resolve(isNew);
 		},
+		// skipcq: JS-0116
 		async seedCreator(userId, communityId) {
 			rows.set(key(userId, communityId), {
 				status: "approved",
 				role: "moderator",
 			});
 		},
+		// skipcq: JS-0116
 		async listByStatus(communityId, status) {
 			return [...rows.entries()]
 				.filter(
@@ -206,26 +228,31 @@ export function makeMembershipRepo(): ICommunityMembershipRepository & {
 					return { userId: u, communityId: c, ...v };
 				});
 		},
+		// skipcq: JS-0116
 		async setStatus(userId, communityId, status) {
-			const r = rows.get(key(userId, communityId));
-			if (!r || r.status === status) return false;
-			r.status = status;
+			const row = rows.get(key(userId, communityId));
+			if (!row || row.status === status) return false;
+			row.status = status;
 			return true;
 		},
+		// skipcq: JS-0116
 		async remove(userId, communityId) {
 			return rows.delete(key(userId, communityId));
 		},
+		// skipcq: JS-0116
 		async removeReturningStatus(userId, communityId) {
-			const r = rows.get(key(userId, communityId));
-			if (!r) return null;
+			const row = rows.get(key(userId, communityId));
+			if (!row) return null;
 			rows.delete(key(userId, communityId));
-			return r.status;
+			return row.status;
 		},
+		// skipcq: JS-0116
 		async removePending(userId, communityId) {
-			const r = rows.get(key(userId, communityId));
-			if (r?.status !== "pending") return false;
+			const row = rows.get(key(userId, communityId));
+			if (row?.status !== "pending") return false;
 			return rows.delete(key(userId, communityId));
 		},
+		// skipcq: JS-0116
 		async removeAllByUser(userId) {
 			const before = rows.size;
 			[...rows.keys()]
@@ -234,6 +261,7 @@ export function makeMembershipRepo(): ICommunityMembershipRepository & {
 			return before - rows.size;
 		},
 		// Map insertion order stands in for joinedAt.
+		// skipcq: JS-0116
 		async listApprovedOrdered(communityId) {
 			const approved = [...rows.entries()]
 				.filter(
@@ -248,20 +276,24 @@ export function makeMembershipRepo(): ICommunityMembershipRepository & {
 				...approved.filter((m) => m.role !== "moderator"),
 			];
 		},
+		// skipcq: JS-0116
 		async getStatus(userId, communityId) {
-			const r = rows.get(key(userId, communityId));
-			return r ? r.status : null;
+			const row = rows.get(key(userId, communityId));
+			return row ? row.status : null;
 		},
+		// skipcq: JS-0116
 		async findOne(userId, communityId) {
-			const r = rows.get(key(userId, communityId));
-			if (!r) return null;
-			return { userId, communityId, ...r };
+			const row = rows.get(key(userId, communityId));
+			if (!row) return null;
+			return { userId, communityId, ...row };
 		},
+		// skipcq: JS-0116
 		async countApproved(communityId) {
 			return [...rows.entries()].filter(
 				([k, v]) => k.endsWith(`::${communityId}`) && v.status === "approved",
 			).length;
 		},
+		// skipcq: JS-0116
 		async approvedUserIds(communityId) {
 			return [...rows.entries()]
 				.filter(
@@ -279,15 +311,19 @@ export function makeMembershipRepo(): ICommunityMembershipRepository & {
 			}
 			return Promise.resolve(byCommunity);
 		},
+		// skipcq: JS-0116
 		async setRole(userId, communityId, role) {
-			const r = rows.get(key(userId, communityId));
-			if (!r || r.role === role) return false;
-			r.role = role;
+			const row = rows.get(key(userId, communityId));
+			if (!row || row.role === role) return false;
+			row.role = role;
 			return true;
 		},
+		// skipcq: JS-0116
 		async isModerator(userId, communityId) {
-			const r = rows.get(key(userId, communityId));
-			return Boolean(r) && r?.role === "moderator" && r?.status === "approved";
+			const row = rows.get(key(userId, communityId));
+			return (
+				Boolean(row) && row?.role === "moderator" && row?.status === "approved"
+			);
 		},
 		// Async signature is interface-mandated — skip JS-0116.
 		// skipcq: JS-0116

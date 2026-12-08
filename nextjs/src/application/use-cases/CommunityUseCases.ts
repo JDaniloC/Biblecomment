@@ -142,25 +142,26 @@ export class RequestJoinCommunityUseCase {
 		slug: string;
 		userId: string;
 	}): Promise<{ status: "pending" | "approved" }> {
-		const c = await this.communities.findBySlug(slug);
-		if (!c || !c._id) throw new Error("Comunidade não encontrada");
+		const community = await this.communities.findBySlug(slug);
+		if (!community || !community._id)
+			throw new Error("Comunidade não encontrada");
 		// The bar for commenting: an account in use, with a confirmed e-mail.
 		const actor = await this.userRepo.findById(userId);
 		if (!isActiveAccount(actor)) throw new Error("Actor not found");
 		if (!isEmailVerified(actor)) throw new EmailNotVerifiedError();
-		const isNew = await this.memberships.createRequest(userId, c._id);
+		const isNew = await this.memberships.createRequest(userId, community._id);
 		// Notify all moderators (and the creator). Awaited but defensively
 		// caught so a notification glitch never undoes the membership write
 		// — the join row is the source of truth.
 		if (isNew && this.notifications) {
 			try {
-				await this.notifyModeratorsOfRequest(c, userId);
+				await this.notifyModeratorsOfRequest(community, userId);
 			} catch {
 				/* notifications are best-effort */
 			}
 		}
 		// An existing row may already be approved.
-		const status = await this.memberships.getStatus(userId, c._id);
+		const status = await this.memberships.getStatus(userId, community._id);
 		return { status: status ?? "pending" };
 	}
 
@@ -215,10 +216,16 @@ export class ListJoinRequestsUseCase {
 		private readonly memberships: ICommunityMembershipRepository,
 	) {}
 	async execute({ slug, actorId }: { slug: string; actorId: string }) {
-		const c = await this.communities.findBySlug(slug);
-		if (!c || !c._id) throw new Error("Comunidade não encontrada");
-		await assertModerator(this.memberships, actorId, c._id, c.createdBy);
-		return this.memberships.listByStatus(c._id, "pending");
+		const community = await this.communities.findBySlug(slug);
+		if (!community || !community._id)
+			throw new Error("Comunidade não encontrada");
+		await assertModerator(
+			this.memberships,
+			actorId,
+			community._id,
+			community.createdBy,
+		);
+		return this.memberships.listByStatus(community._id, "pending");
 	}
 }
 
@@ -243,38 +250,45 @@ export class ApproveMemberUseCase {
 		actorId: string;
 		targetUserId: string;
 	}) {
-		const c = await this.communities.findBySlug(slug);
-		if (!c || !c._id) throw new Error("Comunidade não encontrada");
-		await assertModerator(this.memberships, actorId, c._id, c.createdBy);
+		const community = await this.communities.findBySlug(slug);
+		if (!community || !community._id)
+			throw new Error("Comunidade não encontrada");
+		await assertModerator(
+			this.memberships,
+			actorId,
+			community._id,
+			community.createdBy,
+		);
 		// A request whose account was deleted must not become a member (nor
 		// a follower) of a user that no longer exists — drop the stale row.
 		if (this.userRepo) {
 			const [target] = await this.userRepo.findManyByIds([targetUserId]);
 			if (!target || target.deletion) {
-				await this.memberships.removePending(targetUserId, c._id);
+				await this.memberships.removePending(targetUserId, community._id);
 				throw new Error("Solicitação não encontrada");
 			}
 		}
 		const changed = await this.memberships.setStatus(
 			targetUserId,
-			c._id,
+			community._id,
 			"approved",
 		);
-		if (changed) await this.communities.incrementMemberCount(c._id, 1);
+		if (changed) await this.communities.incrementMemberCount(community._id, 1);
 		// Auto-follow on approval (idempotent — `follow()` returns false when
 		// the row was already there). Only bump followerCount on a fresh row,
 		// and only when this call actually approved someone: re-approving (or
 		// approving a request that no longer exists) must not re-follow.
 		if (this.follows && changed) {
-			const created = await this.follows.follow(targetUserId, c._id);
-			if (created) await this.communities.incrementFollowerCount(c._id, 1);
+			const created = await this.follows.follow(targetUserId, community._id);
+			if (created)
+				await this.communities.incrementFollowerCount(community._id, 1);
 		}
 		// Notify the approved user. Only fires when the status flipped this
 		// turn — re-approving someone already approved is a no-op upstream
 		// so we skip the notification too.
 		if (changed && this.notifications && this.userRepo) {
 			try {
-				await this.notifyApproved(c, targetUserId, actorId);
+				await this.notifyApproved(community, targetUserId, actorId);
 			} catch {
 				/* best-effort */
 			}
@@ -333,10 +347,10 @@ export class ListCommunityMembersUseCase {
 		private readonly userRepo: IUserRepository,
 	) {}
 	async execute(slug: string): Promise<CommunityMemberView[]> {
-		const c = await this.communities.findBySlug(slug);
-		if (!c?._id) return [];
+		const community = await this.communities.findBySlug(slug);
+		if (!community?._id) return [];
 		// Whoever is counted as participating is listed, status written or not.
-		const rows = await this.memberships.listApprovedOrdered(c._id);
+		const rows = await this.memberships.listApprovedOrdered(community._id);
 		if (rows.length === 0) return [];
 		const users = await this.userRepo.findManyByIds(rows.map((m) => m.userId));
 		const userById = new Map(users.map((u) => [u._id ?? "", u]));
@@ -350,7 +364,7 @@ export class ListCommunityMembersUseCase {
 					userId: row.userId,
 					username: user?.username ?? null,
 					role: row.role ?? "member",
-					isCreator: row.userId === c.createdBy,
+					isCreator: row.userId === community.createdBy,
 					joinedAt: row.joinedAt,
 					emailVerified: Boolean(user?.emailVerifiedAt),
 				};
@@ -377,12 +391,21 @@ export class RejectMemberUseCase {
 		actorId: string;
 		targetUserId: string;
 	}) {
-		const c = await this.communities.findBySlug(slug);
-		if (!c || !c._id) throw new Error("Comunidade não encontrada");
-		await assertModerator(this.memberships, actorId, c._id, c.createdBy);
+		const community = await this.communities.findBySlug(slug);
+		if (!community || !community._id)
+			throw new Error("Comunidade não encontrada");
+		await assertModerator(
+			this.memberships,
+			actorId,
+			community._id,
+			community.createdBy,
+		);
 		// Only pending requests can be rejected. Removing an approved row here
 		// would leave memberCount one too high (and could drop the creator).
-		const removed = await this.memberships.removePending(targetUserId, c._id);
+		const removed = await this.memberships.removePending(
+			targetUserId,
+			community._id,
+		);
 		if (!removed) throw new Error("Solicitação não encontrada");
 	}
 }
@@ -401,10 +424,12 @@ export class FollowCommunityUseCase {
 		private readonly follows: ICommunityFollowRepository,
 	) {}
 	async execute({ slug, userId }: { slug: string; userId: string }) {
-		const c = await this.communities.findBySlug(slug);
-		if (!c || !c._id) throw new Error("Comunidade não encontrada");
-		const created = await this.follows.follow(userId, c._id);
-		if (created) await this.communities.incrementFollowerCount(c._id, 1);
+		const community = await this.communities.findBySlug(slug);
+		if (!community || !community._id)
+			throw new Error("Comunidade não encontrada");
+		const created = await this.follows.follow(userId, community._id);
+		if (created)
+			await this.communities.incrementFollowerCount(community._id, 1);
 		return { followed: true, alreadyFollowed: !created };
 	}
 }
@@ -415,10 +440,12 @@ export class UnfollowCommunityUseCase {
 		private readonly follows: ICommunityFollowRepository,
 	) {}
 	async execute({ slug, userId }: { slug: string; userId: string }) {
-		const c = await this.communities.findBySlug(slug);
-		if (!c || !c._id) throw new Error("Comunidade não encontrada");
-		const removed = await this.follows.unfollow(userId, c._id);
-		if (removed) await this.communities.incrementFollowerCount(c._id, -1);
+		const community = await this.communities.findBySlug(slug);
+		if (!community || !community._id)
+			throw new Error("Comunidade não encontrada");
+		const removed = await this.follows.unfollow(userId, community._id);
+		if (removed)
+			await this.communities.incrementFollowerCount(community._id, -1);
 		return { followed: false, didRemove: removed };
 	}
 }
@@ -437,8 +464,8 @@ export class MyFollowedCommunitiesUseCase {
 		const byId = new Map(list.map((c) => [c._id ?? "", c]));
 		const ordered: Community[] = [];
 		for (const id of ids) {
-			const c = byId.get(id);
-			if (c) ordered.push(c);
+			const community = byId.get(id);
+			if (community) ordered.push(community);
 		}
 		return ordered;
 	}
@@ -450,9 +477,9 @@ export class MyFollowStatusUseCase {
 		private readonly follows: ICommunityFollowRepository,
 	) {}
 	async execute({ slug, userId }: { slug: string; userId: string }) {
-		const c = await this.communities.findBySlug(slug);
-		if (!c || !c._id) return { following: false };
-		return { following: await this.follows.isFollowing(userId, c._id) };
+		const community = await this.communities.findBySlug(slug);
+		if (!community || !community._id) return { following: false };
+		return { following: await this.follows.isFollowing(userId, community._id) };
 	}
 }
 
@@ -512,21 +539,25 @@ export class SetModeratorUseCase {
 		targetUserId: string;
 		makeModerator: boolean;
 	}) {
-		const c = await this.communities.findBySlug(slug);
-		if (!c || !c._id) throw new Error("Comunidade não encontrada");
-		if (c.createdBy !== actorId) {
+		const community = await this.communities.findBySlug(slug);
+		if (!community || !community._id)
+			throw new Error("Comunidade não encontrada");
+		if (community.createdBy !== actorId) {
 			throw new Error("Apenas o criador gerencia moderadores");
 		}
-		if (targetUserId === c.createdBy) {
+		if (targetUserId === community.createdBy) {
 			throw new Error("O criador sempre lidera o grupo");
 		}
-		const status = await this.memberships.getStatus(targetUserId, c._id);
+		const status = await this.memberships.getStatus(
+			targetUserId,
+			community._id,
+		);
 		if (status !== "approved") {
 			throw new Error("Participação não encontrada");
 		}
 		const changed = await this.memberships.setRole(
 			targetUserId,
-			c._id,
+			community._id,
 			makeModerator ? "moderator" : "member",
 		);
 		// Only fire on promotion (member → moderator). Demotion is silent —
@@ -534,7 +565,7 @@ export class SetModeratorUseCase {
 		// notice via the UI.
 		if (changed && makeModerator && this.notifications && this.userRepo) {
 			try {
-				await this.notifyPromoted(c, targetUserId, actorId);
+				await this.notifyPromoted(community, targetUserId, actorId);
 			} catch {
 				/* best-effort */
 			}
