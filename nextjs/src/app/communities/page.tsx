@@ -61,6 +61,7 @@ export default async function CommunitiesPage() {
 			myGroups={myGroups}
 			viewer={viewer}
 			tutorialAlreadyCompleted={tutorialAlreadyCompleted}
+			madeAt={Date.now()}
 		/>
 	);
 }

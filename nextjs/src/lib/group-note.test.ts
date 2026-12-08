@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { lastCommentWhen, noteDate, noteReference } from "./group-note";
 
 const NOW = new Date("2026-12-08T12:00:00.000Z").getTime();
+
+afterEach(() => {
+	vi.unstubAllEnvs();
+});
 
 describe("the date of a note", () => {
 	it("is day and month within the year", () => {
@@ -49,5 +53,13 @@ describe("when a group last had a comment", () => {
 
 	it("is blank without a date", () => {
 		expect(lastCommentWhen("ontem", NOW)).toBe("");
+	});
+
+	it("gives the day of São Paulo, as the cards do, wherever it runs", () => {
+		vi.stubEnv("TZ", "UTC");
+		// 22:00 of the 15th in São Paulo.
+		expect(lastCommentWhen("2026-09-16T01:00:00.000Z", NOW)).toBe(
+			"em 15/09/2026",
+		);
 	});
 });

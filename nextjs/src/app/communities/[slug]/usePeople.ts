@@ -17,6 +17,8 @@ export function usePeople(slug: string, visible: boolean) {
 	const [people, setPeople] = useState<Person[]>([]);
 	// True from the start: an empty list must not read as nobody.
 	const [loading, setLoading] = useState(true);
+	// The latest list asked for did not come.
+	const [failed, setFailed] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [version, setVersion] = useState(0);
 	// A list asked for before a role was chosen would take the choice back.
@@ -29,9 +31,13 @@ export function usePeople(slug: string, visible: boolean) {
 		communityService
 			.listMembers(slug)
 			.then((list) => {
-				if (!cancelled && choices === choicesRef.current) setPeople(list);
+				if (cancelled || choices !== choicesRef.current) return;
+				setPeople(list);
+				setFailed(false);
 			})
-			.catch(() => undefined)
+			.catch(() => {
+				if (!cancelled) setFailed(true);
+			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
 			});
@@ -71,5 +77,5 @@ export function usePeople(slug: string, visible: boolean) {
 		}
 	}
 
-	return { people, loading, saving, toggleModerator, refresh };
+	return { people, loading, failed, saving, toggleModerator, refresh };
 }

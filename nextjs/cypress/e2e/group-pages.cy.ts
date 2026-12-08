@@ -50,6 +50,9 @@ const dalia = person("dalia");
 const rute = person("rute", true);
 
 const LONG_NAME = "Estudo Indutivo das Cartas Paulinas da Igreja do Caminho";
+/** As long as a name may be, with nowhere to break it. */
+const UNBROKEN_NAME =
+	"Estudoindutivodascartaspaulinasdaigrejadocaminhonoitedaterca";
 
 const daysAgo = (days: number) =>
 	new Date(Date.now() - days * 24 * 60 * 60 * 1000 - 60_000).toISOString();
@@ -243,6 +246,72 @@ describe("The list of groups", () => {
 			.should("eq", true);
 	});
 
+	it("shows the groups as they stand after going back", () => {
+		visitListAsDavi();
+		cy.get(`${card("jovens")} ${ROW_READ}`).click();
+		cy.get(`${card("jovens")} ${ROW_OPEN}`).click();
+		cy.location("pathname").should("eq", "/communities/jovens");
+
+		cy.go("back");
+
+		cy.get(`${MINE} ${card("jovens")} ${ROW_STATE}`).should(
+			"have.text",
+			READING,
+		);
+
+		// The same when the choice is made on the page of a group.
+		cy.get(`${card("cartas")} h3 a`).click();
+		hydrated();
+		cy.get('[data-testid="read-with-group"]').click();
+		cy.get('[data-testid="read-with-group"]').should("contain.text", READING);
+
+		cy.go("back");
+
+		cy.get(`${MINE} li`).should("have.length", 4);
+		cy.get(`${MINE} ${card("cartas")} ${ROW_STATE}`).should(
+			"have.text",
+			READING,
+		);
+		cy.get(`${OTHERS} ${card("cartas")}`).should("not.exist");
+	});
+
+	it("goes back without a connection to the list as it was", () => {
+		visitListAsDavi();
+		cy.get(`${card("jovens")} h3 a`).click();
+		hydrated();
+		cy.get('[data-testid="read-with-group"]').click();
+		cy.get('[data-testid="read-with-group"]').should("contain.text", READING);
+		cy.window().then((win) => {
+			Object.defineProperty(win.navigator, "onLine", {
+				configurable: true,
+				get: () => false,
+			});
+		});
+
+		cy.go("back");
+
+		cy.get(`${OTHERS} ${card("jovens")}`).should("be.visible");
+		// Time enough for a newer copy to have come, had one been asked for.
+		cy.wait(1500);
+		cy.get(`${OTHERS} ${card("jovens")}`).should("exist");
+	});
+
+	it("keeps a name with nowhere to break inside its row", () => {
+		cy.seedDb({
+			communities: [
+				{ slug: "emenda", name: UNBROKEN_NAME, createdBy: marta.username },
+			],
+		});
+		cy.viewport(375, 740);
+		cy.visit("/communities");
+
+		cy.get(card("emenda")).should(($row) => {
+			const row = $row[0].getBoundingClientRect();
+			const name = $row[0].querySelector("h3")?.getBoundingClientRect();
+			expect(name?.right, "right edge of the name").to.be.at.most(row.right);
+		});
+	});
+
 	it("keeps the row in place when reading cannot start", () => {
 		visitListAsDavi();
 		cy.intercept("POST", "/api/communities/jovens/follow", {
@@ -410,7 +479,9 @@ describe("The page of a group", () => {
 		login(marta);
 		cy.visit(PAGE);
 		hydrated();
-		cy.get(MANAGE).should("contain.text", "Gerenciar").and("contain.text", "1");
+		cy.get(MANAGE)
+			.should("contain.text", "Gerenciar")
+			.and("contain.text", "1 pedido esperando");
 		cy.get(PANEL).should("not.exist");
 
 		cy.get(MANAGE).click();
@@ -479,5 +550,41 @@ describe("The page of a group", () => {
 		cy.get("main").should("contain.text", "Criado por marta");
 		cy.get(`${PEOPLE} li`).should("have.length", 4);
 		cy.get(MANAGE).should("not.exist");
+	});
+
+	it("says so when the people cannot be loaded", () => {
+		login(noemi);
+		cy.intercept("GET", "/api/communities/vigias/members", {
+			statusCode: 500,
+			body: {},
+		});
+		cy.visit(PAGE);
+
+		cy.get(PEOPLE).should("contain.text", "Não foi possível carregar a lista.");
+	});
+
+	it("keeps a long name inside the question before deleting", () => {
+		cy.seedDb({
+			communities: [
+				{ slug: "emenda", name: UNBROKEN_NAME, createdBy: marta.username },
+			],
+			communityMemberships: [
+				membership("marta", "emenda", "approved", "moderator"),
+			],
+		});
+		cy.viewport(375, 740);
+		login(marta);
+		cy.visit("/communities/emenda");
+		hydrated();
+		cy.get(MANAGE).click();
+
+		cy.get('[data-testid="community-delete"]').click();
+
+		cy.contains('[role="alertdialog"] h2', UNBROKEN_NAME).should(($title) => {
+			const [title] = $title;
+			expect(title.scrollWidth, "width of the words").to.be.at.most(
+				title.clientWidth,
+			);
+		});
 	});
 });

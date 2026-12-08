@@ -15,6 +15,7 @@ import { Button, buttonClass } from "@/components/Button";
 import { followAndRead, READ_FAILURE } from "./[slug]/useReadWithGroup";
 import { GroupRow, type RowState } from "./GroupRow";
 import { useGroupSearch } from "./useGroupSearch";
+import { useRestoredCopy } from "./useRestoredCopy";
 
 interface ViewerSession {
 	name: string;
@@ -30,6 +31,8 @@ interface Props {
 	myGroups: MyListedGroup[];
 	viewer: ViewerSession | null;
 	tutorialAlreadyCompleted?: boolean;
+	/** When the server made this copy of the page. */
+	madeAt: number;
 }
 
 const HEADING =
@@ -59,14 +62,17 @@ function useMyGroups(myGroups: MyListedGroup[], username?: string) {
 	const { active, setActive } = useActiveCommunity(username, {
 		withFollowed: false,
 	});
-	const [mine, setMine] = useState(myGroups);
+	// Started from a row here, on top of what the server said, so that a newer
+	// copy of the page loses none of them.
+	const [started, setStarted] = useState<ListedCommunity[]>([]);
 	const [starting, setStarting] = useState(false);
+	const mine = started.reduce(withFollowed, myGroups);
 
 	async function read(group: ListedCommunity) {
 		setStarting(true);
 		try {
 			await followAndRead(group.slug, setActive, () => {
-				setMine((before) => withFollowed(before, group));
+				setStarted((before) => [...before, group]);
 			});
 		} catch {
 			handleNotification("error", READ_FAILURE);
@@ -101,7 +107,9 @@ export default function CommunitiesClient({
 	myGroups,
 	viewer,
 	tutorialAlreadyCompleted = false,
+	madeAt,
 }: Props) {
+	useRestoredCopy(madeAt);
 	const search = useGroupSearch(initialItems, initialTotal);
 	const own = useMyGroups(myGroups, viewer?.username);
 

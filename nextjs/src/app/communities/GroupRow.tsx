@@ -44,7 +44,8 @@ export function GroupRow({
 			<GroupMonogram slug={group.slug} name={group.name} size="md" />
 			<div className="flex-1 min-w-0">
 				<div className="flex flex-col items-start sm:flex-row sm:flex-wrap sm:items-center gap-x-2.5 gap-y-1">
-					<h3 className="text-[14.5px] sm:text-base font-bold leading-snug break-words text-slate-800 dark:text-slate-100">
+					{/* Breaks anywhere, so that no name can widen the row. */}
+					<h3 className="text-[14.5px] sm:text-base font-bold leading-snug wrap-anywhere text-slate-800 dark:text-slate-100">
 						{/* Stretched over the row, so that all of it opens the group. */}
 						<Link href={href} className="after:absolute after:inset-0">
 							{group.name}

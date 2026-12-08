@@ -36,5 +36,8 @@ export function noteReference({
 /** "há 2 dias", or "em 15/09/2026" once it is over a month old. */
 export function lastCommentWhen(iso: string, now = Date.now()): string {
 	const when = formatRelativeDate(iso, now);
-	return /^\d/.test(when) ? `em ${when}` : when;
+	// A date is written for the same zone as the one on the note's card.
+	return /^\d/.test(when)
+		? `em ${DAY_IN_SAO_PAULO.format(new Date(iso))}`
+		: when;
 }

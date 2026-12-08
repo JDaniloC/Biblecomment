@@ -112,7 +112,11 @@ export default function CommunityDetailClient({
 			{requests.pending.length > 0 && (
 				<span className="text-[11px] font-bold px-1.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">
 					{requests.pending.length}
-					<span className="sr-only"> pedidos esperando</span>
+					<span className="sr-only">
+						{requests.pending.length === 1
+							? " pedido esperando"
+							: " pedidos esperando"}
+					</span>
 				</span>
 			)}
 		</Button>
@@ -183,6 +187,7 @@ export default function CommunityDetailClient({
 								<GroupPeople
 									people={members.people}
 									loading={members.loading}
+									failed={members.failed}
 									sectionRef={peopleRef}
 								/>
 							)}

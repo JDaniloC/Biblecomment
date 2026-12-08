@@ -11,10 +11,12 @@ const FIRST = 4;
 export function GroupPeople({
 	people,
 	loading,
+	failed,
 	sectionRef,
 }: {
 	people: Person[];
 	loading: boolean;
+	failed: boolean;
 	sectionRef: RefObject<HTMLElement | null>;
 }) {
 	const [all, setAll] = useState(false);
@@ -57,6 +59,9 @@ export function GroupPeople({
 						</li>
 					))}
 				</ul>
+			)}
+			{!loading && failed && people.length === 0 && (
+				<p className="text-sm text-muted">Não foi possível carregar a lista.</p>
 			)}
 			{!all && people.length > FIRST && (
 				<Button
