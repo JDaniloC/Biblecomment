@@ -79,24 +79,21 @@ function openThread(commentId: string) {
 		});
 }
 
+/** The moderator acts from another device: this browser keeps its account. */
 function moderate(commentId: string, action: "hide" | "unhide") {
-	signIn(users.mod);
-	cy.request("PATCH", `/api/comments/${commentId}`, { action })
+	cy.requestAs(users.mod, "PATCH", `/api/comments/${commentId}`, { action })
 		.its("status")
 		.should("eq", 200);
-	signIn(users.bob);
 }
 
-/** The author rewrites the comment while another screen stays open. */
-function rewriteBehindTheScreen(commentId: string, then: Account) {
-	signIn(users.alice);
-	cy.request("PATCH", `/api/comments/${commentId}`, {
+/** The author rewrites the comment from her device while this screen stays open. */
+function rewriteBehindTheScreen(commentId: string) {
+	cy.requestAs(users.alice, "PATCH", `/api/comments/${commentId}`, {
 		text: `${TEXT} Frase nova.`,
 		tags: ["devocional"],
 	})
 		.its("status")
 		.should("eq", 200);
-	signIn(then);
 }
 
 function toggleSealInReader(commentId: string, label: string) {
@@ -170,7 +167,7 @@ describe("A moderator's screen that is older than the text", () => {
 			openChapterPanel();
 			cy.get(PANEL).find(SEAL).should("exist");
 
-			rewriteBehindTheScreen(id, users.mod);
+			rewriteBehindTheScreen(id);
 			toggleSealInReader(id, "Remover verificação");
 			cy.contains("Verificação removida.").should("be.visible");
 
@@ -188,7 +185,7 @@ describe("A moderator's screen that is older than the text", () => {
 			openChapterPanel();
 			cy.get(PANEL).contains(EXCERPT).should("exist");
 
-			rewriteBehindTheScreen(id, users.mod);
+			rewriteBehindTheScreen(id);
 			toggleSealInReader(id, "Verificar");
 			cy.contains("O comentário mudou depois que esta tela foi aberta").should(
 				"be.visible",
@@ -295,7 +292,6 @@ describe("A comment hidden by moderation", () => {
 			cy.request(`/c/${commentId}`).its("status").should("eq", 200);
 
 			moderate(commentId, "hide");
-			cy.clearCookies();
 
 			cy.visit("/");
 			cy.contains(EXCERPT).should("not.exist");

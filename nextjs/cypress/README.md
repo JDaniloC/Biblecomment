@@ -68,15 +68,15 @@ hosts in production mode, and `localhost` is not auto-trusted. The
 
 Status snapshot — keep this in sync as you fill in stubs:
 
-| Spec                       | Status      | Coverage                                                                |
-| -------------------------- | ----------- | ----------------------------------------------------------------------- |
-| `idor-and-rbac.cy.ts`      | implemented | Locks the 3 original security fixes + CR-1 unique username.             |
-| `auth.cy.ts`               | implemented | Register / login (UI + API) / private route guard / logout.             |
-| `comments.cy.ts`           | stub        | Owner / non-owner / moderator lifecycle, like/report toggles.           |
-| `discussions.cy.ts`        | stub        | Create / answer / owner notification.                                   |
-| `mentions.cy.ts`           | stub        | `@username` parser → notification creation; ghost / self filter.        |
-| `moderation.cy.ts`         | stub        | RBAC on `/api/moderation/reports`; clear reports; promote moderator.    |
-| `search.cy.ts`             | stub        | Debounce; unified verse + comment results; navigation on click.         |
+| Spec                  | Status      | Coverage                                                             |
+| --------------------- | ----------- | -------------------------------------------------------------------- |
+| `idor-and-rbac.cy.ts` | implemented | Locks the 3 original security fixes + CR-1 unique username.          |
+| `auth.cy.ts`          | implemented | Register / login (UI + API) / private route guard / logout.          |
+| `comments.cy.ts`      | stub        | Owner / non-owner / moderator lifecycle, like/report toggles.        |
+| `discussions.cy.ts`   | stub        | Create / answer / owner notification.                                |
+| `mentions.cy.ts`      | stub        | `@username` parser → notification creation; ghost / self filter.     |
+| `moderation.cy.ts`    | stub        | RBAC on `/api/moderation/reports`; clear reports; promote moderator. |
+| `search.cy.ts`        | stub        | Debounce; unified verse + comment results; navigation on click.      |
 
 Implemented specs run in CI on every push to `feat/**` and `master`;
 stubs use `describe.skip()` so they don't fail the build until you fill
@@ -93,6 +93,15 @@ them in.
   the session cookie on the test browser context. Much faster than
   navigating `/login` for every test; use it unless you're explicitly
   testing the login form.
+- `cy.requestAs(user, method, url, body)` — an API request by another account,
+  from outside the browser. Yields `{ status, body }`.
+- `cy.leavePage()` — closes the open page.
+
+Don't change the browser's account while a page is open. Auth.js stores the
+session cookie again each time it answers the page's `GET /api/auth/session`,
+so a late answer puts the old account back and the next `cy.request` goes out
+as that account. Use `cy.requestAs` when the page has to stay open, and
+`cy.leavePage()` before signing in otherwise.
 
 `cypress/fixtures/`:
 
