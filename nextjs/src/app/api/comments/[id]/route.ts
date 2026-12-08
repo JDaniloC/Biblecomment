@@ -92,7 +92,7 @@ export async function POST(
 			if (err.message === "Verse not found")
 				return badRequest("Versículo não encontrado");
 			if (err.message === "Community not found")
-				return badRequest("Comunidade não encontrada");
+				return badRequest("Grupo não encontrado");
 			if (err.message === "Not a community member") return forbidden();
 			// Disabled or deleting account (CreateCommentUseCase's DB check).
 			if (err.message === "Unauthorized") return forbidden();

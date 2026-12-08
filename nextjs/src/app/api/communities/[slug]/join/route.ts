@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { serverError } from "@/lib/get-session";
 import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCommunityRepository";
 import { MongoCommunityMembershipRepository } from "@/infrastructure/repositories/MongoCommunityMembershipRepository";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
@@ -41,7 +42,7 @@ export async function POST(
 		if (msg.includes("não encontrada")) {
 			return NextResponse.json({ error: "Not found" }, { status: 404 });
 		}
-		return NextResponse.json({ error: msg }, { status: 500 });
+		return serverError(err);
 	}
 }
 
@@ -74,7 +75,6 @@ export async function DELETE(
 			wasApproved: prev === "approved",
 		});
 	} catch (err) {
-		const msg = err instanceof Error ? err.message : "Unknown";
-		return NextResponse.json({ error: msg }, { status: 500 });
+		return serverError(err);
 	}
 }

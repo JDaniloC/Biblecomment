@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { serverError } from "@/lib/get-session";
 import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCommunityRepository";
 import { MongoCommunityMembershipRepository } from "@/infrastructure/repositories/MongoCommunityMembershipRepository";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
@@ -27,7 +28,7 @@ function mapError(err: unknown) {
 	if (msg.includes("moderador")) {
 		return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	}
-	return NextResponse.json({ error: msg }, { status: 500 });
+	return serverError(err);
 }
 
 /** POST = approve the join request. */

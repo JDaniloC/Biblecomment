@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { serverError } from "@/lib/get-session";
 import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCommunityRepository";
 import { MongoCommunityMembershipRepository } from "@/infrastructure/repositories/MongoCommunityMembershipRepository";
 import { MongoCommunityFollowRepository } from "@/infrastructure/repositories/MongoCommunityFollowRepository";
@@ -75,13 +76,13 @@ export async function DELETE(
 		// Map use-case error strings to the codebase's standard API shape
 		// (404 → "Not found", 403 → "Forbidden") so clients can branch on a
 		// stable contract instead of grepping pt-BR messages. Copilot PR-206.
-		const message = err instanceof Error ? err.message : "Erro desconhecido";
+		const message = err instanceof Error ? err.message : "";
 		if (message.includes("não encontrada")) {
 			return NextResponse.json({ error: "Not found" }, { status: 404 });
 		}
 		if (message.includes("Apenas o criador")) {
 			return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 		}
-		return NextResponse.json({ error: message }, { status: 500 });
+		return serverError(err);
 	}
 }
