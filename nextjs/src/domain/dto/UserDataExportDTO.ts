@@ -1,3 +1,5 @@
+import { CONTACT_EMAIL } from "@/lib/contact";
+
 /**
  * Shape of the self-service data export (LGPD Art. 18 II/V), built by
  * ExportUserDataUseCase and served by GET /api/users/me/export.
@@ -242,13 +244,11 @@ export const USER_DATA_EXPORT_NOT_INCLUDED: readonly NotIncludedEntry[] = [
 	},
 	{
 		data: "Ações de moderação que você realizou",
-		reason:
-			"Referem-se a registros de outras pessoas; solicite pelo e-mail contato@biblecomment.com.br.",
+		reason: `Referem-se a registros de outras pessoas; solicite pelo e-mail ${CONTACT_EMAIL}.`,
 	},
 	{
 		data: "Logs operacionais (endereço IP, horário e navegador)",
-		reason:
-			"Ficam com os provedores de hospedagem e de monitoramento de erros por até 6 meses; solicite pelo e-mail contato@biblecomment.com.br.",
+		reason: `Ficam com os provedores de hospedagem e de monitoramento de erros por até 6 meses; solicite pelo e-mail ${CONTACT_EMAIL}.`,
 	},
 	{
 		data: "Dados guardados só no navegador",

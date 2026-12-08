@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { PRINT_USE_RULE, termsEffectiveDateLabel } from "@/lib/terms";
 
 export const metadata: Metadata = {
@@ -7,8 +8,6 @@ export const metadata: Metadata = {
 	description: "Termos e condições para uso do Bible Comment.",
 	robots: { index: true, follow: true },
 };
-
-const DPO_EMAIL = "contato@biblecomment.com.br";
 
 export default function TermsPage() {
 	return (
@@ -91,10 +90,10 @@ export default function TermsPage() {
 					podem remover conteúdos ou suspender contas que violem estes Termos.
 					Decisões podem ser revistas por contato em{" "}
 					<a
-						href={`mailto:${DPO_EMAIL}`}
+						href={`mailto:${CONTACT_EMAIL}`}
 						className="text-blue-700 dark:text-brand underline"
 					>
-						{DPO_EMAIL}
+						{CONTACT_EMAIL}
 					</a>
 					.
 				</p>
@@ -171,10 +170,10 @@ export default function TermsPage() {
 					comunicadas na página inicial; o uso continuado após a comunicação
 					implica aceitação. Contato:{" "}
 					<a
-						href={`mailto:${DPO_EMAIL}`}
+						href={`mailto:${CONTACT_EMAIL}`}
 						className="text-blue-700 dark:text-brand underline"
 					>
-						{DPO_EMAIL}
+						{CONTACT_EMAIL}
 					</a>
 					.
 				</p>

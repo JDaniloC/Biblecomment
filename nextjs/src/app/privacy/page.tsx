@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = {
 	title: "Política de Privacidade",
@@ -8,7 +9,6 @@ export const metadata: Metadata = {
 	robots: { index: true, follow: true },
 };
 
-const DPO_EMAIL = "contato@biblecomment.com.br";
 const EFFECTIVE_DATE = "8 de dezembro de 2026";
 
 export default function PrivacyPage() {
@@ -50,10 +50,10 @@ export default function PrivacyPage() {
 					lucrativos. Para fins de LGPD, o canal oficial para requisições de
 					titulares é o e-mail{" "}
 					<a
-						href={`mailto:${DPO_EMAIL}`}
+						href={`mailto:${CONTACT_EMAIL}`}
 						className="text-blue-700 dark:text-brand underline"
 					>
-						{DPO_EMAIL}
+						{CONTACT_EMAIL}
 					</a>
 					.
 				</p>
@@ -275,10 +275,10 @@ export default function PrivacyPage() {
 					nenhum sistema é absolutamente imune &mdash; se identificar uma falha,
 					contate{" "}
 					<a
-						href={`mailto:${DPO_EMAIL}`}
+						href={`mailto:${CONTACT_EMAIL}`}
 						className="text-blue-700 dark:text-brand underline"
 					>
-						{DPO_EMAIL}
+						{CONTACT_EMAIL}
 					</a>
 					.
 				</p>
@@ -298,10 +298,10 @@ export default function PrivacyPage() {
 				<p className="text-stone-700 dark:text-stone-300 leading-relaxed">
 					Dúvidas, requisições ou reclamações relativas a privacidade:{" "}
 					<a
-						href={`mailto:${DPO_EMAIL}`}
+						href={`mailto:${CONTACT_EMAIL}`}
 						className="text-blue-700 dark:text-brand underline"
 					>
-						{DPO_EMAIL}
+						{CONTACT_EMAIL}
 					</a>
 					.
 				</p>

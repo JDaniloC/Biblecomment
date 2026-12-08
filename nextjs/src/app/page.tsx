@@ -14,6 +14,7 @@ import { MobileOnboardingTour } from "./_components/MobileOnboardingTour";
 import { LandingTutorial } from "./_components/LandingTutorial";
 import { CommentText } from "@/components/CommentText";
 import { TermsNotice } from "@/components/TermsNotice";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import type { Book } from "@/domain/entities/Book";
 import type { Verse } from "@/domain/entities/Verse";
 import type { Comment } from "@/domain/entities/Comment";
@@ -432,7 +433,7 @@ export default async function RootPage() {
 							Termos
 						</Link>
 						<a
-							href="mailto:contato@biblecomment.com.br"
+							href={`mailto:${CONTACT_EMAIL}`}
 							className="hover:text-stone-600 dark:hover:text-stone-300 transition"
 						>
 							Contato LGPD
