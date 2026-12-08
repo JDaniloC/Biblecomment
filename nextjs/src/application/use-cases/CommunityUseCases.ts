@@ -170,7 +170,7 @@ export class RequestJoinCommunityUseCase {
 		// Recipients = approved moderators + creator (deduped). The creator
 		// always sees the request even if they aren't formally a moderator
 		// row (shouldn't happen after the migration, but defensive).
-		const rows = await this.memberships.listByStatus(c._id, "approved");
+		const rows = await this.memberships.listApprovedOrdered(c._id);
 		const targetIds = new Set<string>(
 			rows.filter((m) => m.role === "moderator").map((m) => m.userId),
 		);

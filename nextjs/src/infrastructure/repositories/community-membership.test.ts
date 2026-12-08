@@ -53,6 +53,85 @@ describe("a membership row from before there was a status", () => {
 			status: "approved",
 			role: "member",
 		});
+		expect(await memberships.listForUser("u9")).toMatchObject([
+			{ status: "approved", role: "member" },
+		]);
+		expect(await memberships.listApprovedOrdered("c1")).toContainEqual(
+			expect.objectContaining({ userId: "u9", status: "approved" }),
+		);
+	});
+
+	it("is not approved a second time, while a request is", async () => {
+		const db = mongoose.connection.db;
+		if (!db) throw new Error("no database");
+		await db
+			.collection("communitymemberships")
+			.insertOne({ userId: "u8", communityId: "c1", joinedAt: new Date() });
+		await memberships.createRequest("u7", "c1");
+
+		expect(await memberships.setStatus("u8", "c1", "approved")).toBe(false);
+		expect(await memberships.setStatus("u7", "c1", "approved")).toBe(true);
+	});
+
+	it("leads when its role says so, which a request never does", async () => {
+		const db = mongoose.connection.db;
+		if (!db) throw new Error("no database");
+		await db.collection("communitymemberships").insertOne({
+			userId: "u6",
+			communityId: "c1",
+			role: "moderator",
+			joinedAt: new Date(),
+		});
+		await memberships.createRequest("u5", "c1");
+		await memberships.setRole("u5", "c1", "moderator");
+
+		expect(await memberships.isModerator("u6", "c1")).toBe(true);
+		expect(await memberships.isModerator("u5", "c1")).toBe(false);
+	});
+
+	it("hears of new requests when it helps to lead", async () => {
+		const db = mongoose.connection.db;
+		if (!db) throw new Error("no database");
+		const [creator, helper, asker] = ["marta", "noemi", "lia"].map(
+			(username) => ({
+				_id: new mongoose.Types.ObjectId(),
+				username,
+				email: `${username}@x.test`,
+				emailVerifiedAt: new Date(),
+			}),
+		);
+		await db.collection("users").insertMany([creator, helper, asker]);
+		const community = new mongoose.Types.ObjectId();
+		await db.collection("communities").insertOne({
+			_id: community,
+			slug: "vigias",
+			name: "Vigias",
+			createdBy: creator._id.toString(),
+		});
+		await db.collection("communitymemberships").insertOne({
+			userId: helper._id.toString(),
+			communityId: community.toString(),
+			role: "moderator",
+			joinedAt: new Date(),
+		});
+		const { MongoCommunityRepository } =
+			await import("./MongoCommunityRepository");
+		const { MongoUserRepository } = await import("./MongoUserRepository");
+		const { RequestJoinCommunityUseCase } =
+			await import("@/application/use-cases/CommunityUseCases");
+
+		await new RequestJoinCommunityUseCase(
+			new MongoCommunityRepository(),
+			memberships,
+			new MongoUserRepository(),
+			notices,
+		).execute({ slug: "vigias", userId: asker._id.toString() });
+
+		const told = await db
+			.collection("notifications")
+			.find({ actor: "lia" })
+			.toArray();
+		expect(told.map((row) => row.recipient).sort()).toEqual(["marta", "noemi"]);
 	});
 });
 
