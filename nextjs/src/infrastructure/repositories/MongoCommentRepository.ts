@@ -492,17 +492,20 @@ export class MongoCommentRepository implements ICommentRepository {
 	async searchByText(query: string): Promise<Comment[]> {
 		await connectToDatabase();
 		const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-		const docs = await CommentModel.find(
-			{ text: { $regex: escaped, $options: "i" }, ...NOT_HIDDEN },
-			{
+		// select() instead of find()'s projection argument, which Mongoose types
+		// as a partial document that toEntity does not accept.
+		const docs = await CommentModel.find({
+			text: { $regex: escaped, $options: "i" },
+			...NOT_HIDDEN,
+		})
+			.select({
 				_id: 1,
 				text: 1,
 				username: 1,
 				bookReference: 1,
 				createdAt: 1,
 				verseId: 1,
-			},
-		)
+			})
 			.sort({ createdAt: -1 })
 			.limit(100);
 		return attachAuthorVerification(docs.map(toEntity));
