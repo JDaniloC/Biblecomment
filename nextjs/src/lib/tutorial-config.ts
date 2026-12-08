@@ -238,7 +238,7 @@ export const COMMUNITIES_TUTORIAL: DriveStep[] = [
 		element: '[data-tour="communities-list"]',
 		popover: {
 			title: "Lista de grupos",
-			description: "Aqui ficam os grupos criados por outros leitores.",
+			description: "Aqui ficam os grupos criados pelos leitores.",
 			side: "top",
 		},
 	},

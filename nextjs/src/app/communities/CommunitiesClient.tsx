@@ -143,7 +143,7 @@ export default function CommunitiesClient({
 									data-testid={`community-card-${c.slug}`}
 									className="block p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-brand transition"
 								>
-									<h2 className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+									<h2 className="font-semibold text-slate-800 dark:text-slate-100 break-words">
 										{c.name}
 									</h2>
 									<p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

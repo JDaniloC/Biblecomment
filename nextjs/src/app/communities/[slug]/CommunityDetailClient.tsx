@@ -392,7 +392,7 @@ export default function CommunityDetailClient({
 			const result = await communityService.requestJoin(community.slug);
 			setStatus(result.status);
 		} catch {
-			handleNotification("error", "Erro ao solicitar entrada.");
+			handleNotification("error", "Não foi possível enviar o pedido.");
 		} finally {
 			setBusy(false);
 		}
@@ -528,7 +528,7 @@ export default function CommunityDetailClient({
 					<div className="flex flex-wrap items-start justify-between gap-3">
 						<div className="min-w-0">
 							<h1
-								className="text-2xl font-bold text-slate-800 dark:text-slate-100 truncate"
+								className="text-2xl font-bold text-slate-800 dark:text-slate-100 break-words"
 								data-testid="community-name"
 							>
 								{community.name}

@@ -692,7 +692,31 @@ describe("The main button of a group page", () => {
 			);
 		});
 	});
+
+	it("on a phone a long name shows whole, on the page and in the list", () => {
+		const name = "Jovens da Zona Norte: estudo bíblico de quarta à noite";
+		cy.seedDb({
+			communities: [{ slug: "zona-norte", name, createdBy: marta.username }],
+		});
+		cy.viewport(375, 740);
+
+		cy.visit("/communities/zona-norte");
+		shouldShowWhole('[data-testid="community-name"]', name);
+
+		cy.visit("/communities");
+		shouldShowWhole('[data-testid="community-card-zona-norte"] h2', name);
+	});
 });
+
+/** The text is on screen to its last letter, not cut with an ellipsis. */
+function shouldShowWhole(selector: string, text: string) {
+	cy.get(selector).should(($title) => {
+		expect($title[0].textContent).to.eq(text);
+		expect($title[0].scrollWidth, "nothing cut off").to.be.at.most(
+			$title[0].clientWidth,
+		);
+	});
+}
 
 /** In what is on screen; scripts and hidden text do not count. */
 function shouldNotSayCommunity() {
