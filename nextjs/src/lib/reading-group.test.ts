@@ -56,6 +56,7 @@ describe("judgeGroup", () => {
 	});
 
 	it("ignores an answer that says nothing about the group", () => {
+		// skipcq: JS-W1042
 		expect(judgeGroup("alpha", "alpha", undefined)).toBe("ignore");
 	});
 });

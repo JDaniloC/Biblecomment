@@ -16,9 +16,6 @@ import {
 	HandOverOwnedCommunitiesUseCase,
 	MAX_COMMUNITIES_PER_USER,
 } from "./CommunityUseCases";
-import type { ICommunityRepository } from "@/domain/repositories/ICommunityRepository";
-import type { ICommunityMembershipRepository } from "@/domain/repositories/ICommunityMembershipRepository";
-import type { ICommunityFollowRepository } from "@/domain/repositories/ICommunityFollowRepository";
 import type { INotificationRepository } from "@/domain/repositories/INotificationRepository";
 import type { IUserRepository } from "@/domain/repositories/IUserRepository";
 import {
@@ -27,9 +24,6 @@ import {
 	makeMembershipRepo,
 } from "./__fakes__/communityRepos";
 import type { Notification } from "@/domain/entities/Notification";
-import type { Community } from "@/domain/entities/Community";
-import type { CommunityMembership } from "@/domain/entities/CommunityMembership";
-import type { CommunityFollow } from "@/domain/entities/CommunityFollow";
 import type { User } from "@/domain/entities/User";
 
 function makeUserRepo(users: Record<string, User>): IUserRepository {
