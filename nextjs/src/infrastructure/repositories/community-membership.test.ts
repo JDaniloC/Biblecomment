@@ -1,5 +1,6 @@
-// Against an in-memory database: what counts as a new request, and which past
-// notice counts, are decided by the queries.
+// Against an in-memory database: what counts as a new request, how an old
+// membership row reads, and which past notice counts are decided by the
+// queries and the schema.
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -36,6 +37,22 @@ describe("a request to participate", () => {
 		expect(await memberships.createRequest("u1", "c1")).toBe(true);
 		expect(await memberships.createRequest("u1", "c1")).toBe(false);
 		expect(await memberships.createRequest("u1", "c2")).toBe(true);
+	});
+});
+
+describe("a membership row from before there was a status", () => {
+	it("reads as approved, however it is looked up", async () => {
+		const db = mongoose.connection.db;
+		if (!db) throw new Error("no database");
+		await db
+			.collection("communitymemberships")
+			.insertOne({ userId: "u9", communityId: "c1", joinedAt: new Date() });
+
+		expect(await memberships.getStatus("u9", "c1")).toBe("approved");
+		expect(await memberships.findOne("u9", "c1")).toMatchObject({
+			status: "approved",
+			role: "member",
+		});
 	});
 });
 

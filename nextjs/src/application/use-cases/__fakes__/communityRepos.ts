@@ -114,18 +114,6 @@ export function makeFollowRepo(): ICommunityFollowRepository & {
 					}),
 				);
 		},
-		async listByCommunity(communityId) {
-			return [...rows.entries()]
-				.filter(([k]) => k.endsWith(`::${communityId}`))
-				.sort((a, b) => b[1].getTime() - a[1].getTime())
-				.map(
-					([k, t]): CommunityFollow => ({
-						userId: k.split("::")[0],
-						communityId: k.split("::")[1],
-						followedAt: t,
-					}),
-				);
-		},
 		async countByCommunity(communityId) {
 			return [...rows.keys()].filter((k) => k.endsWith(`::${communityId}`))
 				.length;

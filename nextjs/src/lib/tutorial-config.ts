@@ -431,15 +431,6 @@ export const COMMUNITY_DETAIL_TUTORIAL: DriveStep[] = [
 			side: "bottom",
 		},
 	},
-	{
-		element: '[data-tour="community-tabs"]',
-		popover: {
-			title: "Seções da comunidade",
-			description:
-				"Navegue entre os comentários produzidos pelo grupo, lista de membros e seguidores.",
-			side: "bottom",
-		},
-	},
 ];
 
 /* ───────────────────────── Discussion Detail ───────────────────────── */

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 const DPO_EMAIL = "contato@biblecomment.com.br";
-const EFFECTIVE_DATE = "7 de dezembro de 2026";
+const EFFECTIVE_DATE = "8 de dezembro de 2026";
 
 export default function PrivacyPage() {
 	return (
@@ -91,6 +91,13 @@ export default function PrivacyPage() {
 						segue e quem segue você, comunidades (as que você criou, as de que
 						participa e as que segue), capítulos lidos, dias de leitura e, se
 						ativado, o lembrete de leitura (horário e fuso).
+					</li>
+					<li>
+						<strong>Grupos</strong>: a lista de quem participa de um grupo é
+						vista só por quem participa dele e pela moderação do site. Os seus
+						comentários continuam públicos, com o seu nome, nos capítulos, na
+						impressão e na página dos grupos de que você participa, onde
+						qualquer pessoa vê que são de quem participa.
 					</li>
 					<li>
 						<strong>Logs operacionais</strong> &mdash; endereço IP, timestamp e

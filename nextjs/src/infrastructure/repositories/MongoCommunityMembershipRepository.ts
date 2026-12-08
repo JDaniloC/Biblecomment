@@ -217,7 +217,12 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		communityId: string,
 	): Promise<CommunityMembership | null> {
 		await connectToDatabase();
-		const doc = await CommunityMembershipModel.findOne({ userId, communityId });
+		// lean(), as in getStatus: a hydrated doc gets the schema default for a
+		// row that has no status.
+		const doc = await CommunityMembershipModel.findOne({
+			userId,
+			communityId,
+		}).lean<ICommunityMembershipDocument>();
 		return doc ? toEntity(doc) : null;
 	}
 

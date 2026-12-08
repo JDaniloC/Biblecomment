@@ -18,13 +18,15 @@ import { Button } from "@/components/Button";
 import { CommentText } from "@/components/CommentText";
 import { parseBookRef } from "@/lib/parse-book-ref";
 import { verseDeepLinkPath } from "@/lib/share-comment";
+import { canSeeMemberNames } from "@/lib/auth-guards";
 
 type CommunityTab =
 	| "comentarios"
 	| "membros"
-	| "seguidores"
 	| "solicitacoes"
 	| "configuracoes";
+
+type Status = "none" | "pending" | "approved";
 
 // Tab label is the user-facing string; the id key stays a-z slug for
 // stable data-testid / aria-labelledby selectors.
@@ -102,8 +104,9 @@ export interface CommunityCommentItem {
 
 interface Props {
 	community: PublicCommunity;
-	isMember: boolean;
+	initialStatus: Status;
 	isCreator: boolean;
+	/** Sent only to who may see the people of the community. */
 	creatorUsername?: string;
 	viewer: ViewerSession | null;
 	initialComments: CommunityCommentItem[];
@@ -147,7 +150,7 @@ function isStaleRequestError(err: unknown): boolean {
 // skipcq: JS-R1005 - splitting this component is a refactor of its own
 export default function CommunityDetailClient({
 	community,
-	isMember: initialIsMember,
+	initialStatus,
 	isCreator,
 	creatorUsername,
 	viewer,
@@ -157,10 +160,7 @@ export default function CommunityDetailClient({
 	const { handleNotification } = useNotification();
 	const confirm = useConfirm();
 	const router = useRouter();
-	type Status = "none" | "pending" | "approved";
-	const [status, setStatus] = useState<Status>(
-		initialIsMember ? "approved" : "none",
-	);
+	const [status, setStatus] = useState<Status>(initialStatus);
 	const [role, setRole] = useState<"member" | "moderator">("member");
 	const [memberCount, setMemberCount] = useState(community.memberCount);
 	const [busy, setBusy] = useState(false);
@@ -170,8 +170,14 @@ export default function CommunityDetailClient({
 		{ userId: string; username: string | null; joinedAt?: string }[]
 	>([]);
 
-	// Resolve the viewer's real status/role (the initial isMember prop is
-	// legacy — it doesn't distinguish pending vs approved, nor expose role).
+	// Participants and site moderators get the people of the community; the
+	// others get counts. Leaving takes the "Membros" tab away, so the notes
+	// are shown in its place.
+	const showPeople = canSeeMemberNames(viewer, status);
+	const shownTab =
+		activeTab === "membros" && !showPeople ? "comentarios" : activeTab;
+
+	// Resolve the viewer's role (the server only sends the status).
 	useEffect(() => {
 		if (!viewer) return undefined;
 		let cancelled = false;
@@ -196,7 +202,6 @@ export default function CommunityDetailClient({
 	// the viewer's actual state on first paint after hydration.
 	const [following, setFollowing] = useState(false);
 	const [followBusy, setFollowBusy] = useState(false);
-	const [followerCount, setFollowerCount] = useState(community.followerCount);
 	useEffect(() => {
 		if (!viewer) return undefined;
 		let cancelled = false;
@@ -213,11 +218,8 @@ export default function CommunityDetailClient({
 		};
 	}, [viewer, community.slug]);
 
-	// Approved members list. Endpoint is public on purpose (the header
-	// already exposes "N membros" and the slug is public — names are not
-	// sensitive), so we fetch it for everyone now that the Membros tab
-	// renders the roster regardless of viewer role. Mod toggle stays
-	// gated to the creator below.
+	// Approved members list, asked for only when the "Membros" tab exists. Mod
+	// toggle stays gated to the creator below.
 	const [members, setMembers] = useState<
 		{
 			userId: string;
@@ -234,6 +236,7 @@ export default function CommunityDetailClient({
 	// paint never lies about the data state.
 	const [loadingMembers, setLoadingMembers] = useState(true);
 	useEffect(() => {
+		if (!showPeople) return undefined;
 		let cancelled = false;
 		setLoadingMembers(true);
 		communityService
@@ -248,30 +251,7 @@ export default function CommunityDetailClient({
 		return () => {
 			cancelled = true;
 		};
-	}, [community.slug]);
-
-	// Followers roster — same public-endpoint reasoning as members. Used
-	// to render the Seguidores tab and the header counter.
-	const [followers, setFollowers] = useState<
-		{ userId: string; username: string | null; followedAt: string | null }[]
-	>([]);
-	const [loadingFollowers, setLoadingFollowers] = useState(true);
-	useEffect(() => {
-		let cancelled = false;
-		setLoadingFollowers(true);
-		communityService
-			.listFollowers(community.slug)
-			.then((list) => {
-				if (!cancelled) setFollowers(list);
-			})
-			.catch(() => undefined)
-			.finally(() => {
-				if (!cancelled) setLoadingFollowers(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [community.slug]);
+	}, [showPeople, community.slug]);
 
 	async function handleDeleteCommunity() {
 		if (busy) return;
@@ -473,13 +453,11 @@ export default function CommunityDetailClient({
 		const wasFollowing = following;
 		// Optimistic — flip locally; revert on failure.
 		setFollowing(!wasFollowing);
-		setFollowerCount((n) => (wasFollowing ? Math.max(0, n - 1) : n + 1));
 		try {
 			if (wasFollowing) await communityService.unfollow(community.slug);
 			else await communityService.follow(community.slug);
 		} catch {
 			setFollowing(wasFollowing);
-			setFollowerCount((n) => (wasFollowing ? n + 1 : Math.max(0, n - 1)));
 			handleNotification("error", "Não foi possível atualizar o follow.");
 		} finally {
 			setFollowBusy(false);
@@ -491,7 +469,6 @@ export default function CommunityDetailClient({
 	// user with a leftover filter from another tab.
 	const [pendingFilter, setPendingFilter] = useState("");
 	const [memberFilter, setMemberFilter] = useState("");
-	const [followerFilter, setFollowerFilter] = useState("");
 	const filteredPending = useMemo(
 		() =>
 			pendingFilter.trim() === ""
@@ -514,19 +491,15 @@ export default function CommunityDetailClient({
 					),
 		[members, memberFilter],
 	);
-	const filteredFollowers = useMemo(
-		() =>
-			followerFilter.trim() === ""
-				? followers
-				: followers.filter((f) =>
-						(f.username ?? "")
-							.toLowerCase()
-							.includes(followerFilter.trim().toLowerCase()),
-					),
-		[followers, followerFilter],
-	);
 
 	const isModerator = role === "moderator" || isCreator;
+
+	const participants = (
+		<>
+			<span data-testid="community-member-count">{memberCount}</span>{" "}
+			{memberCount === 1 ? "pessoa participa" : "pessoas participam"}
+		</>
+	);
 
 	async function handleReject(userId: string) {
 		if (busy) return;
@@ -576,44 +549,36 @@ export default function CommunityDetailClient({
 							<p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">
 								/{community.slug}
 							</p>
-							<p className="text-sm text-slate-600 dark:text-slate-300 mt-3">
-								{/* Counter pills now jump to the corresponding tab instead
-								    of opening a modal — same destination, less chrome. */}
-								<button
-									type="button"
-									onClick={() => setActiveTab("membros")}
-									data-testid="open-members-modal"
-									className="hover:text-accent underline-offset-2 hover:underline"
-								>
-									<span data-testid="community-member-count">
-										{memberCount}
-									</span>{" "}
-									{memberCount === 1 ? "membro" : "membros"}
-								</button>
-								{" · "}
-								<button
-									type="button"
-									onClick={() => setActiveTab("seguidores")}
-									data-testid="open-followers-modal"
-									className="hover:text-accent underline-offset-2 hover:underline"
-								>
-									<span data-testid="community-follower-count">
-										{followerCount}
-									</span>{" "}
-									{followerCount === 1 ? "seguidor" : "seguidores"}
-								</button>
-								{creatorUsername && (
-									<>
-										{" · criada por "}
+							<div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600 dark:text-slate-300 mt-3">
+								{showPeople ? (
+									// Jumps to the "Membros" tab.
+									<button
+										type="button"
+										onClick={() => setActiveTab("membros")}
+										data-testid="open-members-modal"
+										className="hover:text-accent underline underline-offset-2"
+									>
+										{participants}
+									</button>
+								) : (
+									<span>{participants}</span>
+								)}
+								<span>
+									{initialCommentsTotal}{" "}
+									{initialCommentsTotal === 1 ? "comentário" : "comentários"}
+								</span>
+								{showPeople && creatorUsername && (
+									<span>
+										Criado por{" "}
 										<Link
 											href={`/u/${creatorUsername}`}
 											className="text-brand hover:underline"
 										>
 											@{creatorUsername}
 										</Link>
-									</>
+									</span>
 								)}
-							</p>
+							</div>
 						</div>
 						{viewer && (
 							<div className="flex flex-col items-end gap-2 flex-shrink-0">
@@ -671,7 +636,7 @@ export default function CommunityDetailClient({
 								data-testid="community-creator-badge"
 								className="text-xs font-semibold px-3 py-1.5 rounded-md bg-brand-tint text-brand"
 							>
-								Criada por você
+								Criado por você
 							</span>
 						)}
 					</div>
@@ -692,30 +657,25 @@ export default function CommunityDetailClient({
 						id="comentarios"
 						label="Comentários"
 						count={commentsTotal}
-						active={activeTab}
+						active={shownTab}
 						onSelect={setActiveTab}
 					/>
-					<TabButton
-						id="membros"
-						label="Membros"
-						count={memberCount}
-						active={activeTab}
-						onSelect={setActiveTab}
-					/>
-					<TabButton
-						id="seguidores"
-						label="Seguidores"
-						count={followerCount}
-						active={activeTab}
-						onSelect={setActiveTab}
-					/>
+					{showPeople && (
+						<TabButton
+							id="membros"
+							label="Membros"
+							count={memberCount}
+							active={shownTab}
+							onSelect={setActiveTab}
+						/>
+					)}
 					{isModerator && viewer && (
 						<TabButton
 							id="solicitacoes"
 							label="Solicitações"
 							count={pending.length}
 							highlightCount={pending.length > 0}
-							active={activeTab}
+							active={shownTab}
 							onSelect={setActiveTab}
 						/>
 					)}
@@ -723,13 +683,13 @@ export default function CommunityDetailClient({
 						<TabButton
 							id="configuracoes"
 							label="Configurações"
-							active={activeTab}
+							active={shownTab}
 							onSelect={setActiveTab}
 						/>
 					)}
 				</nav>
 
-				{activeTab === "comentarios" && (
+				{shownTab === "comentarios" && (
 					<section
 						role="tabpanel"
 						aria-labelledby="community-tab-comentarios"
@@ -819,7 +779,7 @@ export default function CommunityDetailClient({
 					</section>
 				)}
 
-				{activeTab === "membros" && (
+				{shownTab === "membros" && (
 					<section
 						role="tabpanel"
 						aria-labelledby="community-tab-membros"
@@ -911,66 +871,7 @@ export default function CommunityDetailClient({
 					</section>
 				)}
 
-				{activeTab === "seguidores" && (
-					<section
-						role="tabpanel"
-						aria-labelledby="community-tab-seguidores"
-						data-testid="community-followers"
-					>
-						{followers.length > 0 && (
-							<input
-								type="search"
-								value={followerFilter}
-								onChange={(e) => setFollowerFilter(e.target.value)}
-								placeholder="Filtrar por @usuário…"
-								aria-label="Filtrar seguidores"
-								data-testid="community-followers-filter"
-								className="w-full mb-3 px-3 py-1.5 rounded-md text-sm border border-slate-200 dark:border-slate-700 bg-transparent text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-brand"
-							/>
-						)}
-						{loadingFollowers ? (
-							<p
-								data-testid="community-followers-loading"
-								className="text-center text-sm text-slate-400 dark:text-slate-500 py-8"
-							>
-								Carregando…
-							</p>
-						) : followers.length === 0 ? (
-							<p className="text-center text-sm text-slate-400 dark:text-slate-500 py-8">
-								Ninguém segue esta comunidade ainda.
-							</p>
-						) : filteredFollowers.length === 0 ? (
-							<p className="text-center text-sm text-slate-400 dark:text-slate-500 py-8">
-								Nenhum @usuário casa com o filtro.
-							</p>
-						) : (
-							<ul className="flex flex-col">
-								{filteredFollowers.map((f) => (
-									<li
-										key={f.userId}
-										data-testid={`community-follower-${f.userId}`}
-										className="flex items-center gap-3 py-3 px-1 border-b border-slate-100 dark:border-slate-800 last:border-0"
-									>
-										{f.username ? (
-											<Link
-												href={`/u/${f.username}`}
-												className="text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-brand truncate"
-											>
-												@{f.username}
-											</Link>
-										) : (
-											<span className="text-sm text-slate-400 dark:text-slate-500">
-												(usuário removido)
-											</span>
-										)}
-									</li>
-								))}
-							</ul>
-						)}
-					</section>
-				)}
-
-				{activeTab === "solicitacoes" && isModerator && viewer && (
+				{shownTab === "solicitacoes" && isModerator && viewer && (
 					<section
 						role="tabpanel"
 						aria-labelledby="community-tab-solicitacoes"
@@ -1046,7 +947,7 @@ export default function CommunityDetailClient({
 					</section>
 				)}
 
-				{activeTab === "configuracoes" && isCreator && (
+				{shownTab === "configuracoes" && isCreator && (
 					<section
 						role="tabpanel"
 						aria-labelledby="community-tab-configuracoes"

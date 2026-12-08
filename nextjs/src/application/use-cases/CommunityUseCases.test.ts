@@ -11,7 +11,6 @@ import {
 	MyFollowedCommunitiesUseCase,
 	MyFollowStatusUseCase,
 	ListCommunityMembersUseCase,
-	ListCommunityFollowersUseCase,
 	DeleteCommunityUseCase,
 	MAX_COMMUNITIES_PER_USER,
 } from "./CommunityUseCases";
@@ -159,12 +158,12 @@ describe("CreateCommunityUseCase", () => {
 	);
 
 	it("accepts an address that only starts like a reserved one", async () => {
-		const c = await usecase.execute({
+		const created = await usecase.execute({
 			actorEmail: "alice@example.com",
 			slug: "news",
 			name: "News",
 		});
-		expect(c.slug).toBe("news");
+		expect(created.slug).toBe("news");
 	});
 
 	it("rejects duplicate slugs", async () => {
@@ -653,85 +652,6 @@ describe("ListCommunityMembersUseCase", () => {
 	});
 });
 
-describe("ListCommunityFollowersUseCase", () => {
-	it("returns follower userIds enriched with username, newest follow first", async () => {
-		const communityRepo = makeCommunityRepo();
-		const followRepo = makeFollowRepo();
-		const userRepo: IUserRepository = {
-			findByEmail: async () => null,
-			findByUsername: async () => null,
-			findByUsernamePublic: async () => null,
-			searchByUsernamePrefix: async () => [],
-			findByUsernames: async () => [],
-			findManyByIds: async (ids) =>
-				ids.map(
-					(id) =>
-						({
-							_id: id,
-							email: `${id}@x`,
-							username: { "u-alice": "alice", "u-bob": "bob" }[id] ?? id,
-							password: "",
-							state: "",
-							belief: "",
-							showBelief: false,
-							moderator: false,
-							tutorialsCompleted: [],
-							badges: [],
-						}) as User,
-				),
-			findAll: async () => [],
-			findAllPaginated: async () => [],
-			findForModeration: async () => ({ items: [], nextCursor: null }),
-			create: async () => ({}) as User,
-			updatePasswordById: async () => null,
-			update: async () => null,
-			markTutorialCompleted: async () => {},
-			addBadges: async () => [],
-			setDisabled: async () => null,
-			setEmailVerified: async () => {},
-			setPendingEmail: async () => {},
-			clearPendingEmail: async () => {},
-			promotePendingEmail: async () => {},
-			findByEmailOrPendingEmail: async () => null,
-			findById: async () => null,
-			delete: async () => {},
-			deleteById: async () => false,
-			beginDeletion: async () => null,
-			replaceDisabledBy: async () => 0,
-			findPendingDeletions: async () => [],
-			isUsernameHeld: async () => false,
-			clearRenameFrom: async () => {},
-			beginRename: async () => null,
-			findPendingRenames: async () => [],
-		};
-		const c = await communityRepo.create({
-			slug: "alpha",
-			name: "Alpha",
-			description: "",
-			createdBy: "u-alice",
-		});
-		await followRepo.follow("u-alice", c._id!);
-		await new Promise((r) => setTimeout(r, 5));
-		await followRepo.follow("u-bob", c._id!);
-
-		const list = await new ListCommunityFollowersUseCase(
-			communityRepo,
-			followRepo,
-			userRepo,
-		).execute("alpha");
-		expect(list.map((p) => p.username)).toEqual(["bob", "alice"]);
-	});
-
-	it("returns empty for unknown slug", async () => {
-		const out = await new ListCommunityFollowersUseCase(
-			makeCommunityRepo(),
-			makeFollowRepo(),
-			makeUserRepo({}),
-		).execute("ghost");
-		expect(out).toEqual([]);
-	});
-});
-
 function makeNotificationsRepo(): INotificationRepository & {
 	_rows: Notification[];
 } {
@@ -781,12 +701,12 @@ function makeNotificationsRepo(): INotificationRepository & {
 			const { resourceId, since } = opts;
 			return Promise.resolve(
 				rows.some(
-					(n) =>
-						n.recipient === recipient &&
-						n.actor === actor &&
-						n.type === type &&
-						(!resourceId || n.resourceId === resourceId) &&
-						(!since || (n.createdAt ?? new Date(0)) >= since),
+					(row) =>
+						row.recipient === recipient &&
+						row.actor === actor &&
+						row.type === type &&
+						(!resourceId || row.resourceId === resourceId) &&
+						(!since || (row.createdAt ?? new Date(0)) >= since),
 				),
 			);
 		},
@@ -910,7 +830,8 @@ describe("Community notifications (plan_community follow-up)", () => {
 				notificationsRepo,
 			).execute({ slug, userId: "u-bob" });
 		const cancel = () => membershipRepo.remove("u-bob", communityId);
-		const recipients = () => notificationsRepo._rows.map((n) => n.recipient);
+		const recipients = () =>
+			notificationsRepo._rows.map((row) => row.recipient);
 
 		it("answers pending and notifies on the first request", async () => {
 			expect(await ask()).toEqual({ status: "pending" });
@@ -950,10 +871,8 @@ describe("Community notifications (plan_community follow-up)", () => {
 			});
 			await ask();
 			await ask("beta");
-			expect(notificationsRepo._rows.map((n) => n.resourceId)).toEqual([
-				communityId,
-				beta._id,
-			]);
+			const about = notificationsRepo._rows.map((row) => row.resourceId);
+			expect(about).toEqual([communityId, beta._id]);
 		});
 
 		it("notifies a leader who has not had the notice yet", async () => {

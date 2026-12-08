@@ -538,8 +538,8 @@ describe("LGPD — delete account: communities, social graph and sessions", () =
 		deleteSelf(users.alice.email, users.alice.password);
 
 		getCommunity("da-alice").then((res) => {
-			const c = (res.body as { community: CommunityDTO }).community;
-			expect(c.memberCount).to.eq(1);
+			const group = (res.body as { community: CommunityDTO }).community;
+			expect(group.memberCount).to.eq(1);
 		});
 		cy.loginAs(users.bob.email, users.bob.password);
 		cy.request("/api/communities/da-alice/members")
