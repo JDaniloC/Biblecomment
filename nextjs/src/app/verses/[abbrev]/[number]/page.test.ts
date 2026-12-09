@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/auth", () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock("@/infrastructure/repositories/MongoBookRepository", () => ({
 	MongoBookRepository: class {
+		// skipcq: JS-0105
 		findByAbbrev = () => Promise.resolve({ abbrev: "gn", name: "Gênesis" });
 	},
 }));
@@ -24,6 +25,7 @@ vi.mock("@/infrastructure/repositories/MongoVerseRepository", () => ({
 }));
 vi.mock("@/infrastructure/repositories/MongoCommentRepository", () => ({
 	MongoCommentRepository: class {
+		// skipcq: JS-0105
 		countsForChapter = () => Promise.resolve({ countMap: {}, titleCount: 0 });
 	},
 }));

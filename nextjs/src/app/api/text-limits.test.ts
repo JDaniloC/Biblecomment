@@ -18,6 +18,7 @@ vi.mock("@/infrastructure/repositories/MongoUserRepository", () => ({
 	MongoUserRepository: class {
 		findByEmail = mocks.findByEmail;
 		findById = mocks.findById;
+		// skipcq: JS-0105
 		isUsernameHeld = () => Promise.resolve(false);
 		create = mocks.write;
 		update = mocks.write;
@@ -26,6 +27,7 @@ vi.mock("@/infrastructure/repositories/MongoUserRepository", () => ({
 vi.mock("@/infrastructure/repositories/MongoCommunityRepository", () => ({
 	MongoCommunityRepository: class {
 		findBySlug = mocks.findBySlug;
+		// skipcq: JS-0105
 		countCreatedBy = () => Promise.resolve(0);
 		create = mocks.write;
 		updateDetails = mocks.write;
@@ -35,6 +37,7 @@ vi.mock(
 	"@/infrastructure/repositories/MongoPushSubscriptionRepository",
 	() => ({
 		MongoPushSubscriptionRepository: class {
+			// skipcq: JS-0105
 			deleteAllByUsername = () => Promise.resolve();
 		},
 	}),
@@ -43,12 +46,14 @@ vi.mock(
 	"@/infrastructure/repositories/MongoReadingReminderPreferenceRepository",
 	() => ({
 		MongoReadingReminderPreferenceRepository: class {
+			// skipcq: JS-0105
 			deleteByUsername = () => Promise.resolve();
 		},
 	}),
 );
 vi.mock("@/infrastructure/repositories/MongoNotificationRepository", () => ({
 	MongoNotificationRepository: class {
+		// skipcq: JS-0105
 		deleteForUser = () => Promise.resolve();
 	},
 }));
