@@ -289,6 +289,8 @@ export class RestoreUsersUseCase {
 	): Promise<RestoreUserSkipReason | null> {
 		if (isSentinelUsername(username)) return "sentinelUsername";
 		if (isReservedUsername(username)) return "reservedUsername";
+		// No account holds a name with a null character.
+		if (username.includes("\u0000")) return "invalidUsername";
 		if (sanitizeUsername(username).length < MIN_USERNAME_LEN)
 			return "invalidUsername";
 		if (await this.r.user.isUsernameHeld(username)) return "usernameTaken";

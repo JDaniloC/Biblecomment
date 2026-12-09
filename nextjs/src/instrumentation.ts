@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import { scrubHooks } from "@/lib/sentry-scrub";
+import { reportOptions } from "@/lib/sentry-scrub";
 
 export function register() {
 	if (!process.env.SENTRY_DSN) return;
@@ -9,8 +9,16 @@ export function register() {
 			dsn: process.env.SENTRY_DSN,
 			environment: process.env.NODE_ENV,
 			tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 0,
-			// Reset and verify links carry one-time tokens in the query string.
-			...scrubHooks,
+			// Replaces the HTTP integration Next's SDK adds: the same setting, and
+			// request bodies are not read.
+			integrations: [
+				Sentry.httpIntegration({
+					disableIncomingRequestSpans: true,
+					maxIncomingRequestBodySize: "none",
+				}),
+			],
+			// What reports collect and what they leave out.
+			...reportOptions,
 		});
 	}
 
@@ -19,8 +27,8 @@ export function register() {
 			dsn: process.env.SENTRY_DSN,
 			environment: process.env.NODE_ENV,
 			tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 0,
-			// Reset and verify links carry one-time tokens in the query string.
-			...scrubHooks,
+			// What reports collect and what they leave out.
+			...reportOptions,
 		});
 	}
 }

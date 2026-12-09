@@ -9,6 +9,7 @@ import {
 	ICommunityDocument,
 } from "@/infrastructure/database/models/CommunityModel";
 import { connectToDatabase } from "@/infrastructure/database/connection";
+import { escapeRegExp } from "@/lib/escape-regexp";
 import mongoose from "mongoose";
 
 function toEntity(doc: ICommunityDocument): Community {
@@ -66,9 +67,7 @@ export class MongoCommunityRepository implements ICommunityRepository {
 		if (params.query && params.query.trim().length > 0) {
 			// Anchored prefix on slug + case-insensitive substring on name. Avoids
 			// pulling in $text to keep results predictable for short queries.
-			const escaped = params.query
-				.trim()
-				.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const escaped = escapeRegExp(params.query.trim());
 			filter.$or = [
 				{ slug: { $regex: `^${escaped.toLowerCase()}` } },
 				{ name: { $regex: escaped, $options: "i" } },

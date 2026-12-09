@@ -1,13 +1,14 @@
-import type { Event } from "@sentry/nextjs";
+import type { Breadcrumb, Event } from "@sentry/nextjs";
 
 /**
  * Error reports and performance traces carry addresses without their query
- * string or fragment, wherever the address is: request, headers, cookies,
- * breadcrumbs, contexts, spans, stack frames or running text.
+ * string or fragment, wherever the address is: request, headers, breadcrumbs,
+ * contexts, spans, stack frames or running text. They carry no cookies, no
+ * authorization header and no request or response body.
  *
  * Password-reset and e-mail-verification links hold one-time tokens in the
- * query string, and search pages hold what the user typed. The path alone is
- * enough to debug.
+ * query string, and search pages hold what the user typed. The method, path,
+ * status, other headers and stack traces are enough to debug.
  */
 export function stripQuery(url: string): string {
 	const cut = url.search(/[?#]/);
@@ -16,7 +17,10 @@ export function stripQuery(url: string): string {
 
 // Field names below are compared in the form `fieldName` returns.
 
-/** Fields that hold only a query, a fragment or the router state of a page. */
+/**
+ * Fields left out: queries, fragments, the router state of a page, cookies,
+ * authorization and bodies.
+ */
 const DROPPED_FIELDS = new Set([
 	"query-string",
 	"url.query",
@@ -26,7 +30,27 @@ const DROPPED_FIELDS = new Set([
 	"next-router-state-tree",
 	"x-invoke-query",
 	"x-now-route-matches",
+	"cookie",
+	"cookies",
+	"set-cookie",
+	"authorization",
+	"proxy-authorization",
+	// The authorization of the scheduled tasks.
+	"x-cron-secret",
+	"body",
+	"request-body",
+	"response-body",
+	"http.request.body",
+	"http.request.body.data",
+	"http.response.body",
+	"http.response.body.data",
 ]);
+
+/** Span attributes that name one cookie each. */
+const ONE_COOKIE = /^(set-)?cookie\./;
+
+/** Objects whose `data` is a body: the event's request, a logged HTTP call. */
+const HTTP_CALLS = new Set(["request", "response", "config"]);
 
 /** Fields whose whole value is one address, even a relative one. */
 const ADDRESS_FIELDS = new Set([
@@ -80,15 +104,23 @@ function stripWord(word: string): string {
 	return mark === -1 ? word : word.slice(0, start + mark);
 }
 
+// A JSON parse error quotes the text it could not read, which can be a body.
+const QUOTED_TEXT = /"[\s\S]{0,40}"(?=(?:\.\.\.)? is not valid JSON)/g;
+const QUOTED_WORD = /(JSON Parse error: Unexpected identifier )"[^"]*"/g;
+
 function stripText(text: string): string {
-	return text.replace(WORD, stripWord).replace(ENCODED_PATH, stripEncodedQuery);
+	return text
+		.replace(QUOTED_TEXT, '"[Filtered]"')
+		.replace(QUOTED_WORD, '$1"[Filtered]"')
+		.replace(WORD, stripWord)
+		.replace(ENCODED_PATH, stripEncodedQuery);
 }
 
-/** `Referer`, `referer` and the span attribute for that header are one field. */
+/** `Referer`, `referer` and the span attributes for that header are one field. */
 function fieldName(key: string): string {
 	return key
 		.toLowerCase()
-		.replace(/^http\.request\.header\./, "")
+		.replace(/^http\.(request|response)\.header\./, "")
 		.replace(/_/g, "-");
 }
 
@@ -100,18 +132,43 @@ function scrubValue(value: unknown, field: string): unknown {
 		return value.map((item) => scrubValue(item, field));
 	}
 	if (value === null || typeof value !== "object") return value;
-	return scrubFields(value);
+	return scrubFields(value, field);
+}
+
+function isDropped(field: string, holder: string): boolean {
+	if (field === "data") return HTTP_CALLS.has(holder);
+	return DROPPED_FIELDS.has(field) || ONE_COOKIE.test(field);
 }
 
 /** A scrubbed copy: objects the app still holds stay as they are. */
-function scrubFields(source: object): Record<string, unknown> {
+function scrubFields(source: object, holder = ""): Record<string, unknown> {
 	const clean: Record<string, unknown> = {};
 	for (const [key, value] of Object.entries(source)) {
 		const field = fieldName(key);
-		if (DROPPED_FIELDS.has(field)) continue;
+		if (isDropped(field, holder)) continue;
 		clean[key] = SOURCE_FIELDS.has(field) ? value : scrubValue(value, field);
 	}
 	return clean;
+}
+
+function isObject(value: unknown): value is object {
+	return value !== null && typeof value === "object";
+}
+
+function printArgument(argument: unknown): string {
+	if (!isObject(argument)) return String(argument);
+	const { stack } = argument as { stack?: unknown };
+	return typeof stack === "string" ? stack : JSON.stringify(argument);
+}
+
+/**
+ * A console line printed from objects holds all they held, so it is written
+ * again from the scrubbed arguments.
+ */
+function printConsoleLine(crumb: Breadcrumb): void {
+	const args: unknown = crumb.data?.arguments;
+	if (crumb.category !== "console" || !Array.isArray(args)) return;
+	if (args.some(isObject)) crumb.message = args.map(printArgument).join(" ");
 }
 
 export function scrubEvent<T extends Event>(event: T): T {
@@ -120,7 +177,9 @@ export function scrubEvent<T extends Event>(event: T): T {
 	const { sdkProcessingMetadata, ...sent } = event;
 	const trace = sdkProcessingMetadata?.dynamicSamplingContext;
 	if (trace?.transaction) trace.transaction = stripText(trace.transaction);
-	return Object.assign(event, scrubFields(sent));
+	Object.assign(event, scrubFields(sent));
+	event.breadcrumbs?.forEach(printConsoleLine);
+	return event;
 }
 
 /** For spans the SDK sends on their own, outside any event. */
@@ -128,8 +187,30 @@ export function scrubSpan<SpanData extends object>(span: SpanData): SpanData {
 	return Object.assign(span, scrubFields(span));
 }
 
-/** The send hooks every Sentry setup (browser, server and edge) uses. */
-export const scrubHooks = {
+// Header names the SDK holds back as personal.
+const PERSONAL = ["forwarded", "-ip", "remote-", "via", "-user"];
+
+/**
+ * What the SDK collects on its own. Giving it at all turns on every field left
+ * unnamed, so each one is written here: the SDK's defaults, without cookies,
+ * bodies or the variables sent with a query.
+ */
+const dataCollection = {
+	userInfo: false,
+	cookies: false,
+	httpHeaders: { request: { deny: PERSONAL }, response: { deny: PERSONAL } },
+	httpBodies: [],
+	urlQueryParams: { deny: PERSONAL },
+	graphQL: { document: true, variables: false },
+	genAI: { inputs: false, outputs: false },
+	databaseQueryData: false,
+	stackFrameVariables: true,
+	frameContextLines: 7,
+};
+
+/** What every Sentry setup (browser, server and edge) takes. */
+export const reportOptions = {
+	dataCollection,
 	beforeSend: scrubEvent,
 	beforeSendTransaction: scrubEvent,
 	beforeSendSpan: scrubSpan,

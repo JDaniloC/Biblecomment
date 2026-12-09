@@ -58,7 +58,7 @@ describe("scrubEvent", () => {
 		expect(scrubbed.breadcrumbs?.[1].data?.method).toBe("GET");
 	});
 
-	it("strips the addresses in request headers and cookies", () => {
+	it("strips the addresses in request headers", () => {
 		const routerState = encodeURIComponent(
 			JSON.stringify(["", { children: ['__PAGE__?{"q":"secret-3"}', {}] }]),
 		);
@@ -70,12 +70,9 @@ describe("scrubEvent", () => {
 					"Next-Router-State-Tree": routerState,
 					"next-url": "/search?q=secret-4",
 					"x-forwarded-uri": "/reset-password?token=secret-5",
-					cookie: `theme=dark; authjs.callback-url=${encodeURIComponent(
-						`${SITE}/search?q=secret-6`,
-					)}; lang=pt`,
+					"x-return-to": encodeURIComponent(`${SITE}/search?q=secret-6`),
 					"user-agent": "Mozilla/5.0 (X11; Linux x86_64)",
 				},
-				cookies: { "authjs.callback-url": `${SITE}/search?q=secret-7` },
 			},
 		});
 
@@ -83,13 +80,187 @@ describe("scrubEvent", () => {
 
 		expect(JSON.stringify(request)).not.toMatch(PRIVATE);
 		expect(request?.headers?.Referer).toBe(`${SITE}/search`);
+		expect(request?.headers?.["x-return-to"]).toBe(
+			encodeURIComponent(`${SITE}/search`),
+		);
 		expect(request?.headers?.["user-agent"]).toBe(
 			"Mozilla/5.0 (X11; Linux x86_64)",
 		);
-		expect(request?.headers?.cookie).toBe(
-			`theme=dark; authjs.callback-url=${encodeURIComponent(`${SITE}/search`)}; lang=pt`,
-		);
-		expect(request?.cookies?.["authjs.callback-url"]).toBe(`${SITE}/search`);
+	});
+
+	it("leaves out cookies and authorization wherever they are", () => {
+		const event = eventOf({
+			request: {
+				method: "POST",
+				url: `${SITE}/api/notes`,
+				headers: {
+					Cookie: "theme=secret-1",
+					cookie: "theme=secret-2",
+					Authorization: "Bearer secret-3",
+					"Proxy-Authorization": "Basic secret-4",
+					"X-Cron-Secret": "secret-6",
+					"content-type": "application/json",
+				},
+				cookies: { theme: "secret-5" },
+			},
+			contexts: {
+				response: {
+					status_code: 500,
+					headers: { "Set-Cookie": ["a=secret-6"] },
+					cookies: { a: "secret-7" },
+				},
+			},
+			breadcrumbs: [
+				{ category: "http", data: { authorization: "secret-8", url: "/a" } },
+			],
+			spans: [
+				{
+					data: {
+						"http.request.header.cookie": "secret-9",
+						"http.request.header.cookie.theme": "secret-1",
+						"http.request.header.authorization": "secret-2",
+						"http.request.header.proxy_authorization": "secret-3",
+						"http.request.header.x_cron_secret": "secret-7",
+						"http.response.header.set_cookie.session": "secret-4",
+						"http.response.header.set_cookie": "secret-5",
+						"http.response.status_code": 500,
+					},
+				},
+			],
+		});
+
+		const scrubbed = scrubEvent(event);
+
+		expect(JSON.stringify(scrubbed)).not.toMatch(PRIVATE);
+		expect(scrubbed.request).toEqual({
+			method: "POST",
+			url: `${SITE}/api/notes`,
+			headers: { "content-type": "application/json" },
+		});
+		expect(scrubbed.contexts?.response).toEqual({
+			status_code: 500,
+			headers: {},
+		});
+		expect(scrubbed.breadcrumbs?.[0].data).toEqual({ url: "/a" });
+		expect(scrubbed.spans?.[0].data).toEqual({
+			"http.response.status_code": 500,
+		});
+	});
+
+	it("leaves out request and response bodies", () => {
+		const event = eventOf({
+			request: { method: "POST", data: '{"text":"secret-1"}' },
+			contexts: {
+				response: { status_code: 500, data: "secret-2", body_size: 20 },
+				trace: { data: { "http.request.body.data": "secret-3" } },
+			},
+			breadcrumbs: [
+				{
+					category: "fetch",
+					data: {
+						body: "secret-4",
+						request_body: "secret-5",
+						response_body: "secret-6",
+						request_body_size: 12,
+					},
+				},
+			],
+			extra: {
+				failure: {
+					config: { method: "post", data: "secret-7" },
+					request: { data: "secret-8", body: "secret-9" },
+					response: { status: 400, data: { text: "secret-1" } },
+				},
+			},
+			spans: [
+				{
+					data: {
+						"http.request.body.data": "secret-2",
+						"http.response.body.data": "secret-3",
+						"http.response.body.size": 20,
+					},
+				},
+			],
+		});
+
+		const scrubbed = scrubEvent(event);
+
+		expect(JSON.stringify(scrubbed)).not.toMatch(PRIVATE);
+		expect(scrubbed.request).toEqual({ method: "POST" });
+		expect(scrubbed.contexts?.response).toEqual({
+			status_code: 500,
+			body_size: 20,
+		});
+		expect(scrubbed.breadcrumbs?.[0].data).toEqual({ request_body_size: 12 });
+		expect(scrubbed.extra?.failure).toEqual({
+			config: { method: "post" },
+			request: {},
+			response: { status: 400 },
+		});
+		expect(scrubbed.spans?.[0].data).toEqual({ "http.response.body.size": 20 });
+	});
+
+	it("writes a console line again from what is left of its objects", () => {
+		const event = eventOf({
+			breadcrumbs: [
+				{
+					category: "console",
+					message: "failed: { authorization: 'secret-1' }",
+					data: {
+						arguments: [
+							"failed:",
+							{ authorization: "secret-2", href: "/a?q=secret-4" },
+						],
+					},
+				},
+				{
+					category: "console",
+					message: "[object Object]",
+					data: {
+						arguments: [
+							{ stack: "Error: boom\n    at save", body: "secret-3" },
+						],
+					},
+				},
+				{
+					category: "console",
+					message: "2 notes saved",
+					data: { arguments: ["%d notes saved", 2] },
+				},
+			],
+		});
+
+		const { breadcrumbs } = scrubEvent(event);
+
+		expect(JSON.stringify(breadcrumbs)).not.toMatch(PRIVATE);
+		expect(breadcrumbs?.map((crumb) => crumb.message)).toEqual([
+			'failed: {"href":"/a"}',
+			"Error: boom\n    at save",
+			"2 notes saved",
+		]);
+	});
+
+	it("leaves out the part of a body that a parse error quotes", () => {
+		const event = eventOf({
+			exception: {
+				values: [
+					{ value: `Unexpected token 's', "secret-1" is not valid JSON` },
+					{ value: `Unexpected token '<', "<secret-2 "... is not valid JSON` },
+					{ value: `Unexpected token '}', ..."secret-3"}" is not valid JSON` },
+					{ value: 'JSON Parse error: Unexpected identifier "secret-4"' },
+				],
+			},
+		});
+
+		const values = scrubEvent(event).exception?.values;
+
+		expect(JSON.stringify(values)).not.toMatch(PRIVATE);
+		expect(values?.map(({ value }) => value)).toEqual([
+			`Unexpected token 's', "[Filtered]" is not valid JSON`,
+			`Unexpected token '<', "[Filtered]"... is not valid JSON`,
+			`Unexpected token '}', ..."[Filtered]" is not valid JSON`,
+			'JSON Parse error: Unexpected identifier "[Filtered]"',
+		]);
 	});
 
 	it("strips the path of a failed server request", () => {
@@ -119,7 +290,7 @@ describe("scrubEvent", () => {
 			},
 			breadcrumbs: [
 				{
-					category: "console",
+					category: "sentry.event",
 					message: 'could not load "/api/x?q=secret-4"',
 					data: { arguments: ["failed:", { href: "/a#secret-5" }] },
 				},
@@ -261,5 +432,18 @@ describe("scrubSpan", () => {
 			transaction: "/search",
 			"url.full": `${SITE}/search`,
 		});
+	});
+
+	it("leaves cookies, authorization and bodies out of such a span", () => {
+		const span = scrubSpan({
+			data: {
+				"http.request.header.cookie.theme": "secret-1",
+				"http.request.header.authorization": "secret-2",
+				"http.request.body.data": "secret-3",
+				"http.request.method": "POST",
+			},
+		});
+
+		expect(span.data).toEqual({ "http.request.method": "POST" });
 	});
 });

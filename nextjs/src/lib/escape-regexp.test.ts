@@ -21,4 +21,14 @@ describe("escapeRegExp", () => {
 		expect(rx.test("x a.b*c y")).toBe(true);
 		expect(rx.test("axbxc")).toBe(false);
 	});
+
+	// The database refuses a pattern that holds the character itself.
+	it("writes a null character as its escape, still matching only it", () => {
+		const pattern = escapeRegExp("a\u000012\u0000");
+		const rx = new RegExp(`^${pattern}$`);
+
+		expect(pattern).toBe("a\\x0012\\x00");
+		expect(rx.test("a\u000012\u0000")).toBe(true);
+		expect(rx.test("a12")).toBe(false);
+	});
 });
