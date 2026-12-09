@@ -92,6 +92,7 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 
 	// ── Moderation / prioritization (plan_community) ──
 
+	// skipcq: JS-0105
 	async createRequest(userId: string, communityId: string): Promise<boolean> {
 		await connectToDatabase();
 		const result = await CommunityMembershipModel.updateOne(
@@ -109,6 +110,7 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		return (result.upsertedCount ?? 0) > 0;
 	}
 
+	// skipcq: JS-0105
 	async seedCreator(userId: string, communityId: string): Promise<void> {
 		await connectToDatabase();
 		await CommunityMembershipModel.updateOne(
@@ -121,6 +123,7 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		);
 	}
 
+	// skipcq: JS-0105
 	async listByStatus(
 		communityId: string,
 		status: "pending" | "approved",
@@ -133,6 +136,7 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		return docs.map(toEntity);
 	}
 
+	// skipcq: JS-0105
 	async setStatus(
 		userId: string,
 		communityId: string,
@@ -141,19 +145,24 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		await connectToDatabase();
 		// A row without a status counts as approved already (see APPROVED), so
 		// it has nothing to change.
-		const r = await CommunityMembershipModel.updateOne(
+		const result = await CommunityMembershipModel.updateOne(
 			{ userId, communityId, status: { $exists: true } },
 			{ $set: { status } },
 		);
-		return (r.modifiedCount ?? 0) > 0;
+		return (result.modifiedCount ?? 0) > 0;
 	}
 
+	// skipcq: JS-0105
 	async remove(userId: string, communityId: string): Promise<boolean> {
 		await connectToDatabase();
-		const r = await CommunityMembershipModel.deleteOne({ userId, communityId });
-		return (r.deletedCount ?? 0) > 0;
+		const result = await CommunityMembershipModel.deleteOne({
+			userId,
+			communityId,
+		});
+		return (result.deletedCount ?? 0) > 0;
 	}
 
+	// skipcq: JS-0105
 	async removeReturningStatus(
 		userId: string,
 		communityId: string,
@@ -169,22 +178,25 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		return (doc.status as "pending" | "approved" | undefined) ?? "approved";
 	}
 
+	// skipcq: JS-0105
 	async removePending(userId: string, communityId: string): Promise<boolean> {
 		await connectToDatabase();
-		const r = await CommunityMembershipModel.deleteOne({
+		const result = await CommunityMembershipModel.deleteOne({
 			userId,
 			communityId,
 			status: "pending",
 		});
-		return (r.deletedCount ?? 0) > 0;
+		return (result.deletedCount ?? 0) > 0;
 	}
 
+	// skipcq: JS-0105
 	async removeAllByUser(userId: string): Promise<number> {
 		await connectToDatabase();
-		const r = await CommunityMembershipModel.deleteMany({ userId });
-		return r.deletedCount ?? 0;
+		const result = await CommunityMembershipModel.deleteMany({ userId });
+		return result.deletedCount ?? 0;
 	}
 
+	// skipcq: JS-0105
 	async listApprovedOrdered(
 		communityId: string,
 	): Promise<CommunityMembership[]> {
@@ -203,6 +215,7 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		];
 	}
 
+	// skipcq: JS-0105
 	async getStatus(
 		userId: string,
 		communityId: string,
@@ -217,6 +230,7 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		return (doc.status as "pending" | "approved" | undefined) ?? "approved";
 	}
 
+	// skipcq: JS-0105
 	async findOne(
 		userId: string,
 		communityId: string,
@@ -231,6 +245,7 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		return doc ? toEntity(doc) : null;
 	}
 
+	// skipcq: JS-0105
 	async countApproved(communityId: string): Promise<number> {
 		await connectToDatabase();
 		// Match toEntity()'s legacy convention: rows without `status` are
@@ -243,6 +258,7 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		});
 	}
 
+	// skipcq: JS-0105
 	async approvedUserIds(communityId: string): Promise<string[]> {
 		await connectToDatabase();
 		// See `countApproved` — same defensive predicate so callers like
@@ -258,11 +274,7 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		return docs.map((d) => d.userId);
 	}
 
-	/**
-	 * `approvedUserIds` for many communities in one query, keyed by
-	 * communityId; communities without approved members are absent. Feeds
-	 * the sitemap, so it lives here rather than on the interface.
-	 */
+	// skipcq: JS-0105
 	async approvedUserIdsByCommunity(
 		communityIds: string[],
 	): Promise<Record<string, string[]>> {
@@ -280,19 +292,21 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		return byCommunity;
 	}
 
+	// skipcq: JS-0105
 	async setRole(
 		userId: string,
 		communityId: string,
 		role: "member" | "moderator",
 	): Promise<boolean> {
 		await connectToDatabase();
-		const r = await CommunityMembershipModel.updateOne(
+		const result = await CommunityMembershipModel.updateOne(
 			{ userId, communityId },
 			{ $set: { role } },
 		);
-		return (r.modifiedCount ?? 0) > 0;
+		return (result.modifiedCount ?? 0) > 0;
 	}
 
+	// skipcq: JS-0105
 	async isModerator(userId: string, communityId: string): Promise<boolean> {
 		await connectToDatabase();
 		const doc = await CommunityMembershipModel.exists({

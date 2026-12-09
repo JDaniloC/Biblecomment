@@ -45,6 +45,14 @@ export interface ICommentRepository {
 		pageSize: number,
 		opts?: { q?: string },
 	): Promise<{ items: Comment[]; total: number }>;
+	/**
+	 * ISO date of the newest comment each of these authors wrote, by username,
+	 * leaving out what `findByUsernamesPaginated` leaves out. An author without
+	 * one is absent. Tells when each group last had a comment.
+	 */
+	lastCreatedAtByUsernames(
+		usernames: string[],
+	): Promise<Record<string, string>>;
 	findByUsername(username: string): Promise<Comment[]>;
 	/**
 	 * Just the `createdAt` timestamps of the user's comments — the minimal

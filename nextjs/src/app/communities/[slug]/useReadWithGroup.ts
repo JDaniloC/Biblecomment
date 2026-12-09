@@ -27,6 +27,22 @@ function takeReadIntent(slug: string): boolean {
 	}
 }
 
+export const READ_FAILURE = "Não foi possível ligar o grupo.";
+
+/**
+ * Starting to read with a group, from its page or from the list: it goes on the
+ * viewer's list and, once that is saved, becomes the one being read with.
+ */
+export async function followAndRead(
+	slug: string,
+	setActive: (slug: string) => void,
+	onSaved: () => void,
+): Promise<void> {
+	await communityService.follow(slug);
+	onSaved();
+	setActive(slug);
+}
+
 /**
  * Reading with one group: whether it is on the viewer's list, whether it is
  * the one being read with, and how to change either. Opening the page changes
@@ -60,17 +76,12 @@ export function useReadWithGroup(
 		};
 	}, [username, slug]);
 
-	/** Changes the viewer's list and, once that is saved, the screen. */
-	async function change(
-		request: () => Promise<void>,
-		done: () => void,
-		failure: string,
-	) {
+	/** A change to the viewer's list, which the screen shows once it is saved. */
+	async function change(action: () => Promise<void>, failure: string) {
 		actedRef.current = true;
 		setBusy(true);
 		try {
-			await request();
-			done();
+			await action();
 		} catch {
 			handleNotification("error", failure);
 		} finally {
@@ -85,23 +96,16 @@ export function useReadWithGroup(
 
 	const start = () =>
 		change(
-			() => communityService.follow(slug),
-			() => {
-				setFollowing(true);
-				setActive(slug);
-			},
-			"Não foi possível ligar o grupo.",
+			() => followAndRead(slug, setActive, () => setFollowing(true)),
+			READ_FAILURE,
 		);
 
 	const removeFromList = () =>
-		change(
-			() => communityService.unfollow(slug),
-			() => {
-				setFollowing(false);
-				forget();
-			},
-			"Não foi possível tirar o grupo da sua lista.",
-		);
+		change(async () => {
+			await communityService.unfollow(slug);
+			setFollowing(false);
+			forget();
+		}, "Não foi possível tirar o grupo da sua lista.");
 
 	useEffect(() => {
 		if (username && takeReadIntent(slug)) start();

@@ -56,20 +56,30 @@ function leave() {
 	cy.get('[role="alertdialog"]').contains("button", "Sair do grupo").click();
 }
 
+/**
+ * The number on "Gerenciar" comes from a request the page makes once React has
+ * it: with it there, the button answers.
+ */
+function openManage() {
+	cy.get('[data-testid="community-manage"]')
+		.should("contain.text", "pedido")
+		.click();
+}
+
 function expectCountsOnly() {
 	cy.get('[data-testid="community-member-count"]').should("have.text", "2");
 	cy.get("main")
 		.should("contain.text", "2 pessoas participam")
 		.and("contain.text", "1 comentário");
-	cy.get('[data-testid="community-tab-comentarios"]').should("be.visible");
-	cy.get('[data-testid="community-tab-membros"]').should("not.exist");
-	cy.get('[data-testid="community-tab-seguidores"]').should("not.exist");
+	cy.get('[data-testid="community-comments"]').should("be.visible");
+	cy.get('[data-testid="community-members"]').should("not.exist");
+	cy.get('[role="tablist"]').should("not.exist");
 	cy.get('[data-testid="open-members-modal"]').should("not.exist");
 	cy.get("main")
 		.should("not.contain.text", "seguidor")
 		.and("not.contain.text", "Criado por")
-		.and("not.contain.text", "@marta");
-	cy.get('[data-testid="community-comments"]').should("contain.text", "@noemi");
+		.and("not.contain.text", "marta");
+	cy.get('[data-testid="community-comments"]').should("contain.text", "noemi");
 	// Nor in what the server sends along with the page.
 	cy.request(PAGE)
 		.its("body")
@@ -78,13 +88,12 @@ function expectCountsOnly() {
 }
 
 function expectPeople() {
-	cy.get("main").should("contain.text", "Criado por @marta");
+	cy.get("main").should("contain.text", "Criado por marta");
 	cy.get('[data-testid="open-members-modal"]').click();
 	cy.get('[data-testid="community-members"]')
-		.should("contain.text", "@marta")
-		.and("contain.text", "@noemi")
-		.and("not.contain.text", "@lia");
-	cy.get('[data-testid="community-tab-seguidores"]').should("not.exist");
+		.should("contain.text", "marta")
+		.and("contain.text", "noemi")
+		.and("not.contain.text", "lia");
 }
 
 beforeEach(() => {
@@ -156,26 +165,22 @@ describe("Who participates in a group", () => {
 		expectPeople();
 	});
 
-	it("leaving closes the people list and goes back to the notes", () => {
+	it("leaving takes the people list away and keeps the notes", () => {
 		login(noemi);
 		cy.visit(PAGE);
-		cy.get('[data-testid="community-tab-membros"]').click();
-		cy.get('[data-testid="community-members"]').should(
-			"contain.text",
-			"@marta",
-		);
+		cy.get('[data-testid="community-members"]').should("contain.text", "marta");
 
 		leave();
 
 		cy.get('[data-testid="community-comments"]').should("be.visible");
-		cy.get('[data-testid="community-tab-membros"]').should("not.exist");
+		cy.get('[data-testid="community-members"]').should("not.exist");
 		cy.get("main")
 			.should("contain.text", "1 pessoa participa")
 			.and("not.contain.text", "Criado por")
-			.and("not.contain.text", "@marta");
+			.and("not.contain.text", "marta");
 	});
 
-	it("a leader who leaves loses the tab of requests as well", () => {
+	it("a leader who leaves loses the leader's tools as well", () => {
 		login(marta);
 		cy.request(MEMBERS_API).then((res) => {
 			const row = (
@@ -185,17 +190,17 @@ describe("Who participates in a group", () => {
 		});
 		login(noemi);
 		cy.visit(PAGE);
-		cy.get('[data-testid="community-tab-solicitacoes"]').click();
+		openManage();
 		cy.get('[data-testid="community-moderation"]').should(
 			"contain.text",
-			"@lia",
+			"lia",
 		);
 
 		leave();
 
 		cy.get('[data-testid="community-comments"]').should("be.visible");
-		cy.get('[data-testid="community-tab-solicitacoes"]').should("not.exist");
-		cy.get("main").should("not.contain.text", "@lia");
+		cy.get('[data-testid="community-manage"]').should("not.exist");
+		cy.get('main a[href="/u/lia"]').should("not.exist");
 	});
 
 	it("the API gives the list to participants and site moderators only", () => {
@@ -269,10 +274,10 @@ describe("Group addresses and join requests", () => {
 			expect(asked.map((row) => row.actor)).to.deep.eq(["davi"]);
 		});
 		cy.visit(PAGE);
-		cy.get('[data-testid="community-tab-solicitacoes"]').click();
+		openManage();
 		cy.get('[data-testid="community-moderation"]').should(
 			"contain.text",
-			"@davi",
+			"davi",
 		);
 	});
 

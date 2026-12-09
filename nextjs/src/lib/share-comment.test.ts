@@ -7,6 +7,7 @@ import {
 	pickCardFontSize,
 	formatCommentShare,
 	commentToCardProps,
+	commentDeepLinkPath,
 } from "./share-comment";
 
 const verse = {
@@ -48,6 +49,33 @@ describe("formatCommentReference", () => {
 describe("verseDeepLinkPath", () => {
 	it("builds the in-app verse hash path", () => {
 		expect(verseDeepLinkPath(verse)).toBe("/verses/gn/1#1");
+	});
+});
+
+describe("commentDeepLinkPath", () => {
+	it("points at one comment of a verse", () => {
+		expect(
+			commentDeepLinkPath({ _id: "abc123", bookReference: "Gn 1:3" }),
+		).toBe("/verses/gn/1?c=abc123#3");
+		expect(
+			commentDeepLinkPath({ _id: "abc123", bookReference: "Jó 2:1" }),
+		).toBe("/verses/job/2?c=abc123#1");
+	});
+
+	it("names no verse for a comment about the whole chapter", () => {
+		expect(
+			commentDeepLinkPath({
+				_id: "abc123",
+				bookReference: "Gn 1:1",
+				onTitle: true,
+			}),
+		).toBe("/verses/gn/1?c=abc123");
+	});
+
+	it("is null for a reference that names no passage", () => {
+		expect(
+			commentDeepLinkPath({ _id: "abc123", bookReference: "Introdução" }),
+		).toBeNull();
 	});
 });
 

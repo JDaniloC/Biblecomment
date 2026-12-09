@@ -1,89 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
-import { communityService } from "@/services/communities";
-import { useNotification } from "@/contexts/NotificationContext";
-import { useConfirm } from "@/contexts/ConfirmContext";
-import type { PublicCommunity } from "@/lib/public-community";
-import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { Button } from "@/components/Button";
 import { PageTutorial } from "@/components/Tutorial/PageTutorial";
 import {
 	COMMUNITY_DETAIL_TUTORIAL,
 	COMMUNITY_DETAIL_TUTORIAL_NAME,
 } from "@/lib/tutorial-config";
-import { Button } from "@/components/Button";
-import { CommentText } from "@/components/CommentText";
-import { parseBookRef } from "@/lib/parse-book-ref";
-import { verseDeepLinkPath } from "@/lib/share-comment";
+import type { PublicCommunity } from "@/lib/public-community";
 import { canSeeMemberNames } from "@/lib/auth-guards";
-import { GROUP_NOT_OFFICIAL } from "@/lib/group-copy";
 import { GroupActions } from "./GroupActions";
+import { GroupHeader } from "./GroupHeader";
+import { GroupManage } from "./GroupManage";
+import { GroupNotes } from "./GroupNotes";
+import { GroupPeople } from "./GroupPeople";
+import { useGroupNotes, type CommunityCommentItem } from "./useGroupNotes";
+import { useMembership, type Role, type Status } from "./useMembership";
+import { usePeople } from "./usePeople";
 import { useReadWithGroup } from "./useReadWithGroup";
-
-type CommunityTab =
-	"comentarios" | "membros" | "solicitacoes" | "configuracoes";
-
-type Status = "none" | "pending" | "approved";
-
-// Tab label is the user-facing string; the id key stays a-z slug for
-// stable data-testid / aria-labelledby selectors.
-
-/**
- * Underline-style tab trigger — mirrors the public profile tab UX
- * (PublicProfileClient.tsx) so the visual language stays consistent
- * across the app. Count is rendered as a soft chip; `highlightCount`
- * flips it amber when there's pending moderator work to do.
- */
-function TabButton({
-	id,
-	label,
-	count,
-	highlightCount = false,
-	active,
-	onSelect,
-}: {
-	id: CommunityTab;
-	label: string;
-	count?: number;
-	highlightCount?: boolean;
-	active: CommunityTab;
-	onSelect: (id: CommunityTab) => void;
-}) {
-	const selected = active === id;
-	return (
-		<button
-			type="button"
-			role="tab"
-			id={`community-tab-${id}`}
-			aria-selected={selected}
-			data-testid={`community-tab-${id}`}
-			onClick={() => onSelect(id)}
-			className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition flex items-center gap-2 ${
-				selected
-					? "border-brand text-accent"
-					: "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-			}`}
-		>
-			<span>{label}</span>
-			{typeof count === "number" && (
-				<span
-					className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
-						highlightCount
-							? "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300"
-							: selected
-								? "bg-brand/10 text-accent"
-								: "bg-slate-100 dark:bg-slate-800 text-muted"
-					}`}
-				>
-					{count}
-				</span>
-			)}
-		</button>
-	);
-}
+import { useRequests } from "./useRequests";
 
 interface ViewerSession {
 	name: string;
@@ -92,20 +29,10 @@ interface ViewerSession {
 	moderator?: boolean;
 }
 
-export interface CommunityCommentItem {
-	_id: string;
-	text: string;
-	username: string;
-	bookReference: string;
-	tags: string[];
-	createdAt: string | null;
-	authorEmailVerified?: boolean;
-}
-
 interface Props {
 	community: PublicCommunity;
 	initialStatus: Status;
-	initialRole: "member" | "moderator";
+	initialRole: Role;
 	/** The group is on the viewer's list. */
 	initialFollowing: boolean;
 	isCreator: boolean;
@@ -116,46 +43,6 @@ interface Props {
 	initialCommentsTotal: number;
 }
 
-/**
- * Convert a `bookReference` ("GN 1:1") into a verse permalink so each comment
- * in the list can jump back to its source verse.
- * Falls back to the community page when the parse fails.
- */
-function refToHref(ref: string, fallback: string): string {
-	const parsed = parseBookRef(ref);
-	return parsed
-		? verseDeepLinkPath({ ...parsed, verseNumber: parsed.verse })
-		: fallback;
-}
-
-function formatDate(iso: string | null): string {
-	if (!iso) return "";
-	try {
-		return new Date(iso).toLocaleDateString("pt-BR", {
-			day: "2-digit",
-			month: "2-digit",
-			year: "numeric",
-		});
-	} catch {
-		return "";
-	}
-}
-
-/** The HTTP status behind a failed call of the community service. */
-function statusOf(err: unknown): number | undefined {
-	return (err as { response?: { status?: number } })?.response?.status;
-}
-
-/**
- * Approve/reject answer 404 when the join request is no longer pending
- * (another moderator already handled it, or the requester deleted their
- * account) — the row is stale, not a failure.
- */
-function isStaleRequestError(err: unknown): boolean {
-	return statusOf(err) === 404;
-}
-
-// skipcq: JS-R1005 - splitting this component is a refactor of its own
 export default function CommunityDetailClient({
 	community,
 	initialStatus,
@@ -167,51 +54,13 @@ export default function CommunityDetailClient({
 	initialComments,
 	initialCommentsTotal,
 }: Props) {
-	const { handleNotification } = useNotification();
-	const confirm = useConfirm();
-	const router = useRouter();
-	const [status, setStatus] = useState<Status>(initialStatus);
-	const [role, setRole] = useState(initialRole);
-	const [memberCount, setMemberCount] = useState(community.memberCount);
-	const [busy, setBusy] = useState(false);
-	const [needsEmail, setNeedsEmail] = useState("");
-	const [activeTab, setActiveTab] = useState<CommunityTab>("comentarios");
-	// Pending join requests, fetched only when the viewer is a moderator.
-	const [pending, setPending] = useState<
-		{ userId: string; username: string | null; joinedAt?: string }[]
-	>([]);
-
-	// Participants and site moderators get the people of the community; the
-	// others get counts. Requests are for its leaders. Leaving takes those
-	// tabs away, so the notes are shown in their place.
-	const showPeople = canSeeMemberNames(viewer, status);
-	const isModerator =
-		isCreator || (role === "moderator" && status === "approved");
-	const tabIsGone =
-		(activeTab === "membros" && !showPeople) ||
-		(activeTab === "solicitacoes" && !isModerator);
-	const shownTab = tabIsGone ? "comentarios" : activeTab;
-
-	// Asked again on arrival: the server's page may be an older copy.
-	useEffect(() => {
-		if (!viewer) return undefined;
-		let cancelled = false;
-		communityService
-			.myStatus(community.slug)
-			.then((r) => {
-				if (!cancelled) {
-					setStatus(r.status);
-					setRole(r.role);
-				}
-			})
-			.catch(() => {
-				/* ignore */
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [viewer, community.slug]);
-
+	const membership = useMembership({
+		slug: community.slug,
+		signedIn: Boolean(viewer),
+		initialStatus,
+		initialRole,
+		initialCount: community.memberCount,
+	});
 	// Reading with the group is apart from taking part in it.
 	const reader = useReadWithGroup(
 		community.slug,
@@ -219,305 +68,68 @@ export default function CommunityDetailClient({
 		initialFollowing,
 	);
 
-	// Approved members list, asked for only when the "Membros" tab exists. Mod
-	// toggle stays gated to the creator below.
-	const [members, setMembers] = useState<
-		{
-			userId: string;
-			username: string | null;
-			role: "member" | "moderator";
-			isCreator: boolean;
-			joinedAt: string | null;
-			emailVerified: boolean;
-		}[]
-	>([]);
-	// Distinguish "still loading" from "loaded and empty" so the tab
-	// doesn't flash an "Nenhum membro" empty state during the initial
-	// fetch (Copilot review on PR #206). Defaults to true so the first
-	// paint never lies about the data state.
-	const [loadingMembers, setLoadingMembers] = useState(true);
-	useEffect(() => {
-		if (!showPeople) return undefined;
-		let cancelled = false;
-		setLoadingMembers(true);
-		communityService
-			.listMembers(community.slug)
-			.then((list) => {
-				if (!cancelled) setMembers(list);
-			})
-			.catch(() => undefined)
-			.finally(() => {
-				if (!cancelled) setLoadingMembers(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [showPeople, community.slug]);
+	// Participants and site moderators get the people of the community; the
+	// others get counts. Requests and "Gerenciar" are for who leads it.
+	const showPeople = canSeeMemberNames(viewer, membership.status);
+	const leads =
+		Boolean(viewer) &&
+		(isCreator ||
+			(membership.role === "moderator" && membership.status === "approved"));
 
-	async function handleDeleteCommunity() {
-		if (busy) return;
-		const ok = await confirm({
-			title: `Excluir o grupo "${community.name}"?`,
-			description:
-				"Não dá para desfazer. A página e a lista de participantes são apagadas. Os comentários continuam nos versículos, mas deixam de aparecer primeiro para quem lê com o grupo.",
-			confirmLabel: "Excluir grupo",
-			variant: "danger",
+	const members = usePeople(community.slug, showPeople);
+	const requests = useRequests(community.slug, leads, () => {
+		membership.countOneMore();
+		members.refresh();
+	});
+	const notes = useGroupNotes(
+		community.slug,
+		initialComments,
+		initialCommentsTotal,
+	);
+
+	const [managing, setManaging] = useState(false);
+	const peopleRef = useRef<HTMLElement>(null);
+	const manageRef = useRef<HTMLButtonElement>(null);
+
+	// The keyboard goes where the screen goes.
+	function goToPeople() {
+		setManaging(false);
+		// The list is only there once the tools are closed.
+		window.requestAnimationFrame(() => {
+			peopleRef.current?.scrollIntoView({ block: "start" });
+			peopleRef.current?.focus({ preventScroll: true });
 		});
-		if (!ok) return;
-		setBusy(true);
-		try {
-			await communityService.delete(community.slug);
-			reader.forget();
-			handleNotification("success", "Grupo excluído.");
-			router.push("/communities");
-		} catch {
-			handleNotification("error", "Não foi possível excluir o grupo.");
-			setBusy(false);
-		}
 	}
 
-	async function handleToggleModerator(userId: string, currentlyMod: boolean) {
-		if (busy) return;
-		setBusy(true);
-		// Optimistic — flip the badge locally; revert on failure.
-		setMembers((prev) =>
-			prev.map((m) =>
-				m.userId === userId
-					? { ...m, role: currentlyMod ? "member" : "moderator" }
-					: m,
-			),
-		);
-		try {
-			await communityService.setModerator(
-				community.slug,
-				userId,
-				!currentlyMod,
-			);
-		} catch {
-			setMembers((prev) =>
-				prev.map((m) =>
-					m.userId === userId
-						? { ...m, role: currentlyMod ? "moderator" : "member" }
-						: m,
-				),
-			);
-			handleNotification(
-				"error",
-				"Não foi possível atualizar o papel desse membro.",
-			);
-		} finally {
-			setBusy(false);
-		}
+	function closeManage() {
+		setManaging(false);
+		manageRef.current?.focus();
 	}
 
-	// Moderator viewers get the pending list.
-	useEffect(() => {
-		const isModerator = role === "moderator" || isCreator;
-		if (!isModerator || !viewer) return undefined;
-		let cancelled = false;
-		communityService
-			.listRequests(community.slug)
-			.then((reqs) => {
-				if (!cancelled) setPending(reqs);
-			})
-			.catch(() => {
-				/* ignore */
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [role, isCreator, viewer, community.slug]);
-	const [comments, setComments] = useState(initialComments);
-	const [commentsTotal, setCommentsTotal] = useState(initialCommentsTotal);
-	const [commentsPage, setCommentsPage] = useState(1);
-	const [loadingMore, setLoadingMore] = useState(false);
-
-	// Search bar over the community's comments (plan_community follow-up).
-	// Debounce server hits — typing "joão" shouldn't fire 4 requests.
-	const [commentQuery, setCommentQuery] = useState("");
-	const [activeQuery, setActiveQuery] = useState("");
-	useEffect(() => {
-		const timer = setTimeout(() => setActiveQuery(commentQuery.trim()), 250);
-		return () => {
-			clearTimeout(timer);
-		};
-	}, [commentQuery]);
-
-	// Re-query page 1 whenever the active query changes. We intentionally
-	// skip the initial render (activeQuery=="" matches SSR-seeded list).
-	const didMount = useRef(false);
-	useEffect(() => {
-		if (!didMount.current) {
-			didMount.current = true;
-			return undefined;
-		}
-		let cancelled = false;
-		const qs = new URLSearchParams({ page: "1" });
-		if (activeQuery) qs.set("q", activeQuery);
-		fetch(`/api/communities/${community.slug}/comments?${qs}`)
-			.then((r) => (r.ok ? r.json() : Promise.reject(r)))
-			.then((json: { items: CommunityCommentItem[]; total: number }) => {
-				if (cancelled) return;
-				setComments(json.items);
-				setCommentsTotal(json.total);
-				setCommentsPage(1);
-			})
-			.catch(() => {
-				/* ignore */
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [activeQuery, community.slug]);
-
-	async function loadMoreComments() {
-		if (loadingMore || comments.length >= commentsTotal) return;
-		setLoadingMore(true);
-		try {
-			const next = commentsPage + 1;
-			const qs = new URLSearchParams({ page: String(next) });
-			if (activeQuery) qs.set("q", activeQuery);
-			const res = await fetch(
-				`/api/communities/${community.slug}/comments?${qs}`,
-			);
-			if (!res.ok) throw new Error("fetch failed");
-			const json = (await res.json()) as { items: CommunityCommentItem[] };
-			setComments((prev) => [...prev, ...json.items]);
-			setCommentsPage(next);
-		} catch {
-			handleNotification("error", "Erro ao carregar mais comentários.");
-		} finally {
-			setLoadingMore(false);
-		}
-	}
-
-	async function handleRequestJoin() {
-		if (!viewer || busy) return;
-		setBusy(true);
-		try {
-			const result = await communityService.requestJoin(community.slug);
-			setStatus(result.status);
-			setNeedsEmail("");
-		} catch (err) {
-			// 403: the e-mail is not confirmed yet. The words stay on the page,
-			// with the way to confirm it.
-			if (statusOf(err) === 403) {
-				setNeedsEmail((err as Error).message);
-			} else {
-				handleNotification("error", "Não foi possível enviar o pedido.");
-			}
-		} finally {
-			setBusy(false);
-		}
-	}
-
-	async function handleCancelOrLeave() {
-		if (!viewer || busy) return;
-		setBusy(true);
-		const wasApproved = status === "approved";
-		setStatus("none");
-		if (wasApproved) setMemberCount((c) => Math.max(0, c - 1));
-		try {
-			await communityService.cancelOrLeave(community.slug);
-		} catch {
-			setStatus(wasApproved ? "approved" : "pending");
-			if (wasApproved) setMemberCount((c) => c + 1);
-			handleNotification("error", "Não foi possível concluir a ação.");
-		} finally {
-			setBusy(false);
-		}
-	}
-
-	async function handleLeave() {
-		const ok = await confirm({
-			title: "Sair do grupo?",
-			description:
-				"Seus comentários deixam de aparecer nas notas do grupo. Você pode continuar lendo com ele.",
-			confirmLabel: "Sair do grupo",
-			variant: "danger",
-		});
-		if (ok) await handleCancelOrLeave();
-	}
-
-	async function handleApprove(userId: string) {
-		if (busy) return;
-		setBusy(true);
-		try {
-			// `changed` is false when the membership was already approved (e.g.
-			// rapid double-click) — only bump the optimistic counter on a real
-			// flip so the UI doesn't drift away from the server's truth
-			// (Copilot review on PR #205).
-			const { changed } = await communityService.approve(
-				community.slug,
-				userId,
-			);
-			setPending((prev) => prev.filter((r) => r.userId !== userId));
-			if (changed) setMemberCount((c) => c + 1);
-		} catch (err) {
-			if (isStaleRequestError(err)) {
-				// Nobody was approved — drop the stale row, leave counts alone.
-				setPending((prev) => prev.filter((r) => r.userId !== userId));
-				handleNotification("info", "Essa solicitação não está mais pendente.");
-			} else {
-				handleNotification("error", "Erro ao aprovar.");
-			}
-		} finally {
-			setBusy(false);
-		}
-	}
-
-	// Per-tab @username filters. Tiny lists (tens of rows) → client-side
-	// substring match. Independent so switching tabs doesn't surprise the
-	// user with a leftover filter from another tab.
-	const [pendingFilter, setPendingFilter] = useState("");
-	const [memberFilter, setMemberFilter] = useState("");
-	const filteredPending = useMemo(
-		() =>
-			pendingFilter.trim() === ""
-				? pending
-				: pending.filter((r) =>
-						(r.username ?? "")
-							.toLowerCase()
-							.includes(pendingFilter.trim().toLowerCase()),
-					),
-		[pending, pendingFilter],
+	const manageButton = leads && (
+		<Button
+			ref={manageRef}
+			type="button"
+			data-testid="community-manage"
+			aria-expanded={managing}
+			onClick={() => setManaging((before) => !before)}
+			variant="outline-faint"
+			size="md"
+			className="inline-flex items-center justify-center gap-2 border transition"
+		>
+			Gerenciar
+			{requests.pending.length > 0 && (
+				<span className="text-[11px] font-bold px-1.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">
+					{requests.pending.length}
+					<span className="sr-only">
+						{requests.pending.length === 1
+							? " pedido esperando"
+							: " pedidos esperando"}
+					</span>
+				</span>
+			)}
+		</Button>
 	);
-	const filteredMembers = useMemo(
-		() =>
-			memberFilter.trim() === ""
-				? members
-				: members.filter((m) =>
-						(m.username ?? "")
-							.toLowerCase()
-							.includes(memberFilter.trim().toLowerCase()),
-					),
-		[members, memberFilter],
-	);
-
-	const participants = (
-		<>
-			<span data-testid="community-member-count">{memberCount}</span>{" "}
-			{memberCount === 1 ? "pessoa participa" : "pessoas participam"}
-		</>
-	);
-
-	async function handleReject(userId: string) {
-		if (busy) return;
-		setBusy(true);
-		try {
-			await communityService.reject(community.slug, userId);
-			setPending((prev) => prev.filter((r) => r.userId !== userId));
-		} catch (err) {
-			if (isStaleRequestError(err)) {
-				setPending((prev) => prev.filter((r) => r.userId !== userId));
-				handleNotification("info", "Essa solicitação não está mais pendente.");
-			} else {
-				handleNotification("error", "Erro ao recusar.");
-			}
-		} finally {
-			setBusy(false);
-		}
-	}
 
 	return (
 		<div className="min-h-screen bg-gray-50 dark:bg-slate-950">
@@ -526,423 +138,71 @@ export default function CommunityDetailClient({
 				loginCallbackUrl={`/communities/${community.slug}`}
 			/>
 
-			<main id="main-content" className="max-w-3xl mx-auto px-4 py-6">
+			<main
+				id="main-content"
+				className={`mx-auto px-4 py-6 ${showPeople ? "max-w-5xl" : "max-w-3xl"}`}
+			>
 				<Link
 					href="/communities"
-					className="text-sm text-slate-500 dark:text-slate-400 hover:text-brand inline-flex items-center gap-1 mb-4"
+					className="inline-flex items-center gap-1 -mt-2 mb-1 py-2 text-[13px] text-muted hover:text-accent"
 				>
 					← Grupos
 				</Link>
 
-				<header
-					data-tour="community-header"
-					className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-5"
+				<GroupHeader
+					community={community}
+					memberCount={membership.memberCount}
+					commentsTotal={initialCommentsTotal}
+					lastCommentAt={initialComments[0]?.createdAt ?? null}
+					isCreator={isCreator}
+					creatorUsername={showPeople ? (creatorUsername ?? null) : null}
+					onShowPeople={showPeople ? goToPeople : null}
 				>
-					<div className="flex flex-wrap items-start justify-between gap-3">
-						<div className="min-w-0">
-							<h1
-								className="text-2xl font-bold text-slate-800 dark:text-slate-100 break-words"
-								data-testid="community-name"
-							>
-								{community.name}
-							</h1>
-							<p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">
-								/{community.slug}
-							</p>
-							<div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600 dark:text-slate-300 mt-3">
-								{showPeople ? (
-									// Jumps to the "Membros" tab.
-									<button
-										type="button"
-										onClick={() => setActiveTab("membros")}
-										data-testid="open-members-modal"
-										className="hover:text-accent underline underline-offset-2"
-									>
-										{participants}
-									</button>
-								) : (
-									<span>{participants}</span>
-								)}
-								<span>
-									{initialCommentsTotal}{" "}
-									{initialCommentsTotal === 1 ? "comentário" : "comentários"}
-								</span>
-								{showPeople && creatorUsername && (
-									<span>
-										Criado por{" "}
-										<Link
-											href={`/u/${creatorUsername}`}
-											className="text-brand hover:underline"
-										>
-											@{creatorUsername}
-										</Link>
-									</span>
-								)}
-							</div>
-						</div>
-						{isCreator && (
-							<span
-								data-testid="community-creator-badge"
-								className="text-xs font-semibold px-3 py-1.5 rounded-md bg-brand-tint text-brand"
-							>
-								Criado por você
-							</span>
-						)}
-					</div>
-
-					{community.description && (
-						<p className="text-sm text-slate-700 dark:text-slate-200 mt-4 whitespace-pre-wrap">
-							{community.description}
-						</p>
-					)}
-					<p
-						data-testid="group-not-official"
-						className="text-xs text-slate-500 dark:text-slate-400 mt-3"
-					>
-						{GROUP_NOT_OFFICIAL}
-					</p>
 					<GroupActions
 						slug={community.slug}
 						signedIn={Boolean(viewer)}
 						isCreator={isCreator}
 						reader={reader}
-						membership={{
-							status,
-							needsEmail,
-							busy,
-							onJoin: handleRequestJoin,
-							onCancel: handleCancelOrLeave,
-							onLeave: handleLeave,
-						}}
-					/>
-				</header>
+						membership={membership}
+					>
+						{manageButton}
+					</GroupActions>
+				</GroupHeader>
 
-				<nav
-					role="tablist"
-					aria-label="Seções do grupo"
-					className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-700 mb-5"
-				>
-					<TabButton
-						id="comentarios"
-						label="Comentários"
-						count={commentsTotal}
-						active={shownTab}
-						onSelect={setActiveTab}
-					/>
-					{showPeople && (
-						<TabButton
-							id="membros"
-							label="Membros"
-							count={memberCount}
-							active={shownTab}
-							onSelect={setActiveTab}
+				<div className="mt-5">
+					{managing && leads ? (
+						<GroupManage
+							slug={community.slug}
+							name={community.name}
+							isCreator={isCreator}
+							requests={requests}
+							members={members}
+							onDeleted={reader.forget}
+							onClose={closeManage}
 						/>
-					)}
-					{isModerator && viewer && (
-						<TabButton
-							id="solicitacoes"
-							label="Solicitações"
-							count={pending.length}
-							highlightCount={pending.length > 0}
-							active={shownTab}
-							onSelect={setActiveTab}
-						/>
-					)}
-					{isCreator && (
-						<TabButton
-							id="configuracoes"
-							label="Configurações"
-							active={shownTab}
-							onSelect={setActiveTab}
-						/>
-					)}
-				</nav>
-
-				{shownTab === "comentarios" && (
-					<section
-						role="tabpanel"
-						aria-labelledby="community-tab-comentarios"
-						data-testid="community-comments"
-					>
-						<div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-							<input
-								type="search"
-								value={commentQuery}
-								onChange={(e) => setCommentQuery(e.target.value)}
-								placeholder="Buscar nos comentários…"
-								aria-label="Buscar nas notas do grupo"
-								data-testid="community-comments-search"
-								className="flex-1 min-w-[180px] max-w-[260px] px-3 py-1.5 rounded-md text-sm border border-slate-200 dark:border-slate-700 bg-transparent text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-brand"
-							/>
-						</div>
-
-						{comments.length === 0 ? (
-							<p
-								data-testid="community-comments-empty"
-								className="text-center text-sm text-slate-400 dark:text-slate-500 py-8"
-							>
-								{status === "approved"
-									? "Comente em qualquer versículo: o comentário aparece aqui e primeiro para quem lê com o grupo."
-									: "Nenhum comentário ainda."}
-							</p>
-						) : (
-							<ul className="flex flex-col gap-3">
-								{comments.map((c) => (
-									<li
-										key={c._id}
-										data-testid={`community-comment-${c._id}`}
-										className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4"
-									>
-										<div className="flex items-center justify-between gap-2 mb-1">
-											<span className="inline-flex items-center gap-1 min-w-0">
-												<Link
-													href={`/u/${c.username}`}
-													className="text-sm font-semibold text-slate-800 dark:text-slate-100 hover:text-brand truncate"
-												>
-													@{c.username}
-												</Link>
-												<VerifiedBadge
-													verified={c.authorEmailVerified}
-													size="xs"
-												/>
-											</span>
-											<span className="text-xs text-slate-400 dark:text-slate-500 flex-shrink-0">
-												{formatDate(c.createdAt)}
-											</span>
-										</div>
-										<Link
-											href={refToHref(
-												c.bookReference,
-												`/communities/${community.slug}`,
-											)}
-											className="inline-block text-xs font-medium text-brand mb-2 hover:underline"
-										>
-											{c.bookReference}
-										</Link>
-										<p className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap line-clamp-6 overflow-clip">
-											<CommentText
-												text={c.text}
-												bookReference={c.bookReference}
-											/>
-										</p>
-									</li>
-								))}
-							</ul>
-						)}
-
-						{comments.length < commentsTotal && (
-							<div className="flex justify-center mt-4">
-								<Button
-									type="button"
-									onClick={loadMoreComments}
-									disabled={loadingMore}
-									data-testid="community-comments-load-more"
-									variant="secondary"
-									size="md"
-									className="border transition disabled:opacity-50"
-								>
-									{loadingMore ? "Carregando…" : "Carregar mais"}
-								</Button>
-							</div>
-						)}
-					</section>
-				)}
-
-				{shownTab === "membros" && (
-					<section
-						role="tabpanel"
-						aria-labelledby="community-tab-membros"
-						data-testid="community-members"
-					>
-						{members.length > 0 && (
-							<input
-								type="search"
-								value={memberFilter}
-								onChange={(e) => setMemberFilter(e.target.value)}
-								placeholder="Filtrar por @usuário…"
-								aria-label="Filtrar membros"
-								data-testid="community-members-filter"
-								className="w-full mb-3 px-3 py-1.5 rounded-md text-sm border border-slate-200 dark:border-slate-700 bg-transparent text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-brand"
-							/>
-						)}
-						{loadingMembers ? (
-							<p
-								data-testid="community-members-loading"
-								className="text-center text-sm text-slate-400 dark:text-slate-500 py-8"
-							>
-								Carregando…
-							</p>
-						) : members.length === 0 ? (
-							<p className="text-center text-sm text-slate-400 dark:text-slate-500 py-8">
-								Nenhum membro aprovado ainda.
-							</p>
-						) : filteredMembers.length === 0 ? (
-							<p className="text-center text-sm text-slate-400 dark:text-slate-500 py-8">
-								Nenhum @usuário casa com o filtro.
-							</p>
-						) : (
-							<ul className="flex flex-col">
-								{filteredMembers.map((m) => {
-									const mod = m.role === "moderator";
-									return (
-										<li
-											key={m.userId}
-											data-testid={`community-member-${m.userId}`}
-											className="flex items-center justify-between gap-3 py-3 px-1 border-b border-slate-100 dark:border-slate-800 last:border-0"
-										>
-											<div className="flex items-center gap-2 min-w-0">
-												{m.username ? (
-													<Link
-														href={`/u/${m.username}`}
-														className="text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-brand truncate"
-													>
-														@{m.username}
-													</Link>
-												) : (
-													<span className="text-sm text-slate-400 dark:text-slate-500">
-														(usuário removido)
-													</span>
-												)}
-												<VerifiedBadge verified={m.emailVerified} size="xs" />
-												{m.isCreator && (
-													<span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-tint text-brand">
-														lidera
-													</span>
-												)}
-												{mod && !m.isCreator && (
-													<span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">
-														ajuda a liderar
-													</span>
-												)}
-											</div>
-											{/* Creator's row is non-toggleable — by convention they're
-                        always a moderator and the SetModerator use-case
-                        rejects creator self-edits anyway. Toggle only
-                        renders for the community creator viewer. */}
-											{isCreator && !m.isCreator && (
-												<Button
-													type="button"
-													onClick={() => handleToggleModerator(m.userId, mod)}
-													disabled={busy}
-													data-testid={`toggle-mod-${m.userId}`}
-													variant={mod ? "subtle-danger" : "primary"}
-													size="sm"
-													className={`transition disabled:opacity-60${mod ? " border" : ""}`}
-												>
-													{mod ? "Remover moderador" : "Tornar moderador"}
-												</Button>
-											)}
-										</li>
-									);
-								})}
-							</ul>
-						)}
-					</section>
-				)}
-
-				{shownTab === "solicitacoes" && isModerator && viewer && (
-					<section
-						role="tabpanel"
-						aria-labelledby="community-tab-solicitacoes"
-						data-testid="community-moderation"
-					>
-						{pending.length > 0 && (
-							<input
-								type="text"
-								value={pendingFilter}
-								onChange={(e) => setPendingFilter(e.target.value)}
-								placeholder="Filtrar por @usuário…"
-								aria-label="Filtrar solicitações pendentes"
-								data-testid="community-pending-filter"
-								className="w-full mb-3 px-3 py-1.5 rounded-md text-sm border border-slate-200 dark:border-slate-700 bg-transparent text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-brand"
-							/>
-						)}
-						{pending.length === 0 ? (
-							<p className="text-center text-sm text-slate-500 dark:text-slate-400 py-8">
-								Nenhuma solicitação pendente.
-							</p>
-						) : filteredPending.length === 0 ? (
-							<p className="text-center text-sm text-slate-500 dark:text-slate-400 py-8">
-								Nenhum @usuário casa com o filtro.
-							</p>
-						) : (
-							<ul className="flex flex-col">
-								{filteredPending.map((r) => (
-									<li
-										key={r.userId}
-										data-testid={`pending-request-${r.userId}`}
-										className="flex items-center justify-between gap-3 py-3 px-1 border-b border-slate-100 dark:border-slate-800 last:border-0"
-									>
-										{r.username ? (
-											<Link
-												href={`/u/${r.username}`}
-												className="text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-brand"
-											>
-												@{r.username}
-											</Link>
-										) : (
-											<span className="text-sm text-slate-400 dark:text-slate-500">
-												(usuário removido)
-											</span>
-										)}
-										<div className="flex gap-2">
-											<Button
-												type="button"
-												onClick={() => handleApprove(r.userId)}
-												disabled={busy}
-												data-testid={`approve-${r.userId}`}
-												variant="primary"
-												size="sm"
-												className="disabled:opacity-60"
-											>
-												Aprovar
-											</Button>
-											<Button
-												type="button"
-												onClick={() => handleReject(r.userId)}
-												disabled={busy}
-												data-testid={`reject-${r.userId}`}
-												variant="subtle-danger"
-												size="sm"
-												className="border disabled:opacity-60"
-											>
-												Recusar
-											</Button>
-										</div>
-									</li>
-								))}
-							</ul>
-						)}
-					</section>
-				)}
-
-				{shownTab === "configuracoes" && isCreator && (
-					<section
-						role="tabpanel"
-						aria-labelledby="community-tab-configuracoes"
-						data-testid="community-danger-zone"
-						className="border border-red-200 dark:border-red-900/60 bg-red-50/40 dark:bg-red-950/20 rounded-xl p-5"
-					>
-						<h3 className="text-base font-semibold text-red-700 dark:text-red-300 mb-1">
-							Zona de risco
-						</h3>
-						<p className="text-sm text-slate-700 dark:text-slate-200 mb-3">
-							Excluir este grupo apaga a página, os pedidos de entrada e a lista
-							de participantes. Os comentários continuam nos versículos.
-						</p>
-						<Button
-							type="button"
-							onClick={handleDeleteCommunity}
-							disabled={busy}
-							data-testid="community-delete"
-							variant="danger-outline"
-							size="md"
-							className="border transition disabled:opacity-60"
+					) : (
+						<div
+							className={
+								showPeople
+									? "grid gap-5 items-start md:grid-cols-[minmax(0,1fr)_280px]"
+									: ""
+							}
 						>
-							Excluir grupo
-						</Button>
-					</section>
-				)}
+							<GroupNotes
+								notes={notes}
+								participates={membership.status === "approved"}
+							/>
+							{showPeople && (
+								<GroupPeople
+									people={members.people}
+									loading={members.loading}
+									failed={members.failed}
+									sectionRef={peopleRef}
+								/>
+							)}
+						</div>
+					)}
+				</div>
 			</main>
 
 			<PageTutorial

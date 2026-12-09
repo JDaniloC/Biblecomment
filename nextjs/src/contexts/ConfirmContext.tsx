@@ -115,9 +115,10 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
 						tabIndex={-1}
 						className="relative z-10 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md p-6 focus:outline-none"
 					>
+						{/* A title may quote a name that has nowhere to break. */}
 						<h2
 							id={titleId}
-							className="text-base font-semibold text-slate-800 dark:text-slate-100"
+							className="text-base font-semibold wrap-anywhere text-slate-800 dark:text-slate-100"
 						>
 							{pending.title}
 						</h2>

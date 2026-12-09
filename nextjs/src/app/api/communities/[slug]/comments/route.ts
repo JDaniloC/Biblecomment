@@ -34,6 +34,7 @@ export async function GET(
 		text: c.text,
 		username: c.username,
 		bookReference: c.bookReference,
+		onTitle: c.onTitle,
 		tags: c.tags,
 		createdAt: c.createdAt?.toISOString() ?? null,
 		verseId: c.verseId,

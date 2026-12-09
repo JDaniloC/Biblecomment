@@ -506,7 +506,9 @@ describe("A group that no longer applies", () => {
 
 	it("deleting the group stops reading with it", () => {
 		visitAs(marta, PAGE, GROUP);
-		cy.get('[data-testid="community-tab-configuracoes"]').click();
+		// Said only once React has the page, and its buttons answer.
+		cy.get(READ).should("contain.text", READING);
+		cy.get('[data-testid="community-manage"]').click();
 		cy.get('[data-testid="community-delete"]')
 			.should("have.text", "Excluir grupo")
 			.click();
@@ -704,7 +706,7 @@ describe("The main button of a group page", () => {
 		shouldShowWhole('[data-testid="community-name"]', name);
 
 		cy.visit("/communities");
-		shouldShowWhole('[data-testid="community-card-zona-norte"] h2', name);
+		shouldShowWhole('[data-testid="community-card-zona-norte"] h3', name);
 	});
 });
 

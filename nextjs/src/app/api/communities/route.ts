@@ -12,6 +12,7 @@ import { MongoCommunityFollowRepository } from "@/infrastructure/repositories/Mo
 import { CreateCommunityUseCase } from "@/application/use-cases/CommunityUseCases";
 import { CreateCommunitySchema } from "@/lib/schemas";
 import { toPublicCommunity } from "@/lib/public-community";
+import { toListedCommunities } from "@/app/communities/listed-groups";
 
 const PAGE_SIZE = 24;
 
@@ -28,7 +29,7 @@ export async function GET(req: Request) {
 		query: query?.trim() || undefined,
 	});
 	return NextResponse.json({
-		items: result.items.map(toPublicCommunity),
+		items: await toListedCommunities(result.items),
 		total: result.total,
 		page,
 		pageSize: PAGE_SIZE,

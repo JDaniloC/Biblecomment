@@ -1,6 +1,6 @@
 "use client";
 
-import type { PublicCommunity } from "@/lib/public-community";
+import type { ListedCommunity } from "@/lib/public-community";
 
 async function parseError(res: Response): Promise<string> {
 	try {
@@ -27,7 +27,7 @@ async function httpError(
 }
 
 export interface ListCommunitiesResponse {
-	items: PublicCommunity[];
+	items: ListedCommunity[];
 	total: number;
 	page: number;
 	pageSize: number;
