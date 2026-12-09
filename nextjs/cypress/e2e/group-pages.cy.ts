@@ -496,10 +496,10 @@ describe("The page of a group", () => {
 			.click();
 		cy.get('[data-testid="community-moderation"]').should(
 			"contain.text",
-			"Nenhuma solicitação pendente.",
+			"Nenhum pedido no momento.",
 		);
 		cy.contains(`${PANEL} li`, "noemi")
-			.contains("button", "Tornar moderador")
+			.contains("button", "Convidar para ajudar a liderar")
 			.click();
 		cy.contains(`${PANEL} li`, "noemi").should(
 			"contain.text",
@@ -520,7 +520,7 @@ describe("The page of a group", () => {
 		cy.get(`${PEOPLE} a[href="/u/lia"]`).should("be.visible");
 	});
 
-	it("gives who helps to lead the requests only", () => {
+	it("gives who helps to lead the requests, not the group's own data", () => {
 		login(marta);
 		cy.request("/api/communities/vigias/members").then((res) => {
 			const row = (
@@ -539,17 +539,17 @@ describe("The page of a group", () => {
 			"contain.text",
 			"lia",
 		);
-		cy.contains(`${PANEL} button`, "moderador").should("not.exist");
+		cy.contains(`${PANEL} button`, "ajudar a liderar").should("not.exist");
 		cy.get('[data-testid="community-danger-zone"]').should("not.exist");
 	});
 
-	it("shows a site moderator the people", () => {
+	it("shows a site moderator the people, and Gerenciar", () => {
 		login(rute);
 		cy.visit(PAGE);
 
 		cy.get("main").should("contain.text", "Criado por marta");
 		cy.get(`${PEOPLE} li`).should("have.length", 4);
-		cy.get(MANAGE).should("not.exist");
+		cy.get(MANAGE).should("have.text", "Gerenciar");
 	});
 
 	it("says so when the people cannot be loaded", () => {
@@ -696,17 +696,17 @@ describe("The groups on a phone", () => {
 		tappable('[data-testid="community-comments-search"]');
 	});
 
-	it("keeps every role button at the right edge", () => {
+	it("keeps the last button of every person at the right edge", () => {
 		login(marta);
 		cy.visit(PAGE);
 		hydrated();
 		cy.get(MANAGE).click();
 		cy.contains(`${PANEL} li`, "noemi")
-			.contains("button", "Tornar moderador")
+			.contains("button", "Convidar para ajudar a liderar")
 			.click();
 
 		cy.contains(`${PANEL} li`, "noemi")
-			.contains("button", "Remover moderador")
+			.contains("button", "Retirar do grupo")
 			.should(($button) => {
 				const row = $button[0].closest("li")?.getBoundingClientRect();
 				const { right } = $button[0].getBoundingClientRect();

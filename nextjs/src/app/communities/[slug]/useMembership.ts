@@ -14,27 +14,46 @@ export type Role = "member" | "moderator";
  * participate, taking the request back and leaving. Also how many take part.
  */
 export function useMembership({
-	slug,
+	served,
 	signedIn,
 	initialStatus,
 	initialRole,
-	initialCount,
+	onLeft,
 }: {
-	slug: string;
+	/** The group as the server last sent it. */
+	served: { slug: string; memberCount: number };
 	signedIn: boolean;
 	initialStatus: Status;
 	initialRole: Role;
-	initialCount: number;
+	/** Their comments are no longer among the group's. */
+	onLeft: () => void;
 }) {
+	const { slug } = served;
 	const { handleNotification } = useNotification();
 	const confirm = useConfirm();
 	const [status, setStatus] = useState(initialStatus);
 	const [role, setRole] = useState(initialRole);
-	const [memberCount, setMemberCount] = useState(initialCount);
+	const [counted, setCounted] = useState({
+		from: served,
+		count: served.memberCount,
+	});
 	const [busy, setBusy] = useState(false);
 	const [needsEmail, setNeedsEmail] = useState("");
 
-	// Asked again on arrival: the server's page may be an older copy.
+	// A new copy from the server has counted again.
+	if (counted.from !== served) {
+		setCounted({ from: served, count: served.memberCount });
+	}
+
+	/** What happens here shows at once, ahead of the next copy. */
+	const countBy = (change: number) =>
+		setCounted((before) => ({
+			...before,
+			count: Math.max(0, before.count + change),
+		}));
+
+	// Asked on arrival, as the server's page may be an older copy, and with
+	// each new copy, as another leader may have changed it.
 	useEffect(() => {
 		if (!signedIn) return undefined;
 		let cancelled = false;
@@ -49,7 +68,7 @@ export function useMembership({
 		return () => {
 			cancelled = true;
 		};
-	}, [signedIn, slug]);
+	}, [signedIn, slug, served]);
 
 	async function onJoin() {
 		if (!signedIn || busy) return;
@@ -76,12 +95,13 @@ export function useMembership({
 		setBusy(true);
 		const wasApproved = status === "approved";
 		setStatus("none");
-		if (wasApproved) setMemberCount((count) => Math.max(0, count - 1));
+		if (wasApproved) countBy(-1);
 		try {
 			await communityService.cancelOrLeave(slug);
+			if (wasApproved) onLeft();
 		} catch {
 			setStatus(wasApproved ? "approved" : "pending");
-			if (wasApproved) setMemberCount((count) => count + 1);
+			if (wasApproved) countBy(1);
 			handleNotification("error", "Não foi possível concluir a ação.");
 		} finally {
 			setBusy(false);
@@ -102,13 +122,15 @@ export function useMembership({
 	return {
 		status,
 		role,
-		memberCount,
+		memberCount: counted.count,
 		busy,
 		needsEmail,
 		onJoin,
 		onCancel,
 		onLeave,
 		/** Someone's request was approved. */
-		countOneMore: () => setMemberCount((count) => count + 1),
+		countOneMore: () => countBy(1),
+		/** Someone was taken out. */
+		countOneLess: () => countBy(-1),
 	};
 }

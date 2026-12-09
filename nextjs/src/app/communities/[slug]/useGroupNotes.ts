@@ -20,6 +20,14 @@ interface NotesPage {
 	total: number;
 }
 
+interface NotesList extends NotesPage {
+	page: number;
+	/** What these items were searched for. */
+	words: string;
+	/** The group's notes have changed since they came. */
+	stale?: boolean;
+}
+
 async function fetchNotes(
 	slug: string,
 	page: number,
@@ -32,23 +40,40 @@ async function fetchNotes(
 	return res.json();
 }
 
-/** The notes of a group: its pages and the search over them. */
+/**
+ * The notes of a group: its pages and the search over them. The first page with
+ * no search is the one the server sent.
+ */
 export function useGroupNotes(
 	slug: string,
 	initialItems: CommunityCommentItem[],
 	initialTotal: number,
 ) {
 	const { handleNotification } = useNotification();
-	const [list, setList] = useState({
+	const [list, setList] = useState<NotesList>({
 		items: initialItems,
 		total: initialTotal,
 		page: 1,
-		/** What these items were searched for. */
 		words: "",
 	});
 	const [typed, setTyped] = useState("");
 	const [words, setWords] = useState("");
-	const [loading, setLoading] = useState(false);
+	/** The words of a search that could not be done. */
+	const [failedFor, setFailedFor] = useState("");
+	const [tries, setTries] = useState(0);
+	/** The list a further page is on its way to. */
+	const [growing, setGrowing] = useState<NotesList | null>(null);
+
+	// A new copy of the page: the group's notes may have changed.
+	const [served, setServed] = useState(initialItems);
+	if (served !== initialItems) {
+		setServed(initialItems);
+		setList((before) =>
+			before.words
+				? { ...before, stale: true }
+				: { items: initialItems, total: initialTotal, page: 1, words: "" },
+		);
+	}
 
 	// Waits for a pause in the typing.
 	useEffect(() => {
@@ -58,40 +83,62 @@ export function useGroupNotes(
 		};
 	}, [typed]);
 
-	// The first render already has its items.
-	const searchedRef = useRef(false);
 	useEffect(() => {
-		if (!searchedRef.current && !words) return undefined;
-		searchedRef.current = true;
+		// What is on screen answers these words.
+		if (words === list.words && !list.stale) return undefined;
+		if (!words) {
+			// Nothing to ask for, with or without a connection.
+			setList({
+				items: initialItems,
+				total: initialTotal,
+				page: 1,
+				words: "",
+			});
+			return undefined;
+		}
 		let cancelled = false;
 		fetchNotes(slug, 1, words)
 			.then((found) => {
 				if (cancelled) return;
 				setList({ items: found.items, total: found.total, page: 1, words });
+				setFailedFor("");
 			})
-			.catch(() => undefined);
+			.catch(() => {
+				if (!cancelled) setFailedFor(words);
+			});
 		return () => {
 			cancelled = true;
 		};
-	}, [words, slug]);
+	}, [words, list.words, list.stale, tries, slug, initialItems, initialTotal]);
+
+	// For an answer that arrives after the list has changed.
+	const onScreenRef = useRef(list);
+	useEffect(() => {
+		onScreenRef.current = list;
+	}, [list]);
 
 	const hasMore = list.items.length < list.total;
+	const loading = growing === list;
 
+	/** The next page of the list on screen, added to that list only. */
 	async function loadMore() {
 		if (loading || !hasMore) return;
-		setLoading(true);
+		const asked = list;
+		const page = asked.page + 1;
+		setGrowing(asked);
 		try {
-			const page = list.page + 1;
-			const found = await fetchNotes(slug, page, words);
-			setList((before) => ({
-				...before,
-				items: [...before.items, ...found.items],
-				page,
-			}));
+			const found = await fetchNotes(slug, page, asked.words);
+			setList((now) =>
+				now === asked
+					? { ...asked, items: [...asked.items, ...found.items], page }
+					: now,
+			);
 		} catch {
-			handleNotification("error", "Erro ao carregar mais comentários.");
+			if (onScreenRef.current === asked) {
+				handleNotification("error", "Erro ao carregar mais comentários.");
+			}
 		} finally {
-			setLoading(false);
+			setGrowing((before) => (before === asked ? null : before));
 		}
 	}
 
@@ -100,6 +147,12 @@ export function useGroupNotes(
 		searched: list.words,
 		typed,
 		setTyped,
+		/** What was asked for and could not be searched; empty otherwise. */
+		failed: failedFor === words && words !== list.words ? words : "",
+		retry() {
+			setFailedFor("");
+			setTries((before) => before + 1);
+		},
 		loading,
 		hasMore,
 		loadMore,

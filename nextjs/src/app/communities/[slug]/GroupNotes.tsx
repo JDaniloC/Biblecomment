@@ -22,6 +22,7 @@ export function GroupNotes({
 	return (
 		<section
 			data-testid="community-comments"
+			data-tour="community-notes"
 			aria-labelledby="group-notes-title"
 			className="min-w-0"
 		>
@@ -44,7 +45,30 @@ export function GroupNotes({
 				/>
 			</div>
 
-			{notes.items.length === 0 ? (
+			{notes.failed && (
+				<div
+					role="alert"
+					data-testid="community-comments-search-failed"
+					className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 px-3 py-2.5 text-sm text-amber-800 dark:text-amber-200"
+				>
+					<p className="min-w-0 break-words">
+						Não foi possível buscar por “{notes.failed}”.
+						{notes.items.length > 0 && " As notas abaixo são as de antes."}
+					</p>
+					<Button
+						type="button"
+						onClick={notes.retry}
+						variant="warning-outline"
+						size="sm"
+						className="ml-auto min-h-9 sm:min-h-0 border transition"
+					>
+						Tentar de novo
+					</Button>
+				</div>
+			)}
+
+			{/* "Nothing found" would be about other words while a search failed. */}
+			{notes.items.length === 0 && !notes.failed && (
 				<div
 					data-testid="community-comments-empty"
 					className="text-center text-sm text-muted py-8"
@@ -69,7 +93,8 @@ export function GroupNotes({
 						</Button>
 					)}
 				</div>
-			) : (
+			)}
+			{notes.items.length > 0 && (
 				<ul className="flex flex-col gap-3">
 					{notes.items.map((note) => (
 						<GroupNoteCard key={note._id} note={note} />

@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/Button";
 import { PageTutorial } from "@/components/Tutorial/PageTutorial";
@@ -11,12 +12,15 @@ import {
 } from "@/lib/tutorial-config";
 import type { PublicCommunity } from "@/lib/public-community";
 import { canSeeMemberNames } from "@/lib/auth-guards";
+import { manageSections } from "@/lib/group-manage";
 import { GroupActions } from "./GroupActions";
+import { useDetailsDraft } from "./GroupDetails";
 import { GroupHeader } from "./GroupHeader";
 import { GroupManage } from "./GroupManage";
 import { GroupNotes } from "./GroupNotes";
 import { GroupPeople } from "./GroupPeople";
 import { useGroupNotes, type CommunityCommentItem } from "./useGroupNotes";
+import { useManage } from "./useManage";
 import { useMembership, type Role, type Status } from "./useMembership";
 import { usePeople } from "./usePeople";
 import { useReadWithGroup } from "./useReadWithGroup";
@@ -43,8 +47,16 @@ interface Props {
 	initialCommentsTotal: number;
 }
 
+/** The group as the server last sent it, or as it has been saved here since. */
+function useSavedCopy(served: PublicCommunity) {
+	const [copy, setCopy] = useState({ served, shown: served });
+	if (copy.served !== served) setCopy({ served, shown: served });
+	const save = (shown: PublicCommunity) => setCopy({ served, shown });
+	return [copy.shown, save] as const;
+}
+
 export default function CommunityDetailClient({
-	community,
+	community: served,
 	initialStatus,
 	initialRole,
 	initialFollowing,
@@ -54,12 +66,17 @@ export default function CommunityDetailClient({
 	initialComments,
 	initialCommentsTotal,
 }: Props) {
+	const router = useRouter();
+	const [community, saveCommunity] = useSavedCopy(served);
+	/** Asks the server for the page again, so that lists and counts follow. */
+	const askAgain = () => router.refresh();
+	const draft = useDetailsDraft();
 	const membership = useMembership({
-		slug: community.slug,
+		served,
 		signedIn: Boolean(viewer),
 		initialStatus,
 		initialRole,
-		initialCount: community.memberCount,
+		onLeft: askAgain,
 	});
 	// Reading with the group is apart from taking part in it.
 	const reader = useReadWithGroup(
@@ -69,56 +86,104 @@ export default function CommunityDetailClient({
 	);
 
 	// Participants and site moderators get the people of the community; the
-	// others get counts. Requests and "Gerenciar" are for who leads it.
+	// others get counts. "Gerenciar" is for who leads it and site moderators.
 	const showPeople = canSeeMemberNames(viewer, membership.status);
-	const leads =
-		Boolean(viewer) &&
-		(isCreator ||
-			(membership.role === "moderator" && membership.status === "approved"));
+	const standing = {
+		username: viewer?.username ?? "",
+		isCreator: Boolean(viewer) && isCreator,
+		helps:
+			Boolean(viewer) &&
+			membership.role === "moderator" &&
+			membership.status === "approved",
+		siteModerator: viewer?.moderator === true,
+	};
+	const sections = manageSections(standing);
+	// Requests are for who leads: the server gives them to nobody else.
+	const leads = sections.includes("pedidos");
 
-	const members = usePeople(community.slug, showPeople);
-	const requests = useRequests(community.slug, leads, () => {
-		membership.countOneMore();
-		members.refresh();
+	const members = usePeople(community.slug, showPeople, served, {
+		onTakenOut: () => {
+			membership.countOneLess();
+			// Their comments leave the group's.
+			askAgain();
+		},
+		onBehind: askAgain,
+	});
+	const requests = useRequests(community.slug, leads, served, {
+		onApproved: () => {
+			membership.countOneMore();
+			members.refresh();
+			// Their comments are now among the group's.
+			askAgain();
+		},
+		onBehind: askAgain,
 	});
 	const notes = useGroupNotes(
 		community.slug,
 		initialComments,
 		initialCommentsTotal,
 	);
+	const manage = useManage(
+		sections,
+		!(leads && requests.loading) && !(showPeople && members.loading),
+	);
+	const managing = manage.section !== null;
 
-	const [managing, setManaging] = useState(false);
 	const peopleRef = useRef<HTMLElement>(null);
 	const manageRef = useRef<HTMLButtonElement>(null);
+	// Asked for the people while the tools stood in their place.
+	const toPeopleRef = useRef(false);
 
 	// The keyboard goes where the screen goes.
+	function showList() {
+		peopleRef.current?.scrollIntoView({ block: "start" });
+		peopleRef.current?.focus({ preventScroll: true });
+	}
+
 	function goToPeople() {
-		setManaging(false);
-		// The list is only there once the tools are closed.
-		window.requestAnimationFrame(() => {
-			peopleRef.current?.scrollIntoView({ block: "start" });
-			peopleRef.current?.focus({ preventScroll: true });
-		});
+		if (!managing) {
+			showList();
+			return;
+		}
+		toPeopleRef.current = true;
+		manage.close();
+	}
+
+	// The list is only there once the tools are closed.
+	useEffect(() => {
+		if (managing || !toPeopleRef.current) return;
+		toPeopleRef.current = false;
+		showList();
+	}, [managing]);
+
+	function toggleManage() {
+		if (managing) {
+			manage.close();
+			return;
+		}
+		requests.refresh();
+		members.refresh();
+		manage.open();
 	}
 
 	function closeManage() {
-		setManaging(false);
+		manage.close();
 		manageRef.current?.focus();
 	}
 
-	const manageButton = leads && (
+	const manageButton = sections.length > 0 && (
 		<Button
 			ref={manageRef}
 			type="button"
 			data-testid="community-manage"
 			aria-expanded={managing}
-			onClick={() => setManaging((before) => !before)}
+			onClick={toggleManage}
 			variant="outline-faint"
 			size="md"
 			className="inline-flex items-center justify-center gap-2 border transition"
 		>
 			Gerenciar
-			{requests.pending.length > 0 && (
+			{leads && requests.pending.length > 0 && (
 				<span className="text-[11px] font-bold px-1.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">
 					{requests.pending.length}
 					<span className="sr-only">
@@ -170,13 +235,19 @@ export default function CommunityDetailClient({
 				</GroupHeader>
 
 				<div className="mt-5">
-					{managing && leads ? (
+					{managing ? (
 						<GroupManage
-							slug={community.slug}
-							name={community.name}
-							isCreator={isCreator}
+							community={community}
+							sections={sections}
+							viewer={standing}
 							requests={requests}
 							members={members}
+							draft={draft}
+							onSaved={(saved) => {
+								saveCommunity(saved);
+								// So that going back to this page shows it as saved.
+								askAgain();
+							}}
 							onDeleted={reader.forget}
 							onClose={closeManage}
 						/>

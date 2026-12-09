@@ -10,6 +10,7 @@ import React, {
 	useState,
 } from "react";
 import { Button } from "@/components/Button";
+import { firstPressOnly } from "@/lib/first-press";
 
 type Variant = "default" | "danger";
 
@@ -104,7 +105,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
 				<div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
 					<div
 						className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-						onClick={() => close(false)}
+						onClick={firstPressOnly(() => close(false))}
 						aria-hidden="true"
 					/>
 					<div
@@ -138,7 +139,8 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
 							</Button>
 							<Button
 								type="button"
-								onClick={() => close(true)}
+								// A double press on what asked must not answer for them.
+								onClick={firstPressOnly(() => close(true))}
 								data-variant={pending.variant ?? "default"}
 								variant={pending.variant === "danger" ? "danger" : "primary"}
 								className="px-4 h-9 rounded-md text-sm font-semibold border-none transition"
