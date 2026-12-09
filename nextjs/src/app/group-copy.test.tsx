@@ -69,6 +69,23 @@ describe("the tours on groups", () => {
 		);
 	});
 
+	it("say where the reader's own groups are on the list", () => {
+		expect(spoken(COMMUNITIES_TUTORIAL)).toContain(
+			"Os seus grupos aparecem em cima; abaixo, os outros.",
+		);
+	});
+
+	it("show that a note's reference opens the comment", () => {
+		const step = COMMUNITY_DETAIL_TUTORIAL.find(
+			(row) => row.element === '[data-tour="community-notes"]',
+		);
+
+		expect(step?.popover).toMatchObject({
+			title: "Notas do grupo",
+			description: "Toque na referência para abrir o comentário no capítulo.",
+		});
+	});
+
 	it("point to the chooser in the account menu by its name", () => {
 		expect(spoken(CHAPTER_TUTORIAL)).toContain(
 			"Aqui também fica o seletor “Lendo com”: escolha um dos seus grupos para ver primeiro as notas dele.",

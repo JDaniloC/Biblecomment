@@ -238,7 +238,7 @@ export const COMMUNITIES_TUTORIAL: DriveStep[] = [
 		element: '[data-tour="communities-list"]',
 		popover: {
 			title: "Lista de grupos",
-			description: "Aqui ficam os grupos criados pelos leitores.",
+			description: "Os seus grupos aparecem em cima; abaixo, os outros.",
 			side: "top",
 		},
 	},
@@ -425,6 +425,14 @@ export const COMMUNITY_DETAIL_TUTORIAL: DriveStep[] = [
 			description:
 				"Nome, descrição e os botões para ler com o grupo ou participar.",
 			side: "bottom",
+		},
+	},
+	{
+		element: '[data-tour="community-notes"]',
+		popover: {
+			title: "Notas do grupo",
+			description: "Toque na referência para abrir o comentário no capítulo.",
+			side: "top",
 		},
 	},
 ];
