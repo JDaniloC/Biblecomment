@@ -2,37 +2,38 @@ import { NextResponse } from "next/server";
 import { MongoCommentRepository } from "@/infrastructure/repositories/MongoCommentRepository";
 import { MongoVerseRepository } from "@/infrastructure/repositories/MongoVerseRepository";
 import { GetVerseCommentsUseCase } from "@/application/use-cases/CommentUseCases";
-import { serverError } from "@/lib/get-session";
+import { toPassageNumber } from "@/lib/address-numbers";
+import { badRequest, serverError } from "@/lib/get-session";
 
 type Params = { id: string; chapter: string };
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, { params }: { params: Promise<Params> }) {
-  try {
-    const { id: abbrev, chapter } = await params;
-    const verseRepo = new MongoVerseRepository();
-    const verses = await verseRepo.findByAbbrevAndChapter(abbrev, parseInt(chapter, 10));
+export async function GET(
+	_req: Request,
+	{ params }: { params: Promise<Params> },
+) {
+	try {
+		const { id: abbrev, chapter } = await params;
+		const chapterNum = toPassageNumber(chapter);
+		if (chapterNum === null) return badRequest("Invalid chapter");
 
-    const commentRepo = new MongoCommentRepository();
-    const useCase = new GetVerseCommentsUseCase(commentRepo);
+		const verseRepo = new MongoVerseRepository();
+		const verses = await verseRepo.findByAbbrevAndChapter(abbrev, chapterNum);
 
-    const titleComments: object[] = [];
-    const verseComments: object[] = [];
+		const commentRepo = new MongoCommentRepository();
+		const useCase = new GetVerseCommentsUseCase(commentRepo);
 
-    for (const verse of verses) {
-      const comments = await useCase.execute(verse._id!);
-      for (const c of comments) {
-        if (c.onTitle) {
-          titleComments.push(c);
-        } else {
-          verseComments.push(c);
-        }
-      }
-    }
+		const perVerse = await Promise.all(
+			verses.flatMap(({ _id }) => (_id ? [useCase.execute(_id)] : [])),
+		);
+		const comments = perVerse.flat();
 
-    return NextResponse.json({ titleComments, verseComments });
-  } catch (err) {
-    return serverError(err);
-  }
+		return NextResponse.json({
+			titleComments: comments.filter((comment) => comment.onTitle),
+			verseComments: comments.filter((comment) => !comment.onTitle),
+		});
+	} catch (err) {
+		return serverError(err);
+	}
 }

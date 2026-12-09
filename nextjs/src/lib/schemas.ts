@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PASSAGE_NUMBER_MAX } from "./address-numbers";
 import {
 	ANSWER_TEXT_MAX,
 	COMMENT_TAG_MAX_LENGTH,
@@ -8,6 +9,26 @@ import {
 	DISCUSSION_TITLE_MAX,
 } from "./content-limits";
 
+/**
+ * A text of at most `max` characters as `String.length` counts them, which is
+ * how the use cases, the models and the form fields count. Zod's own `max`
+ * counts code points.
+ */
+function textUpTo(max: number, message: string) {
+	return z.string().refine((value) => value.length <= max, { message });
+}
+
+/** The name shown publicly: spaces and accents are fine, spaces alone are not. */
+const DisplayNameSchema = textUpTo(
+	80,
+	"O nome pode ter no máximo 80 caracteres.",
+).refine((value) => value.trim() !== "", { message: "Informe um nome." });
+
+const CommunityDescriptionSchema = textUpTo(
+	500,
+	"A descrição pode ter no máximo 500 caracteres.",
+);
+
 export const RegisterUserSchema = z.object({
 	email: z.string().email(),
 	/**
@@ -15,7 +36,7 @@ export const RegisterUserSchema = z.object({
 	 * Allowed to contain spaces and accents. Backend derives a URL-safe slug
 	 * from this when `username` is absent.
 	 */
-	displayName: z.string().min(1).max(80),
+	displayName: DisplayNameSchema,
 	/**
 	 * Optional explicit slug. When provided, must already match the canonical
 	 * `[a-z0-9_-]{2,40}` form — server does not silently rewrite caller input.
@@ -50,7 +71,7 @@ export const UpdateProfileSchema = z
 		state: z.string().max(100).optional(),
 		belief: z.string().max(100).optional(),
 		/** Free-form name shown publicly. 1–80 chars, may include spaces/accents. */
-		displayName: z.string().min(1).max(80).optional(),
+		displayName: DisplayNameSchema.optional(),
 		/** Opt-in: expose `belief` on the public profile page. */
 		showBelief: z.boolean().optional(),
 	})
@@ -87,8 +108,8 @@ export const SetUserDisabledSchema = z.object({
 
 export const CreateVerseSchema = z.object({
 	abbrev: z.string().min(1).max(20),
-	chapter: z.number().int().positive().max(200),
-	verseNumber: z.number().int().positive().max(200),
+	chapter: z.number().int().positive().max(PASSAGE_NUMBER_MAX),
+	verseNumber: z.number().int().positive().max(PASSAGE_NUMBER_MAX),
 	text: z.string().min(1).max(5000),
 	reference: z.string().max(200).optional(),
 });
@@ -319,15 +340,15 @@ export const CreateCommunitySchema = z.object({
 	slug: z.string().regex(/^[a-z0-9-]{2,40}$/, {
 		message: "Use letras minúsculas, números ou hífen (2-40).",
 	}),
-	name: z.string().min(2).max(60),
-	description: z.string().max(500).optional().default(""),
+	name: textUpTo(60, "O nome pode ter no máximo 60 caracteres.").min(2),
+	description: CommunityDescriptionSchema.optional().default(""),
 });
 export type CreateCommunityBody = z.infer<typeof CreateCommunitySchema>;
 
 // What can change after a group is created. The slug is its address and stays.
 export const UpdateCommunitySchema = z.object({
 	name: CreateCommunitySchema.shape.name,
-	description: z.string().max(500),
+	description: CommunityDescriptionSchema,
 });
 
 // Web Push: the browser PushSubscription.toJSON() shape.

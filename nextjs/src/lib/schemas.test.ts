@@ -11,12 +11,16 @@ import {
 	COMMENT_TEXT_MAX,
 	AddAnswerSchema,
 	CreateCommentSchema,
+	CreateCommunitySchema,
 	CreateDiscussionSchema,
 	IMPORT_COMMENTS_MAX,
 	ImportCommentItemSchema,
 	ImportCommentsPayloadSchema,
+	RegisterUserSchema,
 	UpdateAnswerSchema,
 	UpdateCommentSchema,
+	UpdateCommunitySchema,
+	UpdateProfileSchema,
 } from "./schemas";
 
 const valid = {
@@ -537,4 +541,43 @@ describe("answer schemas", () => {
 			expect(schema.safeParse({ text: "a".repeat(1001) }).success).toBe(false);
 		},
 	);
+});
+
+describe("name and description limits", () => {
+	/** One character to a reader, two to `String.length`. */
+	const emoji = (units: number) => "😀".repeat(units / 2);
+	const account = {
+		email: "ana@example.com",
+		password: "segredo1",
+		acceptedTerms: true,
+	};
+
+	it.each([
+		[
+			"account name",
+			80,
+			(value: string) =>
+				RegisterUserSchema.safeParse({ ...account, displayName: value }),
+		],
+		[
+			"profile name",
+			80,
+			(value: string) => UpdateProfileSchema.safeParse({ displayName: value }),
+		],
+		[
+			"group name",
+			60,
+			(value: string) =>
+				CreateCommunitySchema.safeParse({ slug: "alpha", name: value }),
+		],
+		[
+			"group description",
+			500,
+			(value: string) =>
+				UpdateCommunitySchema.safeParse({ name: "Alpha", description: value }),
+		],
+	])("count the %s as String.length does, up to %i", (_what, max, parse) => {
+		expect(parse(emoji(max)).success).toBe(true);
+		expect(parse(emoji(max + 2)).success).toBe(false);
+	});
 });

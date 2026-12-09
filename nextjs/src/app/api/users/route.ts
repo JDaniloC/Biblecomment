@@ -18,6 +18,7 @@ import {
 import { UserModel } from "@/infrastructure/database/models/UserModel";
 import { CommentModel } from "@/infrastructure/database/models/CommentModel";
 import { connectToDatabase } from "@/infrastructure/database/connection";
+import { toPageNumber } from "@/lib/address-numbers";
 import { parseBody } from "@/lib/parse-body";
 import {
 	RegisterUserSchema,
@@ -35,7 +36,7 @@ export async function GET(req: Request) {
 		if (!sessionUser) return unauthorized();
 
 		const { searchParams } = new URL(req.url);
-		const page = parseInt(searchParams.get("pages") ?? "1", 10);
+		const page = toPageNumber(searchParams.get("pages"));
 
 		await connectToDatabase();
 
@@ -160,7 +161,10 @@ export async function DELETE(req: Request) {
 					"user deleted by moderator",
 				);
 			}
-			return NextResponse.json({ success: true, pending: true }, { status: 202 });
+			return NextResponse.json(
+				{ success: true, pending: true },
+				{ status: 202 },
+			);
 		}
 		if (target !== user.email) {
 			logger.info(

@@ -4,6 +4,7 @@ import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCom
 import { MongoCommunityMembershipRepository } from "@/infrastructure/repositories/MongoCommunityMembershipRepository";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import { ListCommunityCommentsUseCase } from "@/application/use-cases/CommentUseCases";
+import { toPageNumber } from "@/lib/address-numbers";
 
 const PAGE_SIZE = 20;
 
@@ -20,7 +21,7 @@ export async function GET(
 ) {
 	const { slug } = await params;
 	const url = new URL(req.url);
-	const page = Math.max(1, parseInt(url.searchParams.get("page") ?? "1", 10));
+	const page = toPageNumber(url.searchParams.get("page"));
 	const q = url.searchParams.get("q") ?? undefined;
 	const result = await new ListCommunityCommentsUseCase(
 		new MongoCommentRepository(),
