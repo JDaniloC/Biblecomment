@@ -35,6 +35,8 @@ const DROPPED_FIELDS = new Set([
 	"set-cookie",
 	"authorization",
 	"proxy-authorization",
+	// The authorization of the scheduled tasks.
+	"x-cron-secret",
 	"body",
 	"request-body",
 	"response-body",
