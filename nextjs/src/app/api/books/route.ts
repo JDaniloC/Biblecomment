@@ -30,12 +30,13 @@ export async function POST(req: Request) {
 		const user = await getSessionUser();
 		if (!user?.moderator) return forbidden();
 
-		const body = (await req.json()) as {
+		// A body that cannot be read has none of the fields.
+		const body: unknown = await req.json().catch(() => null);
+		const { name, abbrev, chapters } = (body ?? {}) as {
 			name?: string;
 			abbrev?: string;
 			chapters?: number;
 		};
-		const { name, abbrev, chapters } = body;
 		if (!name || !abbrev || !chapters) {
 			return badRequest("Campos obrigatórios: name, abbrev, chapters");
 		}
