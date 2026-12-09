@@ -15,6 +15,9 @@ import {
 	GetReadingGroupUseCase,
 	HandOverOwnedCommunitiesUseCase,
 	MAX_COMMUNITIES_PER_USER,
+	RemoveMemberUseCase,
+	UpdateCommunityUseCase,
+	CREATOR_STAYS_MESSAGE,
 } from "./CommunityUseCases";
 import type { INotificationRepository } from "@/domain/repositories/INotificationRepository";
 import type { IUserRepository } from "@/domain/repositories/IUserRepository";
@@ -77,6 +80,12 @@ const alice: User = {
 	tutorialsCompleted: [],
 	badges: [],
 	emailVerifiedAt: new Date(),
+};
+
+/** Every id is an account with a confirmed e-mail. */
+const confirmedAccounts: IUserRepository = {
+	...makeUserRepo({}),
+	findById: (id) => Promise.resolve({ ...alice, _id: id, username: id }),
 };
 
 describe("CreateCommunityUseCase", () => {
@@ -194,6 +203,26 @@ describe("CreateCommunityUseCase", () => {
 		).rejects.toThrow(/limit/i);
 	});
 
+	it("holds site moderators to the same cap", async () => {
+		const moderating = new CreateCommunityUseCase(
+			communityRepo,
+			makeUserRepo({ "alice@example.com": { ...alice, moderator: true } }),
+			membershipRepo,
+			followRepo,
+		);
+		const open = (slug: string) =>
+			moderating.execute({
+				actorEmail: "alice@example.com",
+				slug,
+				name: "Grupo",
+			});
+		await open("um-grupo");
+		await open("dois-grupos");
+		await open("tres-grupos");
+
+		await expect(open("quatro-grupos")).rejects.toThrow(/limit/i);
+	});
+
 	it("rejects unknown actor", async () => {
 		await expect(
 			usecase.execute({
@@ -273,7 +302,11 @@ describe("Community moderation use-cases", () => {
 	});
 
 	it("RequestJoinCommunityUseCase creates a pending membership", async () => {
-		const uc = new RequestJoinCommunityUseCase(communityRepo, membershipRepo);
+		const uc = new RequestJoinCommunityUseCase(
+			communityRepo,
+			membershipRepo,
+			confirmedAccounts,
+		);
 		await uc.execute({ slug: "alpha", userId: "u1" });
 		expect(
 			await membershipRepo.listByStatus(communityId, "pending"),
@@ -281,7 +314,11 @@ describe("Community moderation use-cases", () => {
 	});
 
 	it("RequestJoin throws on unknown community", async () => {
-		const uc = new RequestJoinCommunityUseCase(communityRepo, membershipRepo);
+		const uc = new RequestJoinCommunityUseCase(
+			communityRepo,
+			membershipRepo,
+			confirmedAccounts,
+		);
 		await expect(uc.execute({ slug: "ghost", userId: "u1" })).rejects.toThrow(
 			/não encontrada/i,
 		);
@@ -713,6 +750,8 @@ function makeNotificationsRepo(): INotificationRepository & {
 }
 
 function makeUserRepoWithIds(byId: Record<string, string>): IUserRepository {
+	const confirmed = (id: string) =>
+		byId[id] ? { ...alice, _id: id, username: byId[id] } : null;
 	return {
 		findByEmail: async () => null,
 		findByUsername: async () => null,
@@ -751,7 +790,7 @@ function makeUserRepoWithIds(byId: Record<string, string>): IUserRepository {
 		clearPendingEmail: async () => {},
 		promotePendingEmail: async () => {},
 		findByEmailOrPendingEmail: async () => null,
-		findById: async () => null,
+		findById: (id) => Promise.resolve(confirmed(id)),
 		delete: async () => {},
 		deleteById: async () => false,
 		beginDeletion: async () => null,
@@ -1140,4 +1179,317 @@ describe("GetReadingGroupUseCase", () => {
 			expect(result.usernames.size).toBe(0);
 		},
 	);
+});
+
+describe("Asking to participate", () => {
+	let communityRepo: ReturnType<typeof makeCommunityRepo>;
+	let membershipRepo: ReturnType<typeof makeMembershipRepo>;
+	let notificationsRepo: ReturnType<typeof makeNotificationsRepo>;
+	let communityId: string;
+
+	beforeEach(async () => {
+		communityRepo = makeCommunityRepo();
+		membershipRepo = makeMembershipRepo();
+		notificationsRepo = makeNotificationsRepo();
+		const created = await communityRepo.create({
+			slug: "alpha",
+			name: "Alpha",
+			description: "",
+			createdBy: "u-alice",
+		});
+		communityId = created._id ?? "";
+		await membershipRepo.seedCreator("u-alice", communityId);
+	});
+
+	const askAs = (account: User | null) =>
+		new RequestJoinCommunityUseCase(
+			communityRepo,
+			membershipRepo,
+			{
+				...makeUserRepoWithIds({ "u-alice": "alice", "u-bob": "bob" }),
+				findById: () => Promise.resolve(account),
+			},
+			notificationsRepo,
+		).execute({ slug: "alpha", userId: "u-bob" });
+
+	const bob: User = { ...alice, _id: "u-bob", username: "bob" };
+
+	it("needs a confirmed e-mail: no request and no notice without one", async () => {
+		await expect(
+			askAs({ ...bob, emailVerifiedAt: undefined }),
+		).rejects.toMatchObject({ code: "EMAIL_NOT_VERIFIED" });
+
+		expect(await membershipRepo.getStatus("u-bob", communityId)).toBeNull();
+		expect(notificationsRepo._rows).toHaveLength(0);
+	});
+
+	it.each([
+		["that does not exist", null],
+		["that was disabled", { ...bob, disabledAt: new Date() }],
+	])("takes no request from an account %s", async (_how, account) => {
+		await expect(askAs(account)).rejects.toThrow("Actor not found");
+		expect(await membershipRepo.getStatus("u-bob", communityId)).toBeNull();
+	});
+});
+
+/** Marta created the group, Noemi helps lead it, Davi participates, Lia asked. */
+async function seedLedGroup() {
+	const communities = makeCommunityRepo();
+	const memberships = makeMembershipRepo();
+	const follows = makeFollowRepo();
+	const created = await communities.create({
+		slug: "alpha",
+		name: "Alpha",
+		description: "Leitura em grupo",
+		createdBy: "u-marta",
+	});
+	const communityId = created._id ?? "";
+	await memberships.seedCreator("u-marta", communityId);
+	await memberships.seedCreator("u-noemi", communityId);
+	await memberships.createRequest("u-davi", communityId);
+	await memberships.setStatus("u-davi", communityId, "approved");
+	await memberships.createRequest("u-lia", communityId);
+	await communities.incrementMemberCount(communityId, 3);
+	for (const id of ["u-marta", "u-noemi", "u-davi", "u-lia"]) {
+		await follows.follow(id, communityId);
+	}
+	await communities.incrementFollowerCount(communityId, 4);
+	return { communities, memberships, follows, communityId };
+}
+
+type LedGroup = Awaited<ReturnType<typeof seedLedGroup>>;
+
+describe("Who leads and who can be led", () => {
+	let group: LedGroup;
+
+	beforeEach(async () => {
+		group = await seedLedGroup();
+	});
+
+	const setRole = (targetUserId: string, makeModerator: boolean) =>
+		new SetModeratorUseCase(group.communities, group.memberships).execute({
+			slug: "alpha",
+			actorId: "u-marta",
+			targetUserId,
+			makeModerator,
+		});
+
+	it.each([true, false])(
+		"keeps the creator's own role as it is (makeModerator %s)",
+		async (makeModerator) => {
+			await expect(setRole("u-marta", makeModerator)).rejects.toThrow(
+				/criador/i,
+			);
+			expect(
+				await group.memberships.isModerator("u-marta", group.communityId),
+			).toBe(true);
+		},
+	);
+
+	it.each([
+		["someone waiting for approval", "u-lia"],
+		["someone who is not in the group", "u-rute"],
+	])("gives no role to %s", async (_who, id) => {
+		await expect(setRole(id, true)).rejects.toThrow(/não encontrada/i);
+		expect(await group.memberships.isModerator(id, group.communityId)).toBe(
+			false,
+		);
+	});
+
+	it("lets the creator answer requests whatever their membership row", async () => {
+		await group.memberships.remove("u-marta", group.communityId);
+		const actor = { slug: "alpha", actorId: "u-marta" };
+		const waiting = await new ListJoinRequestsUseCase(
+			group.communities,
+			group.memberships,
+		).execute(actor);
+		expect(waiting.map((row) => row.userId)).toEqual(["u-lia"]);
+
+		await new ApproveMemberUseCase(
+			group.communities,
+			group.memberships,
+		).execute({ ...actor, targetUserId: "u-lia" });
+		expect(await group.memberships.getStatus("u-lia", group.communityId)).toBe(
+			"approved",
+		);
+	});
+});
+
+describe("RemoveMemberUseCase", () => {
+	let group: LedGroup;
+
+	beforeEach(async () => {
+		group = await seedLedGroup();
+	});
+
+	const remove = (
+		actorId: string,
+		targetUserId: string,
+		actorIsSiteModerator = false,
+	) =>
+		new RemoveMemberUseCase(
+			group.communities,
+			group.memberships,
+			group.follows,
+		).execute({
+			slug: "alpha",
+			actorId,
+			targetUserId,
+			actorIsSiteModerator,
+		});
+
+	const counts = async () => {
+		const found = await group.communities.findBySlug("alpha");
+		return [found?.memberCount, found?.followerCount];
+	};
+
+	it.each([
+		["the creator removes someone who helps lead", "u-marta", "u-noemi", false],
+		["the creator removes a participant", "u-marta", "u-davi", false],
+		["a helper removes a participant", "u-noemi", "u-davi", false],
+		["a site moderator removes a helper", "u-rute", "u-noemi", true],
+		["a site moderator removes a participant", "u-rute", "u-davi", true],
+	])("%s", async (_case, actor, target, siteModerator) => {
+		await remove(actor, target, siteModerator);
+
+		expect(
+			await group.memberships.getStatus(target, group.communityId),
+		).toBeNull();
+		expect(await group.follows.isFollowing(target, group.communityId)).toBe(
+			false,
+		);
+		expect(await counts()).toEqual([2, 3]);
+	});
+
+	it("leaves the follower count alone for who was not following", async () => {
+		await group.follows.unfollow("u-davi", group.communityId);
+		await remove("u-marta", "u-davi");
+		expect(await counts()).toEqual([2, 4]);
+	});
+
+	it.each([
+		["a participant", "u-davi", "u-noemi", /moderador/i],
+		["someone from outside", "u-rute", "u-davi", /moderador/i],
+		["someone waiting", "u-lia", "u-davi", /moderador/i],
+		["a helper, about themselves", "u-noemi", "u-noemi", /criador/i],
+	])("refuses %s", async (_who, actor, target, message) => {
+		await expect(remove(actor, target)).rejects.toThrow(message);
+		expect(await group.memberships.getStatus(target, group.communityId)).toBe(
+			"approved",
+		);
+		expect(await counts()).toEqual([3, 4]);
+	});
+
+	it("keeps one helper from removing another", async () => {
+		await group.memberships.setRole("u-davi", group.communityId, "moderator");
+
+		await expect(remove("u-noemi", "u-davi")).rejects.toThrow(/criador/i);
+		expect(await counts()).toEqual([3, 4]);
+	});
+
+	it.each([
+		["the creator", "u-marta", false],
+		["a helper", "u-noemi", false],
+		["a site moderator", "u-rute", true],
+	])("never removes the creator, even for %s", async (_who, id, site) => {
+		await expect(remove(id, "u-marta", site)).rejects.toThrow(
+			CREATOR_STAYS_MESSAGE,
+		);
+		expect(await counts()).toEqual([3, 4]);
+	});
+
+	it.each([
+		["someone waiting for approval", "u-lia"],
+		["someone who is not in the group", "u-rute"],
+	])("finds nothing to remove for %s", async (_who, target) => {
+		await expect(remove("u-marta", target)).rejects.toThrow(/não encontrada/i);
+		expect(await counts()).toEqual([3, 4]);
+	});
+
+	it("answers an unknown group as not found", async () => {
+		const uc = new RemoveMemberUseCase(
+			group.communities,
+			group.memberships,
+			group.follows,
+		);
+		await expect(
+			uc.execute({
+				slug: "ghost",
+				actorId: "u-marta",
+				targetUserId: "u-davi",
+				actorIsSiteModerator: false,
+			}),
+		).rejects.toThrow(/não encontrada/i);
+	});
+});
+
+describe("UpdateCommunityUseCase", () => {
+	let group: LedGroup;
+
+	beforeEach(async () => {
+		group = await seedLedGroup();
+	});
+
+	const update = (
+		actorId: string,
+		changes: { name?: string; description?: string; slug?: string } = {},
+		actorIsSiteModerator = false,
+	) =>
+		new UpdateCommunityUseCase(group.communities).execute({
+			slug: changes.slug ?? "alpha",
+			actorId,
+			actorIsSiteModerator,
+			name: changes.name ?? "Alpha nova",
+			description: changes.description ?? "Outra descrição",
+		});
+
+	it.each([
+		["the creator", "u-marta", false],
+		["a site moderator", "u-rute", true],
+	])("lets %s change name and description", async (_who, id, site) => {
+		const updated = await update(
+			id,
+			{ name: "  Vigias  ", description: "  Cedo.  " },
+			site,
+		);
+
+		expect(updated).toMatchObject({
+			slug: "alpha",
+			name: "Vigias",
+			description: "Cedo.",
+		});
+		expect(await group.communities.findBySlug("alpha")).toMatchObject({
+			name: "Vigias",
+			description: "Cedo.",
+		});
+	});
+
+	it.each([
+		["a helper", "u-noemi"],
+		["a participant", "u-davi"],
+		["someone from outside", "u-rute"],
+	])("refuses %s", async (_who, id) => {
+		await expect(update(id)).rejects.toThrow(/criador/i);
+		expect(await group.communities.findBySlug("alpha")).toMatchObject({
+			name: "Alpha",
+		});
+	});
+
+	it.each([
+		["a name of one letter", { name: " a " }, "Invalid name"],
+		["a name over 60", { name: "a".repeat(61) }, "Invalid name"],
+		[
+			"a description over 500",
+			{ description: "a".repeat(501) },
+			"Description too long",
+		],
+	])("refuses %s", async (_what, changes, message) => {
+		await expect(update("u-marta", changes)).rejects.toThrow(message);
+	});
+
+	it("answers an unknown group as not found", async () => {
+		await expect(update("u-marta", { slug: "ghost" })).rejects.toThrow(
+			/não encontrada/i,
+		);
+	});
 });

@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
-import { serverError } from "@/lib/get-session";
+import {
+	getActiveSessionUser,
+	serverError,
+	unauthorized,
+} from "@/lib/get-session";
 import { EmailNotVerifiedError } from "@/lib/auth-guards";
 import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCommunityRepository";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
@@ -34,10 +37,8 @@ export async function GET(req: Request) {
 
 /** Authenticated create. Maps known domain errors to HTTP codes. */
 export async function POST(req: Request) {
-	const session = await auth();
-	if (!session?.user?.email) {
-		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-	}
+	const user = await getActiveSessionUser();
+	if (!user) return unauthorized();
 
 	let body: unknown;
 	try {
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
 			new MongoCommunityMembershipRepository(),
 			new MongoCommunityFollowRepository(),
 		).execute({
-			actorEmail: session.user.email,
+			actorEmail: user.email,
 			slug: parsed.data.slug,
 			name: parsed.data.name,
 			description: parsed.data.description,

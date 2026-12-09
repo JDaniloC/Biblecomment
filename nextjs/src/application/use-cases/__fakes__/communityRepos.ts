@@ -55,6 +55,11 @@ export function makeCommunityRepo(): ICommunityRepository & {
 			const c = items.get(id);
 			if (c) Object.assign(c, counters);
 		},
+		updateDetails(id, details) {
+			const found = items.get(id);
+			if (found) Object.assign(found, details);
+			return Promise.resolve(found ?? null);
+		},
 		async findManyByIds(ids) {
 			return ids.map((id) => items.get(id)).filter((x): x is Community => !!x);
 		},

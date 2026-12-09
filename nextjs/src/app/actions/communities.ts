@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { getActiveSessionUser } from "@/lib/get-session";
 import { MongoCommunityRepository } from "@/infrastructure/repositories/MongoCommunityRepository";
 import { MongoUserRepository } from "@/infrastructure/repositories/MongoUserRepository";
 import { MongoCommunityMembershipRepository } from "@/infrastructure/repositories/MongoCommunityMembershipRepository";
@@ -22,8 +22,8 @@ export async function createCommunityAction(input: {
 	name: string;
 	description?: string;
 }): Promise<ActionResult<{ slug: string }>> {
-	const session = await auth();
-	if (!session?.user?.email) return { ok: false, error: "Unauthorized" };
+	const user = await getActiveSessionUser();
+	if (!user) return { ok: false, error: "Unauthorized" };
 
 	const parsed = CreateCommunitySchema.safeParse(input);
 	if (!parsed.success) {
@@ -40,7 +40,7 @@ export async function createCommunityAction(input: {
 			new MongoCommunityMembershipRepository(),
 			new MongoCommunityFollowRepository(),
 		).execute({
-			actorEmail: session.user.email,
+			actorEmail: user.email,
 			slug: parsed.data.slug,
 			name: parsed.data.name,
 			description: parsed.data.description,

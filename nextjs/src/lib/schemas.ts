@@ -324,6 +324,12 @@ export const CreateCommunitySchema = z.object({
 });
 export type CreateCommunityBody = z.infer<typeof CreateCommunitySchema>;
 
+// What can change after a group is created. The slug is its address and stays.
+export const UpdateCommunitySchema = z.object({
+	name: CreateCommunitySchema.shape.name,
+	description: z.string().max(500),
+});
+
 // Web Push: the browser PushSubscription.toJSON() shape.
 export const PushSubscribeSchema = z.object({
 	endpoint: z.string().url().max(2000),

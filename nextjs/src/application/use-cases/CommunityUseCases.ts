@@ -28,6 +28,18 @@ const RESERVED_COMMUNITY_SLUGS = new Set([
 	"criar",
 ]);
 
+/** A group's name and description as stored, or what is wrong with them. */
+function cleanDetails(name: string, description = "") {
+	const details = { name: name.trim(), description: description.trim() };
+	if (details.name.length < 2 || details.name.length > 60) {
+		throw new Error("Invalid name");
+	}
+	if (details.description.length > 500) {
+		throw new Error("Description too long");
+	}
+	return details;
+}
+
 export interface CreateCommunityInput {
 	actorEmail: string;
 	slug: string;
@@ -60,10 +72,7 @@ export class CreateCommunityUseCase {
 		if (RESERVED_COMMUNITY_SLUGS.has(slug)) {
 			throw new Error("Slug already in use");
 		}
-		const name = input.name.trim();
-		if (name.length < 2 || name.length > 60) throw new Error("Invalid name");
-		const description = (input.description ?? "").trim();
-		if (description.length > 500) throw new Error("Description too long");
+		const { name, description } = cleanDetails(input.name, input.description);
 
 		const existing = await this.communityRepo.findBySlug(slug);
 		if (existing) throw new Error("Slug already in use");
@@ -104,11 +113,14 @@ export class CreateCommunityUseCase {
 // association is DERIVED from approved membership (no communitySlug on
 // new comments). Moderators = creator + creator-appointed.
 
+/** Lets through who leads the group: its creator and its moderators. */
 async function assertModerator(
 	memberships: ICommunityMembershipRepository,
 	actorId: string,
 	communityId: string,
+	creatorId: string,
 ): Promise<void> {
+	if (actorId === creatorId) return;
 	if (!(await memberships.isModerator(actorId, communityId))) {
 		throw new Error("Apenas moderadores");
 	}
@@ -118,10 +130,9 @@ export class RequestJoinCommunityUseCase {
 	constructor(
 		private readonly communities: ICommunityRepository,
 		private readonly memberships: ICommunityMembershipRepository,
-		// Optional so existing callers / tests compile. When the full set
-		// is wired, a successful request fires a notification to every
-		// moderator (and the creator) of the community.
-		private readonly userRepo?: IUserRepository,
+		private readonly userRepo: IUserRepository,
+		// When wired, a new request notifies every moderator (and the
+		// creator) of the community.
 		private readonly notifications?: INotificationRepository,
 	) {}
 	async execute({
@@ -133,11 +144,15 @@ export class RequestJoinCommunityUseCase {
 	}): Promise<{ status: "pending" | "approved" }> {
 		const c = await this.communities.findBySlug(slug);
 		if (!c || !c._id) throw new Error("Comunidade não encontrada");
+		// The bar for commenting: an account in use, with a confirmed e-mail.
+		const actor = await this.userRepo.findById(userId);
+		if (!isActiveAccount(actor)) throw new Error("Actor not found");
+		if (!isEmailVerified(actor)) throw new EmailNotVerifiedError();
 		const isNew = await this.memberships.createRequest(userId, c._id);
 		// Notify all moderators (and the creator). Awaited but defensively
 		// caught so a notification glitch never undoes the membership write
 		// — the join row is the source of truth.
-		if (isNew && this.notifications && this.userRepo) {
+		if (isNew && this.notifications) {
 			try {
 				await this.notifyModeratorsOfRequest(c, userId);
 			} catch {
@@ -151,11 +166,11 @@ export class RequestJoinCommunityUseCase {
 
 	private async notifyModeratorsOfRequest(c: Community, requesterId: string) {
 		const { notifications } = this;
-		if (!notifications || !this.userRepo || !c._id) return;
+		if (!notifications || !c._id) return;
 		// Recipients = approved moderators + creator (deduped). The creator
 		// always sees the request even if they aren't formally a moderator
 		// row (shouldn't happen after the migration, but defensive).
-		const rows = await this.memberships.listByStatus(c._id, "approved");
+		const rows = await this.memberships.listApprovedOrdered(c._id);
 		const targetIds = new Set<string>(
 			rows.filter((m) => m.role === "moderator").map((m) => m.userId),
 		);
@@ -202,7 +217,7 @@ export class ListJoinRequestsUseCase {
 	async execute({ slug, actorId }: { slug: string; actorId: string }) {
 		const c = await this.communities.findBySlug(slug);
 		if (!c || !c._id) throw new Error("Comunidade não encontrada");
-		await assertModerator(this.memberships, actorId, c._id);
+		await assertModerator(this.memberships, actorId, c._id, c.createdBy);
 		return this.memberships.listByStatus(c._id, "pending");
 	}
 }
@@ -230,7 +245,7 @@ export class ApproveMemberUseCase {
 	}) {
 		const c = await this.communities.findBySlug(slug);
 		if (!c || !c._id) throw new Error("Comunidade não encontrada");
-		await assertModerator(this.memberships, actorId, c._id);
+		await assertModerator(this.memberships, actorId, c._id, c.createdBy);
 		// A request whose account was deleted must not become a member (nor
 		// a follower) of a user that no longer exists — drop the stale row.
 		if (this.userRepo) {
@@ -363,7 +378,7 @@ export class RejectMemberUseCase {
 	}) {
 		const c = await this.communities.findBySlug(slug);
 		if (!c || !c._id) throw new Error("Comunidade não encontrada");
-		await assertModerator(this.memberships, actorId, c._id);
+		await assertModerator(this.memberships, actorId, c._id, c.createdBy);
 		// Only pending requests can be rejected. Removing an approved row here
 		// would leave memberCount one too high (and could drop the creator).
 		const removed = await this.memberships.removePending(targetUserId, c._id);
@@ -501,6 +516,13 @@ export class SetModeratorUseCase {
 		if (c.createdBy !== actorId) {
 			throw new Error("Apenas o criador gerencia moderadores");
 		}
+		if (targetUserId === c.createdBy) {
+			throw new Error("O criador sempre lidera o grupo");
+		}
+		const status = await this.memberships.getStatus(targetUserId, c._id);
+		if (status !== "approved") {
+			throw new Error("Participação não encontrada");
+		}
 		const changed = await this.memberships.setRole(
 			targetUserId,
 			c._id,
@@ -538,6 +560,92 @@ export class SetModeratorUseCase {
 			message: `Agora você ajuda a liderar o grupo ${c.name}.`,
 			url: `/communities/${c.slug}`,
 		});
+	}
+}
+
+export const CREATOR_STAYS_MESSAGE =
+	"Quem criou o grupo não pode ser retirado dele.";
+
+/**
+ * Takes a participant out of a group, and the group off their list. The
+ * creator removes anyone else, who helps to lead removes plain participants,
+ * and a site moderator removes anyone but the creator. No notice is sent.
+ */
+export class RemoveMemberUseCase {
+	constructor(
+		private readonly communities: ICommunityRepository,
+		private readonly memberships: ICommunityMembershipRepository,
+		private readonly follows: ICommunityFollowRepository,
+	) {}
+
+	async execute(input: {
+		slug: string;
+		actorId: string;
+		actorIsSiteModerator: boolean;
+		targetUserId: string;
+	}): Promise<void> {
+		const found = await this.communities.findBySlug(input.slug);
+		if (!found?._id) throw new Error("Comunidade não encontrada");
+		const { actorId, targetUserId } = input;
+		const overAll = input.actorIsSiteModerator || actorId === found.createdBy;
+		if (!overAll) {
+			await assertModerator(
+				this.memberships,
+				actorId,
+				found._id,
+				found.createdBy,
+			);
+		}
+		if (targetUserId === found.createdBy) {
+			throw new Error(CREATOR_STAYS_MESSAGE);
+		}
+		const row = await this.memberships.findOne(targetUserId, found._id);
+		if (row?.status !== "approved") {
+			throw new Error("Participação não encontrada");
+		}
+		if (!overAll && row.role === "moderator") {
+			throw new Error("Apenas o criador retira quem ajuda a liderar");
+		}
+		const removed = await this.memberships.removeReturningStatus(
+			targetUserId,
+			found._id,
+		);
+		// Gone in the meantime: whoever removed the row did the counting.
+		if (removed !== "approved") {
+			throw new Error("Participação não encontrada");
+		}
+		await this.communities.incrementMemberCount(found._id, -1);
+		if (await this.follows.unfollow(targetUserId, found._id)) {
+			await this.communities.incrementFollowerCount(found._id, -1);
+		}
+	}
+}
+
+/**
+ * Name and description of a group, for its creator and site moderators. The
+ * address stays as it was created.
+ */
+export class UpdateCommunityUseCase {
+	constructor(private readonly communities: ICommunityRepository) {}
+
+	async execute(input: {
+		slug: string;
+		actorId: string;
+		actorIsSiteModerator: boolean;
+		name: string;
+		description: string;
+	}): Promise<Community> {
+		const found = await this.communities.findBySlug(input.slug);
+		if (!found?._id) throw new Error("Comunidade não encontrada");
+		if (!input.actorIsSiteModerator && input.actorId !== found.createdBy) {
+			throw new Error("Apenas o criador edita o grupo");
+		}
+		const updated = await this.communities.updateDetails(
+			found._id,
+			cleanDetails(input.name, input.description),
+		);
+		if (!updated) throw new Error("Comunidade não encontrada");
+		return updated;
 	}
 }
 

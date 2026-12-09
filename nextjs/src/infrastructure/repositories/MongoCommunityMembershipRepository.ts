@@ -83,9 +83,10 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 
 	async listForUser(userId: string): Promise<CommunityMembership[]> {
 		await connectToDatabase();
-		const docs = await CommunityMembershipModel.find({ userId }).sort({
-			joinedAt: -1,
-		});
+		// lean(), as in getStatus.
+		const docs = await CommunityMembershipModel.find({ userId })
+			.sort({ joinedAt: -1 })
+			.lean<ICommunityMembershipDocument[]>();
 		return docs.map(toEntity);
 	}
 
@@ -138,8 +139,10 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		status: "pending" | "approved",
 	): Promise<boolean> {
 		await connectToDatabase();
+		// A row without a status counts as approved already (see APPROVED), so
+		// it has nothing to change.
 		const r = await CommunityMembershipModel.updateOne(
-			{ userId, communityId },
+			{ userId, communityId, status: { $exists: true } },
 			{ $set: { status } },
 		);
 		return (r.modifiedCount ?? 0) > 0;
@@ -189,7 +192,9 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 		const docs = await CommunityMembershipModel.find({
 			communityId,
 			...APPROVED,
-		}).sort({ joinedAt: 1, _id: 1 });
+		})
+			.sort({ joinedAt: 1, _id: 1 })
+			.lean<ICommunityMembershipDocument[]>();
 		const rows = docs.map(toEntity);
 		// Stable partition: moderators keep their seniority order ahead of members.
 		return [
@@ -294,7 +299,7 @@ export class MongoCommunityMembershipRepository implements ICommunityMembershipR
 			userId,
 			communityId,
 			role: "moderator",
-			status: "approved",
+			...APPROVED,
 		});
 		return doc !== null;
 	}

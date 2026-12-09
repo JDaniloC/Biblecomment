@@ -97,12 +97,16 @@ export const communityService = {
 		return res.json();
 	},
 
-	/** `approved` when the person was already in. */
+	/**
+	 * `approved` when the person was already in. Throws with
+	 * `response.status === 403` and the server's message while the account's
+	 * e-mail is not confirmed.
+	 */
 	async requestJoin(slug: string): Promise<{ status: "pending" | "approved" }> {
 		const res = await fetch(`/api/communities/${slug}/join`, {
 			method: "POST",
 		});
-		if (!res.ok) throw new Error(await parseError(res));
+		if (!res.ok) throw await httpError(res);
 		return res.json();
 	},
 

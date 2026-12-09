@@ -26,6 +26,16 @@ describe("communityService.requestJoin", () => {
 			status: "approved",
 		});
 	});
+
+	it("keeps the status and the server's words when it is refused", async () => {
+		const error = "Verifique seu e-mail para participar.";
+		fetchMock.mockResolvedValueOnce(jsonResponse(403, { error }));
+
+		await expect(communityService.requestJoin("grace")).rejects.toMatchObject({
+			message: error,
+			response: { status: 403 },
+		});
+	});
 });
 
 describe("communityService.approve / reject error status", () => {
