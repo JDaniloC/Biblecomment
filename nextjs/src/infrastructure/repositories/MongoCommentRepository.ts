@@ -12,6 +12,7 @@ import { UserModel } from "@/infrastructure/database/models/UserModel";
 import { VerifiedTextModel } from "@/infrastructure/database/models/VerifiedTextModel";
 import { VerseModel } from "@/infrastructure/database/models/VerseModel";
 import { connectToDatabase } from "@/infrastructure/database/connection";
+import { escapeRegExp } from "@/lib/escape-regexp";
 import {
 	insertManyIgnoringDuplicates,
 	isObjectIdHex,
@@ -182,7 +183,7 @@ export class MongoCommentRepository implements ICommentRepository {
 			// rather than $text so short queries (1-2 chars) still match. The
 			// username predicate already narrows the candidate set drastically
 			// (community members only), so the regex cost is bounded.
-			const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const escaped = escapeRegExp(term);
 			const re = new RegExp(escaped, "i");
 			filter.$or = [{ text: re }, { bookReference: re }];
 		}
@@ -513,7 +514,7 @@ export class MongoCommentRepository implements ICommentRepository {
 	// skipcq: JS-0105
 	async searchByText(query: string): Promise<Comment[]> {
 		await connectToDatabase();
-		const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		const escaped = escapeRegExp(query);
 		// select() instead of find()'s projection argument, which Mongoose types
 		// as a partial document that toEntity does not accept.
 		const docs = await CommentModel.find({
@@ -616,7 +617,7 @@ export class MongoCommentRepository implements ICommentRepository {
 			// $text doesn't compose inside $or, so we issue both sides in
 			// parallel and merge in JS. Each side is bounded by `limit + 1`,
 			// so the merge buffer is at most 2*(limit+1) — tiny.
-			const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const escaped = escapeRegExp(term);
 			const re = new RegExp(escaped, "i");
 
 			const textFilter: Record<string, unknown> = { $text: { $search: term } };

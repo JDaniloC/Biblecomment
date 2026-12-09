@@ -6,6 +6,7 @@ import {
 	IVerseDocument,
 } from "@/infrastructure/database/models/VerseModel";
 import { connectToDatabase } from "@/infrastructure/database/connection";
+import { escapeRegExp } from "@/lib/escape-regexp";
 import mongoose from "mongoose";
 
 function toEntity(doc: IVerseDocument): Verse {
@@ -105,7 +106,7 @@ export class MongoVerseRepository implements IVerseRepository {
 	// skipcq: JS-0105
 	async searchByText(query: string, limit = 50): Promise<Verse[]> {
 		await connectToDatabase();
-		const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		const escaped = escapeRegExp(query);
 		const docs = await VerseModel.find({
 			text: { $regex: escaped, $options: "i" },
 		})

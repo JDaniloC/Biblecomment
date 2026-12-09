@@ -11,6 +11,7 @@ import {
 	IUserDocument,
 } from "@/infrastructure/database/models/UserModel";
 import { connectToDatabase } from "@/infrastructure/database/connection";
+import { escapeRegExp } from "@/lib/escape-regexp";
 
 function toEntity(doc: IUserDocument): User {
 	return {
@@ -62,7 +63,7 @@ export class MongoUserRepository implements IUserRepository {
 		// Username is stored case-preserved (legacy accounts use mixed case like
 		// "JDaniloC"). Look it up case-insensitively so /u/jdaniloc resolves to
 		// the historic "JDaniloC" account.
-		const escaped = username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		const escaped = escapeRegExp(username);
 		const doc = await UserModel.findOne({
 			username: { $regex: `^${escaped}$`, $options: "i" },
 		});
@@ -85,7 +86,7 @@ export class MongoUserRepository implements IUserRepository {
 		if (!prefix) return [];
 		// Anchor to the start of the string; escape regex metachars so a user's
 		// input like "a.b" doesn't blow up the query plan or skip the index.
-		const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		const escaped = escapeRegExp(prefix);
 		const docs = await UserModel.find(
 			{ username: { $regex: `^${escaped}`, $options: "i" } },
 			{ username: 1, displayName: 1, _id: 0 },
@@ -106,7 +107,7 @@ export class MongoUserRepository implements IUserRepository {
 		// we can decide whether to surface belief, but it never leaves this method.
 		// Case-insensitive match so historic mixed-case usernames resolve from a
 		// lower-case slug in the URL.
-		const escaped = username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		const escaped = escapeRegExp(username);
 		const doc = await UserModel.findOne(
 			{ username: { $regex: `^${escaped}$`, $options: "i" } },
 			{
@@ -197,7 +198,7 @@ export class MongoUserRepository implements IUserRepository {
 
 		const filter: Record<string, unknown> = { ...(cursorPred ?? {}) };
 		if (term) {
-			const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const escaped = escapeRegExp(term);
 			const re = new RegExp(escaped, "i");
 			filter.$or = [{ username: re }, { email: re }, { displayName: re }];
 		}
@@ -400,7 +401,7 @@ export class MongoUserRepository implements IUserRepository {
 		await connectToDatabase();
 		// Same case-insensitive match as findByUsername.
 		const pattern = {
-			$regex: `^${username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+			$regex: `^${escapeRegExp(username)}$`,
 			$options: "i",
 		};
 		const doc = await UserModel.exists({
