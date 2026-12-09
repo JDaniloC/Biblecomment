@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PASSAGE_NUMBER_MAX } from "./address-numbers";
 import {
 	ANSWER_TEXT_MAX,
 	COMMENT_TAG_MAX_LENGTH,
@@ -107,8 +108,8 @@ export const SetUserDisabledSchema = z.object({
 
 export const CreateVerseSchema = z.object({
 	abbrev: z.string().min(1).max(20),
-	chapter: z.number().int().positive().max(200),
-	verseNumber: z.number().int().positive().max(200),
+	chapter: z.number().int().positive().max(PASSAGE_NUMBER_MAX),
+	verseNumber: z.number().int().positive().max(PASSAGE_NUMBER_MAX),
 	text: z.string().min(1).max(5000),
 	reference: z.string().max(200).optional(),
 });

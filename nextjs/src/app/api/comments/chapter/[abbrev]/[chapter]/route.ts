@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/infrastructure/database/connection";
 import { CommentModel } from "@/infrastructure/database/models/CommentModel";
 import { VerseModel } from "@/infrastructure/database/models/VerseModel";
+import { toPassageNumber } from "@/lib/address-numbers";
 import { auth } from "@/lib/auth";
 import { buildLikeStats, findReadingGroup } from "@/lib/comment-enrich";
 import { badRequest, serverError } from "@/lib/get-session";
@@ -18,8 +19,8 @@ export async function GET(
 ) {
 	try {
 		const { abbrev, chapter } = await params;
-		const chapterNum = parseInt(chapter, 10);
-		if (isNaN(chapterNum)) return badRequest("Invalid chapter");
+		const chapterNum = toPassageNumber(chapter);
+		if (chapterNum === null) return badRequest("Invalid chapter");
 
 		await connectToDatabase();
 

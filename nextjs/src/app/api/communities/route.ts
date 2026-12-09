@@ -13,6 +13,7 @@ import { CreateCommunityUseCase } from "@/application/use-cases/CommunityUseCase
 import { CreateCommunitySchema } from "@/lib/schemas";
 import { toPublicCommunity } from "@/lib/public-community";
 import { toListedCommunities } from "@/app/communities/listed-groups";
+import { toPageNumber } from "@/lib/address-numbers";
 
 const PAGE_SIZE = 24;
 
@@ -21,7 +22,7 @@ export const dynamic = "force-dynamic";
 /** Public listing with optional search query (prefix on slug + ci on name). */
 export async function GET(req: Request) {
 	const url = new URL(req.url);
-	const page = Math.max(1, parseInt(url.searchParams.get("page") ?? "1", 10));
+	const page = toPageNumber(url.searchParams.get("page"));
 	const query = url.searchParams.get("q") ?? undefined;
 	const result = await new MongoCommunityRepository().list({
 		page,

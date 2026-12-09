@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { MongoCommentRepository } from "@/infrastructure/repositories/MongoCommentRepository";
+import { toPageNumber } from "@/lib/address-numbers";
 
 const PAGE_SIZE = 20;
 
@@ -12,13 +13,17 @@ export const dynamic = "force-dynamic";
  * if a future field were added.
  */
 export async function GET(
-  req: Request,
-  { params }: { params: Promise<{ username: string }> },
+	req: Request,
+	{ params }: { params: Promise<{ username: string }> },
 ) {
-  const { username } = await params;
-  const url = new URL(req.url);
-  const page = Math.max(1, parseInt(url.searchParams.get("page") ?? "1", 10));
-  const repo = new MongoCommentRepository();
-  const comments = await repo.findByUsernamePaginated(username, page, PAGE_SIZE);
-  return NextResponse.json({ comments, page, pageSize: PAGE_SIZE });
+	const { username } = await params;
+	const url = new URL(req.url);
+	const page = toPageNumber(url.searchParams.get("page"));
+	const repo = new MongoCommentRepository();
+	const comments = await repo.findByUsernamePaginated(
+		username,
+		page,
+		PAGE_SIZE,
+	);
+	return NextResponse.json({ comments, page, pageSize: PAGE_SIZE });
 }

@@ -3,6 +3,7 @@ import { GetVerseCitationsUseCase } from "@/application/use-cases/GetVerseCitati
 import { MongoCitationRepository } from "@/infrastructure/repositories/MongoCitationRepository";
 import { MongoCommentRepository } from "@/infrastructure/repositories/MongoCommentRepository";
 import { MongoVerseRepository } from "@/infrastructure/repositories/MongoVerseRepository";
+import { toPassageNumber } from "@/lib/address-numbers";
 import { badRequest, serverError } from "@/lib/get-session";
 
 type Params = { abbrev: string; chapter: string; verse: string };
@@ -17,9 +18,9 @@ export async function GET(
 ) {
 	try {
 		const { abbrev, chapter, verse } = await params;
-		const chapterNum = parseInt(chapter, 10);
-		const verseNum = parseInt(verse, 10);
-		if (isNaN(chapterNum) || isNaN(verseNum))
+		const chapterNum = toPassageNumber(chapter);
+		const verseNum = toPassageNumber(verse);
+		if (chapterNum === null || verseNum === null)
 			return badRequest("Invalid params");
 
 		const useCase = new GetVerseCitationsUseCase(
