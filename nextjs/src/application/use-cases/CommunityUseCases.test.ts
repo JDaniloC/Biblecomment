@@ -855,6 +855,19 @@ describe("Community notifications (plan_community follow-up)", () => {
 		expect(sent.every((n) => n.actor === "bob")).toBe(true);
 	});
 
+	it("the join notice opens the requests of the group", async () => {
+		await new RequestJoinCommunityUseCase(
+			communityRepo,
+			membershipRepo,
+			userRepo,
+			notificationsRepo,
+		).execute({ slug: "alpha", userId: "u-bob" });
+
+		expect(notificationsRepo._rows.map((notice) => notice.url)).toEqual([
+			"/communities/alpha?gerenciar=pedidos",
+		]);
+	});
+
 	describe("one join notice per person and group in 7 days", () => {
 		const DAY = 24 * 60 * 60 * 1000;
 		const ask = (slug = "alpha") =>

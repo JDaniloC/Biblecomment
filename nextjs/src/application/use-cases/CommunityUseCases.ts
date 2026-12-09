@@ -189,7 +189,8 @@ export class RequestJoinCommunityUseCase {
 				resourceType: "community" as const,
 				resourceId: c._id ?? "",
 				message: `@${requesterUsername} solicitou entrar em ${c.name}.`,
-				url: `/communities/${c.slug}`,
+				// Opens the page of the group on its requests.
+				url: `/communities/${c.slug}?gerenciar=pedidos`,
 			}));
 		// A leader who already heard about this person and community lately is
 		// left out; the request itself stays listed for them to answer.

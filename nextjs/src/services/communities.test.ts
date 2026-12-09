@@ -38,6 +38,55 @@ describe("communityService.requestJoin", () => {
 	});
 });
 
+describe("communityService.update", () => {
+	const details = { name: "Graça", description: "Leitura de domingo." };
+
+	it("sends the new name and description, and yields the group", async () => {
+		const community = { slug: "grace", ...details };
+		fetchMock.mockResolvedValueOnce(jsonResponse(200, { community }));
+
+		await expect(communityService.update("grace", details)).resolves.toEqual(
+			community,
+		);
+		expect(fetchMock).toHaveBeenCalledWith("/api/communities/grace", {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(details),
+		});
+	});
+
+	it("keeps the status when it is refused", async () => {
+		fetchMock.mockResolvedValueOnce(jsonResponse(403, { error: "Forbidden" }));
+
+		await expect(
+			communityService.update("grace", details),
+		).rejects.toMatchObject({ response: { status: 403 } });
+	});
+});
+
+describe("communityService.removeMember", () => {
+	it("takes that person out of the group", async () => {
+		fetchMock.mockResolvedValueOnce(jsonResponse(200, { ok: true }));
+
+		await communityService.removeMember("grace", "u1");
+
+		expect(fetchMock).toHaveBeenCalledWith(
+			"/api/communities/grace/members/u1",
+			{
+				method: "DELETE",
+			},
+		);
+	});
+
+	it("keeps the status for someone who is no longer in", async () => {
+		fetchMock.mockResolvedValueOnce(jsonResponse(404, { error: "Not found" }));
+
+		await expect(
+			communityService.removeMember("grace", "u1"),
+		).rejects.toMatchObject({ response: { status: 404 } });
+	});
+});
+
 describe("communityService.approve / reject error status", () => {
 	it("reject exposes response.status 404 for a request that is no longer pending", async () => {
 		fetchMock.mockResolvedValueOnce(jsonResponse(404, { error: "Not found" }));

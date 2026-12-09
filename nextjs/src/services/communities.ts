@@ -1,6 +1,6 @@
 "use client";
 
-import type { ListedCommunity } from "@/lib/public-community";
+import type { ListedCommunity, PublicCommunity } from "@/lib/public-community";
 
 async function parseError(res: Response): Promise<string> {
 	try {
@@ -197,6 +197,32 @@ export const communityService = {
 			method: makeModerator ? "POST" : "DELETE",
 		});
 		if (!res.ok) throw new Error(await parseError(res));
+	},
+
+	/** New name and description. The address of the group stays. */
+	async update(
+		slug: string,
+		details: { name: string; description: string },
+	): Promise<PublicCommunity> {
+		const res = await fetch(`/api/communities/${slug}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(details),
+		});
+		if (!res.ok) throw await httpError(res);
+		const body = (await res.json()) as { community: PublicCommunity };
+		return body.community;
+	},
+
+	/**
+	 * Takes a participant out of the group. Throws with
+	 * `response.status === 404` for someone who is no longer in it.
+	 */
+	async removeMember(slug: string, userId: string): Promise<void> {
+		const res = await fetch(`/api/communities/${slug}/members/${userId}`, {
+			method: "DELETE",
+		});
+		if (!res.ok) throw await httpError(res);
 	},
 
 	/**
