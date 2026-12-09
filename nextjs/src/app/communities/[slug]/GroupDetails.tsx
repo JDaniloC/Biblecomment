@@ -7,25 +7,44 @@ import { useConfirm } from "@/contexts/ConfirmContext";
 import { useNotification } from "@/contexts/NotificationContext";
 import type { PublicCommunity } from "@/lib/public-community";
 import { communityService } from "@/services/communities";
-import { ManageCard } from "./manage-parts";
+import { ManageCard, useKeyboardReturn } from "./manage-parts";
 
 const LABEL = "text-sm font-medium text-slate-700 dark:text-slate-200";
 const FIELD =
 	"mt-1 w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand/30";
 
+type Details = Pick<PublicCommunity, "name" | "description">;
+
+/**
+ * What has been typed in "Dados do grupo" and not saved. The page holds it, so
+ * that closing the panel loses nothing; a field not typed in follows the group.
+ */
+export function useDetailsDraft() {
+	const [typed, setTyped] = useState<Partial<Details>>({});
+	return {
+		typed,
+		write: (change: Partial<Details>) =>
+			setTyped((before) => ({ ...before, ...change })),
+		clear: () => setTyped({}),
+	};
+}
+
 /** The name and description of the group. Its address does not change. */
 function DetailsForm({
 	community,
+	draft,
 	onSaved,
 }: {
 	community: PublicCommunity;
+	draft: ReturnType<typeof useDetailsDraft>;
 	onSaved: (saved: PublicCommunity) => void;
 }) {
 	const { handleNotification } = useNotification();
-	const [name, setName] = useState(community.name);
-	const [description, setDescription] = useState(community.description);
+	const name = draft.typed.name ?? community.name;
+	const description = draft.typed.description ?? community.description;
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
+	const keep = useKeyboardReturn(saving, "dados");
 
 	async function save(event: FormEvent) {
 		event.preventDefault();
@@ -39,8 +58,7 @@ function DetailsForm({
 		setError("");
 		try {
 			const saved = await communityService.update(community.slug, details);
-			setName(saved.name);
-			setDescription(saved.description);
+			draft.clear();
 			onSaved(saved);
 			handleNotification("success", "Grupo atualizado.");
 		} catch {
@@ -58,7 +76,8 @@ function DetailsForm({
 					type="text"
 					maxLength={60}
 					value={name}
-					onChange={(event) => setName(event.target.value)}
+					readOnly={saving}
+					onChange={(event) => draft.write({ name: event.target.value })}
 					data-testid="community-edit-name"
 					className={FIELD}
 				/>
@@ -69,7 +88,8 @@ function DetailsForm({
 					maxLength={500}
 					rows={3}
 					value={description}
-					onChange={(event) => setDescription(event.target.value)}
+					readOnly={saving}
+					onChange={(event) => draft.write({ description: event.target.value })}
 					data-testid="community-edit-description"
 					className={FIELD}
 				/>
@@ -83,6 +103,7 @@ function DetailsForm({
 			<Button
 				type="submit"
 				disabled={saving}
+				onClick={keep}
 				variant="primary"
 				size="md"
 				className="self-start transition disabled:opacity-60"
@@ -106,6 +127,7 @@ function DeleteGroup({
 	const confirm = useConfirm();
 	const router = useRouter();
 	const [busy, setBusy] = useState(false);
+	const keep = useKeyboardReturn(busy, "dados");
 
 	async function remove() {
 		if (busy) return;
@@ -122,7 +144,10 @@ function DeleteGroup({
 			await communityService.delete(slug);
 			onDeleted();
 			handleNotification("success", "Grupo excluído.");
-			router.push("/communities");
+			// In the place of this page, so that Back does not lead to a group
+			// that is gone; and with the list asked for again.
+			router.replace("/communities");
+			router.refresh();
 		} catch {
 			handleNotification("error", "Não foi possível excluir o grupo.");
 			setBusy(false);
@@ -143,7 +168,10 @@ function DeleteGroup({
 			</p>
 			<Button
 				type="button"
-				onClick={remove}
+				onClick={(press) => {
+					keep(press);
+					remove();
+				}}
 				disabled={busy}
 				data-testid="community-delete"
 				variant="danger-outline"
@@ -162,11 +190,13 @@ function DeleteGroup({
  */
 export function GroupDetails({
 	community,
+	draft,
 	isCreator,
 	onSaved,
 	onDeleted,
 }: {
 	community: PublicCommunity;
+	draft: ReturnType<typeof useDetailsDraft>;
 	isCreator: boolean;
 	onSaved: (saved: PublicCommunity) => void;
 	onDeleted: () => void;
@@ -177,7 +207,7 @@ export function GroupDetails({
 			testId="community-manage-data"
 			title="Dados do grupo"
 		>
-			<DetailsForm community={community} onSaved={onSaved} />
+			<DetailsForm community={community} draft={draft} onSaved={onSaved} />
 			{isCreator && (
 				<DeleteGroup
 					slug={community.slug}

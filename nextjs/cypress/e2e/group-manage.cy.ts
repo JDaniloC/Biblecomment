@@ -503,6 +503,257 @@ describe("Searching the notes of a group", () => {
 	});
 });
 
+/** What the browser sends for the second press of a double press or tap. */
+const AGAIN = { eventConstructor: "MouseEvent", detail: 2 };
+
+describe("A double press in Gerenciar", () => {
+	it("answers a single request", () => {
+		cy.requestAs(davi, "POST", `${API}/join`).its("status").should("eq", 200);
+		openManage(marta);
+		cy.get(`${REQUESTS} li`).should("have.length", 2);
+		cy.get(`${REQUESTS} li`).first().contains("button", "Recusar").click();
+		cy.get(`${REQUESTS} li`).should("have.length", 1);
+
+		// The second press lands on the row that moved up.
+		cy.get(REQUESTS)
+			.contains("button", "Recusar")
+			.should("be.enabled")
+			.trigger("click", AGAIN);
+		cy.wait(500);
+
+		cy.get(`${REQUESTS} li`).should("have.length", 1);
+		cy.requestAs(marta, "GET", `${API}/requests`)
+			.its("body.requests")
+			.should("have.length", 1);
+	});
+
+	it("keeps the role just chosen", () => {
+		openManage(marta);
+		row("noemi").contains("button", HELP).click();
+
+		row("noemi")
+			.contains("button", NO_HELP)
+			.should("be.enabled")
+			.trigger("click", AGAIN);
+		cy.wait(500);
+
+		row("noemi").should("contain.text", "ajuda a liderar");
+	});
+
+	it("leaves the question about a removal open", () => {
+		openManage(marta);
+		row("noemi").contains("button", REMOVE).click();
+
+		cy.get('[role="alertdialog"]')
+			.contains("button", REMOVE)
+			.trigger("click", AGAIN);
+		cy.wait(500);
+
+		cy.get('[role="alertdialog"]').should("be.visible");
+		cy.get(COUNT).should("have.text", "5");
+		answer(REMOVE);
+		cy.contains("noemi não participa mais do grupo.").should("be.visible");
+	});
+});
+
+/** The id of a person, as the lists of the group give it to its creator. */
+const idOf = (username: string, list: "members" | "requests") =>
+	cy.requestAs(marta, "GET", `${API}/${list}`).then((res) => {
+		const lists = res.body as Record<
+			string,
+			{ userId: string; username: string }[]
+		>;
+		return lists[list].find((one) => one.username === username)?.userId ?? "";
+	});
+
+describe("What happened elsewhere while the page was open", () => {
+	const NOT_PENDING = "Esse pedido não está mais pendente.";
+
+	it("is said when a request was taken back before the approval", () => {
+		openManage(marta);
+		cy.get(REQUESTS).should("contain.text", "lia");
+		cy.requestAs(lia, "DELETE", `${API}/join`).its("status").should("eq", 200);
+
+		cy.get(REQUESTS).contains("button", "Aprovar").click();
+
+		cy.contains(NOT_PENDING).should("be.visible");
+		cy.get(REQUESTS).should("contain.text", "Nenhum pedido no momento.");
+		cy.get(COUNT).should("have.text", "5");
+	});
+
+	it("brings in who another leader approved", () => {
+		openManage(marta);
+		cy.get(REQUESTS).should("contain.text", "lia");
+		idOf("lia", "requests").then((id) => {
+			cy.requestAs(elias, "POST", `${API}/requests/${id}`);
+		});
+
+		cy.get(REQUESTS).contains("button", "Recusar").click();
+
+		cy.contains(NOT_PENDING).should("be.visible");
+		cy.get(COUNT).should("have.text", "6");
+		row("lia").should("be.visible");
+	});
+
+	it("takes the tools from who no longer helps to lead", () => {
+		openPage(elias, `${PAGE}?gerenciar=pedidos`);
+		cy.get(REQUESTS).should("contain.text", "lia");
+		idOf("elias", "members").then((id) => {
+			cy.requestAs(marta, "DELETE", `${API}/moderators/${id}`);
+		});
+
+		cy.get(REQUESTS).contains("button", "Aprovar").click();
+
+		cy.contains("Erro ao aprovar.").should("be.visible");
+		cy.get(PANEL).should("not.exist");
+		cy.get(MANAGE).should("not.exist");
+	});
+
+	it("takes off the list who left before being asked to help", () => {
+		openManage(marta);
+		row("noemi").should("be.visible");
+		cy.requestAs(noemi, "DELETE", `${API}/join`)
+			.its("status")
+			.should("eq", 200);
+
+		row("noemi").contains("button", HELP).click();
+
+		cy.contains("Essa pessoa já não participa do grupo.").should("be.visible");
+		cy.contains(`${PEOPLE_TOOLS} li`, "noemi").should("not.exist");
+		cy.get(COUNT).should("have.text", "4");
+	});
+});
+
+describe("Leaving a group", () => {
+	it("brings its notes and counts up to date", () => {
+		openPage(noemi);
+		cy.get(CARDS).should("have.length", 2);
+
+		cy.contains("button", "Sair do grupo").click();
+		answer("Sair do grupo");
+
+		cy.get(COUNT).should("have.text", "4");
+		cy.get("main header").should("contain.text", "1 comentário");
+		cy.get(CARDS).should("have.length", 1);
+		cy.get(NOTES).should("not.contain.text", "Nota inventada de noemi.");
+	});
+});
+
+describe("What was typed in Gerenciar", () => {
+	it("is still there after the panel is closed and opened again", () => {
+		openManage(marta);
+		cy.get(ABOUT_FIELD).clear().type("Texto ainda por salvar.");
+
+		cy.get(MANAGE).click();
+		cy.get(PANEL).should("not.exist");
+		cy.get(MANAGE).click();
+		cy.get(ABOUT_FIELD).should("have.value", "Texto ainda por salvar.");
+
+		cy.get('[data-testid="open-members-modal"]').click();
+		cy.get(PANEL).should("not.exist");
+		cy.get(MANAGE).click();
+		cy.get(ABOUT_FIELD).should("have.value", "Texto ainda por salvar.");
+		cy.get(NAME_FIELD).should("have.value", "Vigias da Manhã");
+		cy.get("main header").should("contain.text", "Um capítulo por semana");
+	});
+
+	it("keeps the keyboard when the lists arrive late", () => {
+		// The people are held back until the name has been typed.
+		let release = Cypress._.noop;
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		cy.intercept("GET", `${API}/members`, (req) =>
+			held.then(() => {
+				req.continue();
+			}),
+		);
+		openPage(marta, `${PAGE}?gerenciar=pedidos`);
+
+		cy.get(NAME_FIELD).clear().type("Sentinelas");
+		cy.then(() => release());
+		row("noemi").should("exist");
+		// The screen would move in the frame after the lists are in.
+		cy.window().then(
+			(win) =>
+				new Cypress.Promise((resolve) => {
+					win.requestAnimationFrame(() => {
+						win.requestAnimationFrame(resolve);
+					});
+				}),
+		);
+
+		cy.get(NAME_FIELD).should("be.focused").and("have.value", "Sentinelas");
+	});
+});
+
+/** As Enter does on a button: it has the focus and no pointer pressed it. */
+const pressEnterOn = <Control extends HTMLElement>(
+	button: Cypress.Chainable<JQuery<Control>>,
+) =>
+	button.focus().then(($button) => {
+		$button[0].click();
+	});
+
+describe("Gerenciar from the keyboard", () => {
+	it("stays in the requests after one is answered", () => {
+		openManage(marta);
+
+		pressEnterOn(cy.get(REQUESTS).contains("button", "Aprovar"));
+
+		cy.get(REQUESTS).should("contain.text", "Nenhum pedido no momento.");
+		cy.focused().should("match", REQUESTS);
+	});
+
+	it("stays on the button that chose a role", () => {
+		openManage(marta);
+
+		pressEnterOn(row("noemi").contains("button", HELP));
+
+		row("noemi").contains("button", NO_HELP).should("be.focused");
+	});
+
+	it("stays on Salvar", () => {
+		openManage(marta);
+
+		pressEnterOn(cy.get(DATA).contains("button", SAVE));
+
+		cy.contains("Grupo atualizado.").should("be.visible");
+		cy.get(DATA).contains("button", SAVE).should("be.focused");
+	});
+
+	it("does not return to a button left behind", () => {
+		openManage(marta);
+		pressEnterOn(row("noemi").contains("button", REMOVE));
+		answer("Cancelar");
+
+		pressEnterOn(cy.get(DATA).contains("button", SAVE));
+
+		cy.contains("Grupo atualizado.").should("be.visible");
+		cy.get(DATA).contains("button", SAVE).should("be.focused");
+	});
+});
+
+describe("A deleted group", () => {
+	it("is not what Back leads to", () => {
+		login(marta);
+		cy.visit("/communities");
+		hydrated();
+		cy.get(`main a[href="${PAGE}"]`).first().click();
+		cy.location("pathname").should("eq", PAGE);
+		cy.get(MANAGE).click();
+		cy.get('[data-testid="community-delete"]').click();
+		answer("Excluir grupo");
+		cy.location("pathname").should("eq", "/communities");
+
+		cy.go("back");
+		cy.wait(1000);
+
+		cy.location("pathname").should("eq", "/communities");
+		cy.get("main").should("not.contain.text", "Vigias da Manhã");
+	});
+});
+
 describe("Finding the way", () => {
 	it("says there is no group at an unknown address", () => {
 		cy.request({ url: "/communities/nao-existe", failOnStatusCode: false })

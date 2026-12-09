@@ -188,6 +188,10 @@ export const communityService = {
 		if (!res.ok) throw await httpError(res);
 	},
 
+	/**
+	 * Throws with `response.status === 404` for someone who is no longer in
+	 * the group.
+	 */
 	async setModerator(
 		slug: string,
 		userId: string,
@@ -196,7 +200,7 @@ export const communityService = {
 		const res = await fetch(`/api/communities/${slug}/moderators/${userId}`, {
 			method: makeModerator ? "POST" : "DELETE",
 		});
-		if (!res.ok) throw new Error(await parseError(res));
+		if (!res.ok) throw await httpError(res);
 	},
 
 	/** New name and description. The address of the group stays. */

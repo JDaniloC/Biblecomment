@@ -10,7 +10,8 @@ export const sectionId = (section: ManageSection) => `gerenciar-${section}`;
 /**
  * "Gerenciar" as the address says it, in `?gerenciar=`: open or closed, and on
  * which section. A link to a section, such as a join notice, takes the screen
- * and the keyboard there once its lists are in (`ready`).
+ * and the keyboard there once its lists are in (`ready`), unless something is
+ * being typed by then.
  */
 export function useManage(sections: ManageSection[], ready: boolean) {
 	const params = useSearchParams();
@@ -29,6 +30,7 @@ export function useManage(sections: ManageSection[], ready: boolean) {
 		}
 		const frame = window.requestAnimationFrame(() => {
 			reachedRef.current = params;
+			if (document.activeElement?.matches("input, textarea")) return;
 			const target = document.getElementById(sectionId(section));
 			target?.scrollIntoView({ block: "start" });
 			target?.focus({ preventScroll: true });

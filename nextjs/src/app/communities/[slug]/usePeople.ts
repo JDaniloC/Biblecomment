@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useConfirm } from "@/contexts/ConfirmContext";
 import { useNotification } from "@/contexts/NotificationContext";
 import { communityService } from "@/services/communities";
-import { statusOf } from "./request-errors";
+import { isBehind, statusOf } from "./request-errors";
 
 export type Person = Awaited<
 	ReturnType<typeof communityService.listMembers>
@@ -16,7 +16,16 @@ export type Person = Awaited<
  * person can be taken out. Asked again with every copy of the page the server
  * sends (`served`).
  */
-export function usePeople(slug: string, visible: boolean, served: unknown) {
+export function usePeople(
+	slug: string,
+	visible: boolean,
+	served: unknown,
+	changes: {
+		onTakenOut: () => void;
+		/** The server's answer shows that the page is out of date. */
+		onBehind: () => void;
+	},
+) {
 	const { handleNotification } = useNotification();
 	const confirm = useConfirm();
 	const [people, setPeople] = useState<Person[]>([]);
@@ -60,6 +69,20 @@ export function usePeople(slug: string, visible: boolean, served: unknown) {
 			),
 		);
 
+	const drop = (userId: string) =>
+		setPeople((before) => before.filter((person) => person.userId !== userId));
+
+	/** A change the server did not make. */
+	function refused(userId: string, err: unknown, words: string) {
+		if (statusOf(err) === 404) {
+			drop(userId);
+			handleNotification("info", "Essa pessoa já não participa do grupo.");
+		} else {
+			handleNotification("error", words);
+		}
+		if (isBehind(err)) changes.onBehind();
+	}
+
 	/** Shows the new role at once, and takes it back if it is not saved. */
 	async function toggleModerator({ userId, role }: Person) {
 		if (saving) return;
@@ -69,12 +92,9 @@ export function usePeople(slug: string, visible: boolean, served: unknown) {
 		setRole(userId, helps ? "member" : "moderator");
 		try {
 			await communityService.setModerator(slug, userId, !helps);
-		} catch {
+		} catch (err) {
 			setRole(userId, role);
-			handleNotification(
-				"error",
-				"Não foi possível atualizar o papel desse membro.",
-			);
+			refused(userId, err, "Não foi possível atualizar o papel desse membro.");
 		} finally {
 			setSaving(false);
 			// Brings in whatever a list set aside above had to say.
@@ -82,14 +102,8 @@ export function usePeople(slug: string, visible: boolean, served: unknown) {
 		}
 	}
 
-	/**
-	 * Takes a person out of the group, after asking. `onGone` is called once they
-	 * are out of it, with `counted` false for who had already left.
-	 */
-	async function remove(
-		{ userId, username }: Person,
-		onGone: (counted: boolean) => void,
-	) {
+	/** Takes a person out of the group, after asking. */
+	async function remove({ userId, username }: Person) {
 		if (saving) return;
 		const ok = await confirm({
 			title: `Retirar ${username ?? "esta pessoa"} do grupo?`,
@@ -101,29 +115,16 @@ export function usePeople(slug: string, visible: boolean, served: unknown) {
 		if (!ok) return;
 		setSaving(true);
 		choicesRef.current += 1;
-		const drop = () =>
-			setPeople((before) =>
-				before.filter((person) => person.userId !== userId),
-			);
 		try {
 			await communityService.removeMember(slug, userId);
-			drop();
-			onGone(true);
+			drop(userId);
+			changes.onTakenOut();
 			handleNotification(
 				"success",
 				`${username ?? "Essa pessoa"} não participa mais do grupo.`,
 			);
 		} catch (err) {
-			if (statusOf(err) === 404) {
-				drop();
-				onGone(false);
-				handleNotification("info", "Essa pessoa já não participa do grupo.");
-			} else {
-				handleNotification(
-					"error",
-					"Não foi possível retirar essa pessoa do grupo.",
-				);
-			}
+			refused(userId, err, "Não foi possível retirar essa pessoa do grupo.");
 		} finally {
 			setSaving(false);
 			refresh();

@@ -1,11 +1,18 @@
 "use client";
 
 import { Button } from "@/components/Button";
+import { firstPressOnly } from "@/lib/first-press";
 import type { canRemove, ManageSection } from "@/lib/group-manage";
 import type { PublicCommunity } from "@/lib/public-community";
-import { GroupDetails } from "./GroupDetails";
+import { GroupDetails, type useDetailsDraft } from "./GroupDetails";
 import { GroupManagePeople } from "./GroupManagePeople";
-import { FilteredList, ManageCard, ROW, SMALL } from "./manage-parts";
+import {
+	FilteredList,
+	ManageCard,
+	ROW,
+	SMALL,
+	useKeyboardReturn,
+} from "./manage-parts";
 import { PersonName } from "./PersonName";
 import type { usePeople } from "./usePeople";
 import type { useRequests } from "./useRequests";
@@ -18,6 +25,7 @@ function noRequests({ loading, failed }: ReturnType<typeof useRequests>) {
 }
 
 function Requests({ requests }: { requests: ReturnType<typeof useRequests> }) {
+	const keep = useKeyboardReturn(requests.saving, "pedidos");
 	return (
 		<ManageCard section="pedidos" testId="community-moderation" title="Pedidos">
 			<FilteredList
@@ -36,7 +44,10 @@ function Requests({ requests }: { requests: ReturnType<typeof useRequests> }) {
 						<div className="flex gap-2">
 							<Button
 								type="button"
-								onClick={() => requests.approve(request.userId)}
+								onClick={firstPressOnly((press) => {
+									keep(press);
+									requests.approve(request.userId);
+								})}
 								disabled={requests.saving}
 								data-testid={`approve-${request.userId}`}
 								variant="primary"
@@ -47,7 +58,10 @@ function Requests({ requests }: { requests: ReturnType<typeof useRequests> }) {
 							</Button>
 							<Button
 								type="button"
-								onClick={() => requests.reject(request.userId)}
+								onClick={firstPressOnly((press) => {
+									keep(press);
+									requests.reject(request.userId);
+								})}
 								disabled={requests.saving}
 								data-testid={`reject-${request.userId}`}
 								variant="subtle-danger"
@@ -71,7 +85,7 @@ export function GroupManage({
 	viewer,
 	requests,
 	members,
-	onRemoved,
+	draft,
 	onSaved,
 	onDeleted,
 	onClose,
@@ -81,7 +95,7 @@ export function GroupManage({
 	viewer: Parameters<typeof canRemove>[0];
 	requests: ReturnType<typeof useRequests>;
 	members: ReturnType<typeof usePeople>;
-	onRemoved: (counted: boolean) => void;
+	draft: ReturnType<typeof useDetailsDraft>;
 	onSaved: (saved: PublicCommunity) => void;
 	onDeleted: () => void;
 	onClose: () => void;
@@ -111,15 +125,12 @@ export function GroupManage({
 			</div>
 			{sections.includes("pedidos") && <Requests requests={requests} />}
 			{sections.includes("pessoas") && (
-				<GroupManagePeople
-					members={members}
-					viewer={viewer}
-					onRemoved={onRemoved}
-				/>
+				<GroupManagePeople members={members} viewer={viewer} />
 			)}
 			{sections.includes("dados") && (
 				<GroupDetails
 					community={community}
+					draft={draft}
 					isCreator={viewer.isCreator}
 					onSaved={onSaved}
 					onDeleted={onDeleted}

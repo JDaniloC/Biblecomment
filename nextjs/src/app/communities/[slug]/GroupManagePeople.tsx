@@ -1,10 +1,16 @@
 "use client";
 
 import { Button } from "@/components/Button";
+import { firstPressOnly } from "@/lib/first-press";
 import { canRemove } from "@/lib/group-manage";
-import { FilteredList, ManageCard, ROW, SMALL } from "./manage-parts";
+import {
+	FilteredList,
+	ManageCard,
+	ROW,
+	SMALL,
+	useKeyboardReturn,
+} from "./manage-parts";
 import { PersonName, roleLabel } from "./PersonName";
-import { sectionId } from "./useManage";
 import type { Person, usePeople } from "./usePeople";
 
 /**
@@ -14,21 +20,11 @@ import type { Person, usePeople } from "./usePeople";
 export function GroupManagePeople({
 	members,
 	viewer,
-	onRemoved,
 }: {
 	members: ReturnType<typeof usePeople>;
 	viewer: Parameters<typeof canRemove>[0];
-	/** `counted` is false for who had already left. */
-	onRemoved: (counted: boolean) => void;
 }) {
-	const remove = (person: Person) =>
-		members.remove(person, (counted) => {
-			// The button goes with the row, so the keyboard stays in the section.
-			document
-				.getElementById(sectionId("pessoas"))
-				?.focus({ preventScroll: true });
-			onRemoved(counted);
-		});
+	const keep = useKeyboardReturn(members.saving, "pessoas");
 
 	const actions = (person: Person) => {
 		const chooses = viewer.isCreator && !person.isCreator;
@@ -40,7 +36,10 @@ export function GroupManagePeople({
 				{chooses && (
 					<Button
 						type="button"
-						onClick={() => members.toggleModerator(person)}
+						onClick={firstPressOnly((press) => {
+							keep(press);
+							members.toggleModerator(person);
+						})}
 						disabled={members.saving}
 						data-testid={`toggle-mod-${person.userId}`}
 						variant="secondary-accent"
@@ -55,7 +54,10 @@ export function GroupManagePeople({
 				{removes && (
 					<Button
 						type="button"
-						onClick={() => remove(person)}
+						onClick={(press) => {
+							keep(press);
+							members.remove(person);
+						}}
 						disabled={members.saving}
 						data-testid={`remove-member-${person.userId}`}
 						variant="subtle-danger"

@@ -18,12 +18,15 @@ export function useMembership({
 	signedIn,
 	initialStatus,
 	initialRole,
+	onLeft,
 }: {
 	/** The group as the server last sent it. */
 	served: { slug: string; memberCount: number };
 	signedIn: boolean;
 	initialStatus: Status;
 	initialRole: Role;
+	/** Their comments are no longer among the group's. */
+	onLeft: () => void;
 }) {
 	const { slug } = served;
 	const { handleNotification } = useNotification();
@@ -49,7 +52,8 @@ export function useMembership({
 			count: Math.max(0, before.count + change),
 		}));
 
-	// Asked again on arrival: the server's page may be an older copy.
+	// Asked on arrival, as the server's page may be an older copy, and with
+	// each new copy, as another leader may have changed it.
 	useEffect(() => {
 		if (!signedIn) return undefined;
 		let cancelled = false;
@@ -64,7 +68,7 @@ export function useMembership({
 		return () => {
 			cancelled = true;
 		};
-	}, [signedIn, slug]);
+	}, [signedIn, slug, served]);
 
 	async function onJoin() {
 		if (!signedIn || busy) return;
@@ -94,6 +98,7 @@ export function useMembership({
 		if (wasApproved) countBy(-1);
 		try {
 			await communityService.cancelOrLeave(slug);
+			if (wasApproved) onLeft();
 		} catch {
 			setStatus(wasApproved ? "approved" : "pending");
 			if (wasApproved) countBy(1);

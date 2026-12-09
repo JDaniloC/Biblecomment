@@ -14,6 +14,7 @@ import type { PublicCommunity } from "@/lib/public-community";
 import { canSeeMemberNames } from "@/lib/auth-guards";
 import { manageSections } from "@/lib/group-manage";
 import { GroupActions } from "./GroupActions";
+import { useDetailsDraft } from "./GroupDetails";
 import { GroupHeader } from "./GroupHeader";
 import { GroupManage } from "./GroupManage";
 import { GroupNotes } from "./GroupNotes";
@@ -67,11 +68,15 @@ export default function CommunityDetailClient({
 }: Props) {
 	const router = useRouter();
 	const [community, saveCommunity] = useSavedCopy(served);
+	/** Asks the server for the page again, so that lists and counts follow. */
+	const askAgain = () => router.refresh();
+	const draft = useDetailsDraft();
 	const membership = useMembership({
 		served,
 		signedIn: Boolean(viewer),
 		initialStatus,
 		initialRole,
+		onLeft: askAgain,
 	});
 	// Reading with the group is apart from taking part in it.
 	const reader = useReadWithGroup(
@@ -96,18 +101,23 @@ export default function CommunityDetailClient({
 	// Requests are for who leads: the server gives them to nobody else.
 	const leads = sections.includes("pedidos");
 
-	const members = usePeople(community.slug, showPeople, served);
-	const requests = useRequests(
-		community.slug,
-		leads,
-		() => {
+	const members = usePeople(community.slug, showPeople, served, {
+		onTakenOut: () => {
+			membership.countOneLess();
+			// Their comments leave the group's.
+			askAgain();
+		},
+		onBehind: askAgain,
+	});
+	const requests = useRequests(community.slug, leads, served, {
+		onApproved: () => {
 			membership.countOneMore();
 			members.refresh();
 			// Their comments are now among the group's.
-			router.refresh();
+			askAgain();
 		},
-		served,
-	);
+		onBehind: askAgain,
+	});
 	const notes = useGroupNotes(
 		community.slug,
 		initialComments,
@@ -159,12 +169,6 @@ export default function CommunityDetailClient({
 	function closeManage() {
 		manage.close();
 		manageRef.current?.focus();
-	}
-
-	function afterRemoval(counted: boolean) {
-		if (counted) membership.countOneLess();
-		// Their comments leave the group's.
-		router.refresh();
 	}
 
 	const manageButton = sections.length > 0 && (
@@ -238,11 +242,11 @@ export default function CommunityDetailClient({
 							viewer={standing}
 							requests={requests}
 							members={members}
-							onRemoved={afterRemoval}
+							draft={draft}
 							onSaved={(saved) => {
 								saveCommunity(saved);
 								// So that going back to this page shows it as saved.
-								router.refresh();
+								askAgain();
 							}}
 							onDeleted={reader.forget}
 							onClose={closeManage}

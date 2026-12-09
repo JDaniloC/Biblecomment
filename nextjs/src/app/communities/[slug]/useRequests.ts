@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNotification } from "@/contexts/NotificationContext";
 import { communityService } from "@/services/communities";
-import { statusOf } from "./request-errors";
+import { isBehind, statusOf } from "./request-errors";
 
 export type JoinRequest = Awaited<
 	ReturnType<typeof communityService.listRequests>
@@ -16,8 +16,12 @@ export type JoinRequest = Awaited<
 export function useRequests(
 	slug: string,
 	leads: boolean,
-	onApproved: () => void,
 	served: unknown,
+	changes: {
+		onApproved: () => void;
+		/** The server's answer shows that the page is out of date. */
+		onBehind: () => void;
+	},
 ) {
 	const { handleNotification } = useNotification();
 	const [pending, setPending] = useState<JoinRequest[]>([]);
@@ -58,29 +62,36 @@ export function useRequests(
 			before.filter((request) => request.userId !== userId),
 		);
 
+	/** The row is stale, and that is not a failure. */
+	const noLongerPending = (userId: string) => {
+		drop(userId);
+		handleNotification("info", "Esse pedido não está mais pendente.");
+	};
+
 	/**
-	 * Approving and refusing answer 404 when the request is no longer pending
-	 * (another leader saw to it, or the account is gone): the row is stale, and
-	 * that is not a failure.
+	 * A request taken back, or seen to by another leader, is no longer pending:
+	 * refusing it answers 404, and approving it changes nothing. `action` says
+	 * whether it did what was asked.
 	 */
 	async function answer(
 		userId: string,
-		action: () => Promise<void>,
+		action: () => Promise<boolean>,
 		failure: string,
 	) {
 		if (saving) return;
 		setSaving(true);
 		answersRef.current += 1;
 		try {
-			await action();
-			drop(userId);
-		} catch (err) {
-			if (statusOf(err) === 404) {
+			if (await action()) {
 				drop(userId);
-				handleNotification("info", "Esse pedido não está mais pendente.");
 			} else {
-				handleNotification("error", failure);
+				noLongerPending(userId);
+				changes.onBehind();
 			}
+		} catch (err) {
+			if (statusOf(err) === 404) noLongerPending(userId);
+			else handleNotification("error", failure);
+			if (isBehind(err)) changes.onBehind();
 		} finally {
 			setSaving(false);
 			// Brings in whatever a list set aside above had to say.
@@ -92,9 +103,10 @@ export function useRequests(
 		answer(
 			userId,
 			async () => {
-				// Unchanged when already approved: then nobody is new.
+				// Unchanged when it was not pending: then nobody is new.
 				const { changed } = await communityService.approve(slug, userId);
-				if (changed) onApproved();
+				if (changed) changes.onApproved();
+				return changed;
 			},
 			"Erro ao aprovar.",
 		);
@@ -102,7 +114,10 @@ export function useRequests(
 	const reject = (userId: string) =>
 		answer(
 			userId,
-			() => communityService.reject(slug, userId),
+			async () => {
+				await communityService.reject(slug, userId);
+				return true;
+			},
 			"Erro ao recusar.",
 		);
 

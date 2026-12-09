@@ -87,6 +87,16 @@ describe("communityService.removeMember", () => {
 	});
 });
 
+describe("communityService.setModerator", () => {
+	it("keeps the status for someone who is no longer in", async () => {
+		fetchMock.mockResolvedValueOnce(jsonResponse(404, { error: "Not found" }));
+
+		await expect(
+			communityService.setModerator("grace", "u1", true),
+		).rejects.toMatchObject({ response: { status: 404 } });
+	});
+});
+
 describe("communityService.approve / reject error status", () => {
 	it("reject exposes response.status 404 for a request that is no longer pending", async () => {
 		fetchMock.mockResolvedValueOnce(jsonResponse(404, { error: "Not found" }));
