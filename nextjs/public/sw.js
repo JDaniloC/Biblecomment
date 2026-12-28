@@ -10,22 +10,13 @@
 // Bump CACHE_VERSION to force clients to drop old caches on activate.
 // Phase 1 shipped v5; Phase 2 → v6 (chapter offline routing + dataset shell);
 // v7: an older shell or chapter snapshot would ignore the reading settings.
-const CACHE_VERSION = "biblecomment-v7";
-const RUNTIME_CACHE = "biblecomment-runtime-v7";
+const CACHE_VERSION = "biblecomment-v8";
+const RUNTIME_CACHE = "biblecomment-runtime-v8";
 const SHELL_ASSETS = [
-	"/",
 	"/offline",
 	"/icons/icon-192.png",
 	"/icons/icon-512.png",
 	"/apple-touch-icon.png",
-	// Public, non-personalized book list — precached so the library
-	// (BooksIndex) renders offline on first run. Kept fresh at runtime by
-	// the /api/books handler below.
-	"/api/books",
-	// Offline reading shell: one cached document that renders ANY chapter
-	// from the IndexedDB dataset. Precached so a failed /verses/* navigation
-	// can be answered with it offline (see the navigation catch below).
-	"/leitura-offline",
 ];
 
 self.addEventListener("install", (event) => {
@@ -72,23 +63,6 @@ function offlineFallback() {
 	);
 }
 
-// Snapshot the session-free `?offline=1` variant of a chapter so it can
-// be read offline. Cached once and left alone — verse text is immutable
-// and slightly-stale offline comments are an acceptable trade for not
-// re-rendering the page on every visit (which would also load the DB).
-async function cacheChapterSnapshot(pathname) {
-	const snapshotUrl = `${pathname}?offline=1`;
-	const cache = await caches.open(RUNTIME_CACHE);
-	const existing = await cache.match(snapshotUrl);
-	if (existing) return;
-	try {
-		const res = await fetch(snapshotUrl);
-		if (res.ok) await cache.put(snapshotUrl, res);
-	} catch {
-		// Offline or server error — nothing to snapshot; try again next visit.
-	}
-}
-
 self.addEventListener("fetch", (event) => {
 	const { request } = event;
 
@@ -125,22 +99,14 @@ self.addEventListener("fetch", (event) => {
 	// session data would be worse than a network error.
 	if (url.pathname.startsWith("/api/")) return;
 
-	// Navigation requests: network-first. Chapter pages additionally get
-	// offline support via their session-free `?offline=1` snapshot (see
-	// the header comment). Everything else falls back to /offline.
+	// Navigation requests: network-first. Offline chapter fallback uses any
+	// previously cached `?offline=1` snapshot or `/leitura-offline` shell
+	// (when the user opted into offline reading), without eagerly firing a
+	// second SSR request on every online chapter visit.
 	if (request.mode === "navigate") {
 		const isChapter = /^\/verses\/[^/]+\/[^/]+\/?$/.test(url.pathname);
 		event.respondWith(
-			fetch(request)
-				.then((response) => {
-					// Online: serve the live (personalized) page, and lazily
-					// snapshot the anonymous variant for future offline use.
-					if (isChapter) {
-						event.waitUntil(cacheChapterSnapshot(url.pathname));
-					}
-					return response;
-				})
-				.catch(() => {
+			fetch(request).catch(() => {
 					if (isChapter) {
 						// Offline: serve the cached anonymous snapshot if we have
 						// one; otherwise the generic offline page.

@@ -1160,7 +1160,7 @@ function statusLabel(status: SyncStatus | null): string {
 
 function OfflineBibleCard() {
 	const { handleNotification } = useNotification();
-	const [enabled, setEnabled] = useState(true);
+	const [enabled, setEnabled] = useState(false);
 	const [status, setStatus] = useState<SyncStatus | null>(null);
 
 	// Hydrate the toggle + status from localStorage + the store on mount.

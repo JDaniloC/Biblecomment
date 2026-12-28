@@ -139,6 +139,7 @@ export default async function CommentaryBookPage({
 						<Link
 							key={ch}
 							href={`/verses/${book.abbrev}/${ch}`}
+							prefetch={false}
 							data-testid={`hub-chapter-${ch}`}
 							className="text-center text-sm py-2 rounded-lg border border-stone-200 dark:border-slate-700 text-stone-600 dark:text-slate-300 font-medium hover:border-brand hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-accent transition"
 						>

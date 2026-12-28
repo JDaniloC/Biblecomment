@@ -72,20 +72,31 @@ function defaultPayload() {
   };
 }
 
+const READ_CACHE_HEADERS = {
+  "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+  "CDN-Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+  "Netlify-CDN-Cache-Control": "public, durable, s-maxage=3600, stale-while-revalidate=86400",
+};
+
 /** Public — every reader needs the anchor to render today's chapter banner. */
 export async function GET() {
   try {
     const stored = await new MongoAppConfigRepository().get<StoredAnchor>(CONFIG_KEY);
     const resolved = resolve(stored);
-    if (!stored || !resolved) return NextResponse.json(defaultPayload());
-    return NextResponse.json({
-      anchorDate: stored.anchorDate,
-      anchorBook: stored.anchorBook,
-      anchorChapter: stored.anchorChapter,
-      anchorDateUtc: resolved.anchorDateUtc,
-      anchorIndex: resolved.anchorIndex,
-      isDefault: false,
-    });
+    if (!stored || !resolved) {
+      return NextResponse.json(defaultPayload(), { headers: READ_CACHE_HEADERS });
+    }
+    return NextResponse.json(
+      {
+        anchorDate: stored.anchorDate,
+        anchorBook: stored.anchorBook,
+        anchorChapter: stored.anchorChapter,
+        anchorDateUtc: resolved.anchorDateUtc,
+        anchorIndex: resolved.anchorIndex,
+        isDefault: false,
+      },
+      { headers: READ_CACHE_HEADERS },
+    );
   } catch {
     // DB hiccup shouldn't kill the home page — fall back to defaults.
     return NextResponse.json(defaultPayload());

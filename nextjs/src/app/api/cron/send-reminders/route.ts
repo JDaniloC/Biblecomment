@@ -52,7 +52,10 @@ export async function POST(req: Request) {
 			{ status: 503 },
 		);
 	}
-	if (req.headers.get("x-cron-secret") !== secret) {
+	const authorized =
+		req.headers.get("x-cron-secret") === secret ||
+		req.headers.get("authorization") === `Bearer ${secret}`;
+	if (!authorized) {
 		return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	}
 

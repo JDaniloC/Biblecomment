@@ -33,6 +33,6 @@ export default async function handler() {
 
 export const config: Config = {
 	// A stuck deletion leaves the account locked but its data in place;
-	// half-hourly keeps that window short at two cheap queries per idle run.
-	schedule: "*/30 * * * *",
+	// every 6 hours keeps that window bounded at minimal function cost.
+	schedule: "0 */6 * * *",
 };

@@ -9,6 +9,14 @@ import { computeContentVersion } from "@/lib/offline/content-version";
 export function buildBooksResponse(books: Book[]): Response {
   return new Response(
     JSON.stringify({ books, version: computeContentVersion(books) }),
-    { status: 200, headers: { "Content-Type": "application/json" } },
+    {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+        "CDN-Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+        "Netlify-CDN-Cache-Control": "public, durable, s-maxage=86400, stale-while-revalidate=604800",
+      },
+    },
   );
 }

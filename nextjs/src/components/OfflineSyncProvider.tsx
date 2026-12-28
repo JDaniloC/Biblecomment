@@ -5,17 +5,18 @@ import { useRouter } from "next/navigation";
 import { syncOfflineBible } from "@/lib/offline/bibleSync";
 
 // localStorage flag for the "Disponibilizar a Bíblia offline" toggle.
-// Default ON: absence of the key means enabled. Shared with the profile
-// settings card (Task 10).
+// Opt-in (default OFF): only an explicit "1" enables background download,
+// avoiding 67 API requests for every new visitor. Shared with the profile
+// settings card.
 export const OFFLINE_BIBLE_PREF_KEY = "bc-offline-bible";
 
 export function isOfflineBibleEnabled(): boolean {
 	if (typeof window === "undefined") return false;
 	try {
-		// Default ON — only an explicit "0" disables it.
-		return window.localStorage.getItem(OFFLINE_BIBLE_PREF_KEY) !== "0";
+		// Opt-in — only an explicit "1" enables it.
+		return window.localStorage.getItem(OFFLINE_BIBLE_PREF_KEY) === "1";
 	} catch {
-		// Blocked storage: nowhere to keep the Bible, nor a choice to turn it off.
+		// Blocked storage: nowhere to keep the Bible, nor a choice to turn it on.
 		return false;
 	}
 }
@@ -34,6 +35,7 @@ export default function OfflineSyncProvider() {
 		if (typeof window === "undefined") return undefined;
 		if (!("serviceWorker" in navigator)) return undefined;
 		if (navigator.onLine === false) return undefined;
+		if (!isOfflineBibleEnabled()) return undefined;
 
 		const run = () => {
 			// Warm the offline reading shell's route chunk while online so the SW's

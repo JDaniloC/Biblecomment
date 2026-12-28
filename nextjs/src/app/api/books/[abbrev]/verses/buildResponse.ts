@@ -27,6 +27,8 @@ export function buildBookVersesResponse(abbrev: string, verses: Verse[]): Respon
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": "public, max-age=86400, immutable",
+      "CDN-Cache-Control": "public, s-maxage=31536000, immutable",
+      "Netlify-CDN-Cache-Control": "public, durable, s-maxage=31536000, immutable",
     },
   });
 }

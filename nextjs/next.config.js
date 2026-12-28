@@ -66,6 +66,54 @@ const nextConfig = {
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
+      // Portable TWA/PWA headers (also set in netlify.toml, replicated here
+      // so Vercel serves identical Content-Types with zero extra config).
+      {
+        source: "/.well-known/assetlinks.json",
+        headers: [{ key: "Content-Type", value: "application/json" }],
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: [{ key: "Content-Type", value: "application/manifest+json" }],
+      },
+      // CDN-only cache headers for session-free public routes (keeps local
+      // `next start` / Cypress fresh while offloading crawler traffic on both
+      // Netlify CDN and Vercel Edge Network).
+      {
+        source: "/sitemap.xml",
+        headers: [
+          { key: "CDN-Cache-Control", value: "public, s-maxage=3600, stale-while-revalidate=86400" },
+          { key: "Netlify-CDN-Cache-Control", value: "public, durable, s-maxage=3600, stale-while-revalidate=86400" },
+        ],
+      },
+      {
+        source: "/robots.txt",
+        headers: [
+          { key: "CDN-Cache-Control", value: "public, s-maxage=86400, stale-while-revalidate=604800" },
+          { key: "Netlify-CDN-Cache-Control", value: "public, durable, s-maxage=86400, stale-while-revalidate=604800" },
+        ],
+      },
+      {
+        source: "/comentario",
+        headers: [
+          { key: "CDN-Cache-Control", value: "public, s-maxage=86400, stale-while-revalidate=604800" },
+          { key: "Netlify-CDN-Cache-Control", value: "public, durable, s-maxage=86400, stale-while-revalidate=604800" },
+        ],
+      },
+      {
+        source: "/comentario/:slug",
+        headers: [
+          { key: "CDN-Cache-Control", value: "public, s-maxage=3600, stale-while-revalidate=86400" },
+          { key: "Netlify-CDN-Cache-Control", value: "public, durable, s-maxage=3600, stale-while-revalidate=86400" },
+        ],
+      },
+      {
+        source: "/c/:id",
+        headers: [
+          { key: "CDN-Cache-Control", value: "public, s-maxage=3600, stale-while-revalidate=86400" },
+          { key: "Netlify-CDN-Cache-Control", value: "public, durable, s-maxage=3600, stale-while-revalidate=86400" },
+        ],
+      },
     ];
   },
   webpack(config, { isServer }) {
@@ -100,8 +148,8 @@ const sentryWebpackPluginOptions = {
   silent: !sentryEnabled,
   // Hides source maps from the deployed bundle (uploaded to Sentry, not served).
   hideSourceMaps: true,
-  // Tunnel browser SDK requests through /monitoring to bypass ad-blockers.
-  tunnelRoute: "/monitoring",
+  // Browser Sentry SDK reports directly to Sentry ingest; avoid routing
+  // telemetry through a Next.js /monitoring serverless function invocation.
   // Don't fail the build if Sentry CLI errors out — observability shouldn't
   // be a deploy gate.
   errorHandler: (err) => {

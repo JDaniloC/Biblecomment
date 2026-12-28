@@ -1,14 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { notificationsService } from "@/services/notifications";
 import { PushToggle } from "@/components/PushToggle";
 import { syncAppBadge } from "@/lib/app-badge";
 import type { Notification } from "@/domain/entities/Notification";
 import { Button } from "@/components/Button";
 
-const POLL_INTERVAL_MS = 60_000;
+const POLL_INTERVAL_MS = 300_000;
+const MIN_VISIBLE_REFETCH_MS = 60_000;
 
 function formatRelative(input?: Date | string): string {
 	if (!input) return "";
@@ -25,42 +35,100 @@ function formatRelative(input?: Date | string): string {
 	return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 }
 
+interface NotificationsStateValue {
+	items: Notification[];
+	unread: number;
+	loading: boolean;
+	handleItemClick: (n: Notification) => Promise<void>;
+	handleMarkAllRead: () => Promise<void>;
+	reload: () => Promise<void>;
+}
+
+const NOOP = async () => {};
+const INERT_STATE: NotificationsStateValue = {
+	items: [],
+	unread: 0,
+	loading: false,
+	handleItemClick: NOOP,
+	handleMarkAllRead: NOOP,
+	reload: NOOP,
+};
+
+const NotificationsStateContext =
+	createContext<NotificationsStateValue | null>(null);
+
 /**
- * Notification state + polling, shared by the desktop bell and the mobile
- * tab-bar sheet. Each consumer that calls this runs its own 60s poll;
- * acceptable at this cadence and avoids cross-component coupling.
+ * Single shared notification poller for the entire app shell (desktop bell,
+ * mobile tab bar, and open panel). Only polls when authenticated, pauses
+ * while the tab is hidden, and refreshes on tab return after MIN_VISIBLE_REFETCH_MS.
  */
-export function useNotifications() {
+export function NotificationsStateProvider({
+	children,
+}: {
+	children: React.ReactNode;
+}) {
+	const { status } = useSession();
+	const isAuthenticated = status === "authenticated";
 	const [items, setItems] = useState<Notification[]>([]);
 	const [unread, setUnread] = useState(0);
 	const [loading, setLoading] = useState(false);
+	const lastFetchedAtRef = useRef(0);
 
 	const load = useCallback(async () => {
+		if (!isAuthenticated) return;
+		lastFetchedAtRef.current = Date.now();
 		setLoading(true);
 		try {
-			const { items, unread } = await notificationsService.list(1);
-			setItems(items);
-			setUnread(unread);
+			const res = await notificationsService.list(1);
+			setItems(res.items);
+			setUnread(res.unread);
 		} catch {
-			// 401 is expected for unauthenticated visitors — silently ignore
+			// 401 is expected if session expired — silently ignore
 		} finally {
 			setLoading(false);
 		}
-	}, []);
+	}, [isAuthenticated]);
 
 	useEffect(() => {
-		load();
-		const id = window.setInterval(load, POLL_INTERVAL_MS);
-		return () => window.clearInterval(id);
-	}, [load]);
+		if (!isAuthenticated) {
+			setItems([]);
+			setUnread(0);
+			setLoading(false);
+			lastFetchedAtRef.current = 0;
+			return undefined;
+		}
+
+		void load();
+
+		const id = window.setInterval(() => {
+			if (document.visibilityState === "visible") {
+				void load();
+			}
+		}, POLL_INTERVAL_MS);
+
+		const onVisibilityChange = () => {
+			if (
+				document.visibilityState === "visible" &&
+				Date.now() - lastFetchedAtRef.current >= MIN_VISIBLE_REFETCH_MS
+			) {
+				void load();
+			}
+		};
+		document.addEventListener("visibilitychange", onVisibilityChange);
+
+		return () => {
+			window.clearInterval(id);
+			document.removeEventListener("visibilitychange", onVisibilityChange);
+		};
+	}, [isAuthenticated, load]);
 
 	// Paint the launcher app icon badge so users see the unread count
 	// without having to open the app first. No-op on browsers without the
-	// Badging API; idempotent if the bell and the mobile tab-bar mount the
-	// hook simultaneously.
+	// Badging API.
 	useEffect(() => {
+		if (!isAuthenticated) return;
 		syncAppBadge(unread);
-	}, [unread]);
+	}, [isAuthenticated, unread]);
 
 	const handleItemClick = useCallback(async (n: Notification) => {
 		if (!n.read && n._id) {
@@ -86,14 +154,30 @@ export function useNotifications() {
 		}
 	}, []);
 
-	return {
-		items,
-		unread,
-		loading,
-		handleItemClick,
-		handleMarkAllRead,
-		reload: load,
-	};
+	const value = useMemo<NotificationsStateValue>(
+		() => ({
+			items,
+			unread,
+			loading,
+			handleItemClick,
+			handleMarkAllRead,
+			reload: load,
+		}),
+		[items, unread, loading, handleItemClick, handleMarkAllRead, load],
+	);
+
+	return (
+		<NotificationsStateContext.Provider value={value}>
+			{children}
+		</NotificationsStateContext.Provider>
+	);
+}
+
+/**
+ * Notification state shared by the desktop bell, mobile tab bar, and panel.
+ */
+export function useNotifications(): NotificationsStateValue {
+	return useContext(NotificationsStateContext) ?? INERT_STATE;
 }
 
 /**

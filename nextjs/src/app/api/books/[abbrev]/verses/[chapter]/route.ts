@@ -19,7 +19,13 @@ export async function GET(
 		const repo = new MongoVerseRepository();
 		const useCase = new GetVersesByChapterUseCase(repo);
 		const verses = await useCase.execute(abbrev, chapterNum);
-		return NextResponse.json(verses);
+		return NextResponse.json(verses, {
+			headers: {
+				"Cache-Control": "public, max-age=86400, immutable",
+				"CDN-Cache-Control": "public, s-maxage=31536000, immutable",
+				"Netlify-CDN-Cache-Control": "public, durable, s-maxage=31536000, immutable",
+			},
+		});
 	} catch (err) {
 		return serverError(err);
 	}

@@ -220,6 +220,7 @@ describe("robots()", () => {
       "Disallow: /discussions",
       "Disallow: /login",
       "Disallow: /register",
+      "Disallow: /verses/*/imprimir",
     ]) {
       expect(txt).toContain(`${line}\n`);
     }

@@ -36,6 +36,7 @@ function Arrow({
 	return (
 		<Link
 			href={chapterHref(target)}
+			prefetch={false}
 			aria-label={label}
 			data-testid={`chapter-arrow-${side}`}
 			style={side === "prev" ? { left: offset } : { right: offset }}

@@ -7,11 +7,13 @@ const stored = (value: string | null) =>
 	vi.stubGlobal("window", { localStorage: { getItem: () => value } });
 
 describe("isOfflineBibleEnabled", () => {
-	it("is on until this device turns it off", () => {
+	it("is off until this device explicitly turns it on", () => {
 		stored(null);
-		expect(isOfflineBibleEnabled()).toBe(true);
+		expect(isOfflineBibleEnabled()).toBe(false);
 		stored("0");
 		expect(isOfflineBibleEnabled()).toBe(false);
+		stored("1");
+		expect(isOfflineBibleEnabled()).toBe(true);
 	});
 
 	it("is off, without throwing, when the browser blocks storage", () => {
