@@ -107,14 +107,14 @@ bubblewrap doctor           # confirms JDK + Android SDK are wired up
 ```bash
 # Pick a directory OUTSIDE the nextjs/ tree, e.g. mobile/twa/
 mkdir -p mobile/twa && cd mobile/twa
-bubblewrap init --manifest https://www.biblecomment.com.br/manifest.webmanifest
+bubblewrap init --manifest https://biblecomment.com.br/manifest.webmanifest
 ```
 
 Prompts:
 
 - Accept package id `br.com.biblecomment.app` (must match
   `assetlinks.json`).
-- Accept host `www.biblecomment.com.br`.
+- Accept host `biblecomment.com.br`.
 - When asked about the signing key, choose **"I already have a signing
   key"** and point it at the `signing.keystore` from the first PWABuilder
   release (kept in the password manager). Provide the password + alias.

@@ -600,3 +600,309 @@ body.driver-active .bc-terms-notice {
 		display: none !important;
 	}
 }
+
+/* Entrance splash motion (AppSplash.tsx + SPLASH_PRE_PAINT).
+   Do NOT declare --color-* tokens here (Button.test.tsx / reading-paper.test.ts). */
+html[data-bc-splash="active"]::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: 290;
+	background: var(--background);
+	pointer-events: none;
+}
+
+.bc-splash {
+	background: var(--background);
+}
+
+.bc-splash-exiting {
+	pointer-events: none;
+	animation: bc-splash-exit 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bc-splash-aura {
+	position: absolute;
+	width: min(72vw, 380px);
+	height: min(72vw, 380px);
+	border-radius: 9999px;
+	background: radial-gradient(
+		circle,
+		rgba(16, 117, 211, 0.16) 0%,
+		rgba(196, 162, 73, 0.1) 42%,
+		transparent 72%
+	);
+	filter: blur(18px);
+	opacity: 0;
+	animation: bc-splash-aura 1800ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+	pointer-events: none;
+}
+
+.dark .bc-splash-aura {
+	background: radial-gradient(
+		circle,
+		rgba(96, 165, 250, 0.18) 0%,
+		rgba(196, 162, 73, 0.12) 44%,
+		transparent 74%
+	);
+}
+
+.bc-splash-unfold {
+	transform-origin: 50% 62%;
+	animation: bc-splash-unfold 1450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bc-splash-stroke {
+	stroke: var(--color-logo-navy);
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+}
+
+.dark .bc-splash-stroke {
+	stroke: #d5eef7;
+}
+
+.bc-splash-path-cover {
+	animation: bc-splash-draw 480ms cubic-bezier(0.32, 0.72, 0, 1) 380ms forwards;
+}
+
+.bc-splash-path-page {
+	animation: bc-splash-draw 520ms cubic-bezier(0.32, 0.72, 0, 1) 500ms forwards;
+}
+
+.bc-splash-path-bubble {
+	animation: bc-splash-draw 560ms cubic-bezier(0.32, 0.72, 0, 1) 660ms forwards;
+}
+
+.bc-splash-quote {
+	fill: var(--color-logo-gold);
+	opacity: 0;
+	transform-box: fill-box;
+	transform-origin: 50% 50%;
+}
+
+.bc-splash-quote-1 {
+	animation: bc-splash-quote-pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1) 1020ms
+		forwards;
+}
+
+.bc-splash-quote-2 {
+	animation: bc-splash-quote-pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1) 1120ms
+		forwards;
+}
+
+.bc-splash-ring {
+	stroke: var(--color-logo-gold);
+	opacity: 0;
+	transform-box: fill-box;
+	transform-origin: 50% 50%;
+	animation: bc-splash-ring 720ms cubic-bezier(0.16, 1, 0.3, 1) 1080ms forwards;
+}
+
+.bc-splash-sheen {
+	position: absolute;
+	inset: -20%;
+	background: linear-gradient(
+		112deg,
+		transparent 36%,
+		rgba(255, 255, 255, 0.55) 50%,
+		transparent 64%
+	);
+	transform: translateX(-120%);
+	animation: bc-splash-sheen 650ms cubic-bezier(0.22, 1, 0.36, 1) 1320ms
+		forwards;
+	pointer-events: none;
+}
+
+.dark .bc-splash-sheen {
+	background: linear-gradient(
+		112deg,
+		transparent 36%,
+		rgba(213, 238, 247, 0.24) 50%,
+		transparent 64%
+	);
+}
+
+.bc-splash-letter {
+	opacity: 0;
+	animation: bc-splash-letter 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bc-splash-rule {
+	width: 100%;
+	height: 100%;
+	border-radius: 9999px;
+	background: linear-gradient(
+		90deg,
+		var(--color-brand),
+		var(--color-logo-gold)
+	);
+	transform-origin: left center;
+	transform: scaleX(0);
+	animation: bc-splash-rule 540ms cubic-bezier(0.22, 1, 0.36, 1) 280ms forwards;
+}
+
+.bc-splash-glint {
+	position: absolute;
+	top: -2.5px;
+	left: 0;
+	width: 8px;
+	height: 8px;
+	border-radius: 9999px;
+	background: var(--color-logo-gold);
+	box-shadow: 0 0 12px var(--color-logo-gold);
+	opacity: 0;
+	animation: bc-splash-glint 540ms cubic-bezier(0.22, 1, 0.36, 1) 280ms forwards;
+}
+
+.bc-splash-tagline {
+	opacity: 0;
+	animation: bc-splash-tagline 460ms cubic-bezier(0.22, 1, 0.36, 1) 1180ms
+		forwards;
+}
+
+@keyframes bc-splash-aura {
+	0% {
+		opacity: 0;
+		transform: scale(0.55);
+	}
+	45% {
+		opacity: 1;
+		transform: scale(1.05);
+	}
+	100% {
+		opacity: 0.85;
+		transform: scale(1.15);
+	}
+}
+
+@keyframes bc-splash-unfold {
+	0% {
+		transform: scale(0.9) rotate(-3deg);
+	}
+	65% {
+		transform: scale(1.03) rotate(0.6deg);
+	}
+	100% {
+		transform: scale(1) rotate(0deg);
+	}
+}
+
+@keyframes bc-splash-draw {
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+@keyframes bc-splash-quote-pop {
+	0% {
+		opacity: 0;
+		transform: translateY(-18px) scale(0.3) rotate(-14deg);
+	}
+	68% {
+		opacity: 1;
+		transform: translateY(2px) scale(1.16) rotate(3deg);
+	}
+	100% {
+		opacity: 1;
+		transform: translateY(0) scale(1) rotate(0deg);
+	}
+}
+
+@keyframes bc-splash-ring {
+	0% {
+		opacity: 0.85;
+		transform: scale(0.45);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.65);
+	}
+}
+
+@keyframes bc-splash-sheen {
+	0% {
+		transform: translateX(-120%);
+	}
+	100% {
+		transform: translateX(120%);
+	}
+}
+
+@keyframes bc-splash-letter {
+	0% {
+		opacity: 0;
+		transform: translateY(18px) scale(0.84);
+		filter: blur(4px);
+	}
+	70% {
+		opacity: 1;
+		transform: translateY(-2px) scale(1.03);
+		filter: blur(0);
+	}
+	100% {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+		filter: blur(0);
+	}
+}
+
+@keyframes bc-splash-rule {
+	0% {
+		transform: scaleX(0);
+		opacity: 0.6;
+	}
+	100% {
+		transform: scaleX(1);
+		opacity: 1;
+	}
+}
+
+@keyframes bc-splash-glint {
+	0% {
+		opacity: 0;
+		transform: translateX(0) scale(0.7);
+	}
+	20% {
+		opacity: 1;
+		transform: translateX(2rem) scale(1.1);
+	}
+	85% {
+		opacity: 1;
+		transform: translateX(11.5rem) scale(1);
+	}
+	100% {
+		opacity: 0;
+		transform: translateX(12rem) scale(0.4);
+	}
+}
+
+@keyframes bc-splash-tagline {
+	0% {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	100% {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes bc-splash-exit {
+	0% {
+		opacity: 1;
+		transform: scale(1) translateY(0);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.04) translateY(-8px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce), print {
+	html[data-bc-splash="active"]::before,
+	.bc-splash {
+		display: none !important;
+		animation: none !important;
+	}
+}

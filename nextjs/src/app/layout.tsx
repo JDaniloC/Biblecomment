@@ -9,6 +9,8 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { InstallBanner } from "@/components/InstallBanner";
 import { StructuredData } from "@/components/StructuredData";
+import { AppSplash } from "@/components/AppSplash";
+import { SPLASH_PRE_PAINT } from "@/lib/app-splash";
 import { READING_INIT_SCRIPT } from "@/lib/reading-settings";
 import { SITE_DESCRIPTION } from "@/lib/site-copy";
 import { TERMS_NOTICE_PRE_PAINT } from "@/lib/terms";
@@ -130,7 +132,13 @@ export default function RootLayout({
 					// skipcq: JS-0440 - constant built from our own constants, no user input
 					dangerouslySetInnerHTML={{ __html: TERMS_NOTICE_PRE_PAINT }}
 				/>
+				{/* Also before first paint: cover the screen when the entrance splash runs. */}
+				<script
+					// skipcq: JS-0440 - constant built from our own constants, no user input
+					dangerouslySetInnerHTML={{ __html: SPLASH_PRE_PAINT }}
+				/>
 				<StructuredData />
+				<AppSplash />
 				<a
 					href="#main-content"
 					className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-white dark:focus:bg-slate-900 focus:text-brand focus:px-3 focus:py-2 focus:rounded focus:shadow-lg focus:outline-2 focus:outline-brand"
